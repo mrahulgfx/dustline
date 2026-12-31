@@ -83,7 +83,7 @@ public sealed class RaidCast
     /// <param name="pieces">Has the truck.</param>
     public static RaidCast Load(string assetsRoot, LevelData level, OutpostCharacters characters, SetPieces pieces)
     {
-        RaidPlan plan = RaidPlan.Load(assetsRoot);
+        RaidPlan plan = RaidPlan.Load(assetsRoot, level.Name);
         RaidPlan.Office office = plan.Headquarters!;
         List<LoadedModelAsset> models = characters.Models;
         string[] missing = [.. office.People.Select(person => person.ModelId).Distinct(StringComparer.Ordinal).Where(id => models.All(model => model.AssetPath != id))];
@@ -103,9 +103,9 @@ public sealed class RaidCast
         Soldier[] people = [.. office.People.Select((person, i) => Hire(person.ModelId, person.YawDegrees, isUnarmed: true, i * 2.9f))];
         var lips = File.ReadLines(Path.Combine(assetsRoot, "Maps", "Headquarters", "mouths.txt")).Select(line => line.Split(' ')).ToDictionary(line => line[0], line => line[1]);
         string[] mouths = [.. office.Shots.Select(shot => lips[shot.Line!.Voice])];
-        Vector2[] road = [.. level.Environment.Roads[0].Points.Reverse().Select(point => new Vector2(point[0], point[1]))];
+        Vector2[] road = [.. (plan.Arrival.Length > 0 ? plan.Arrival : [.. level.Environment.Roads[0].Points.Reverse()]).Select(point => new Vector2(point[0], point[1]))];
         var barriers = level.Environment.Props;
-        var barrier = new Vector2(barriers.Average(prop => prop.X), barriers.Average(prop => prop.Z));
+        Vector2 barrier = plan.Arrival.Length > 0 ? road[^1] : new Vector2(barriers.Average(prop => prop.X), barriers.Average(prop => prop.Z));
         return new RaidCast(office, mouths, people, Hire(office.People[^1].ModelId, 0f, isUnarmed: false, 0f), pieces.CreateTruck(), WayOf(road, barrier));
     }
 

@@ -45,11 +45,12 @@ public sealed class SetPieces
         public float BurnsFor;
     }
 
-    private readonly TruckFigure _truck;
+    private readonly (TruckFigure Whole, DynamicModel Wreck, Vector2 Place)[] _trucks;
+    private readonly bool[] _isWrecked;
     private readonly int _truckModel;
-    private readonly DynamicModel _wreck;
     private readonly DynamicModel _charge;
-    private readonly DynamicModel _manifest;
+    private readonly DynamicModel[] _papers;
+    private readonly bool[] _isTaken;
     private readonly DynamicModel _rotor;
     private readonly DynamicModel _body;
     private readonly PropPlacement _pad;
@@ -61,20 +62,21 @@ public sealed class SetPieces
     private readonly Drum[] _drums;
     private readonly SecurityCameras _cameras;
     private readonly List<DynamicModel> _shown = new(32);
-    private bool _isWrecked;
     private bool _hasCharge;
-    private bool _hasManifest;
     private float _rotorPart;
     private float _rotorTurn;
     private float _rotorSound;
     private float _plume;
+    // Where something burns that is part of the level.
+    private readonly List<Vector3> _fires = [];
 
-    private SetPieces(int truckModel, Matrix4x4 parked, DynamicModel wreck, DynamicModel charge, DynamicModel manifest, DynamicModel rotor, DynamicModel body, PropPlacement pad,
+    private SetPieces(int truckModel, (TruckFigure, DynamicModel, Vector2)[] trucks, DynamicModel charge, DynamicModel[] papers, DynamicModel rotor, DynamicModel body, PropPlacement pad,
         Drum[] drums, LoadedModelAsset helicopterModel, ModelInstances truckScenery, SecurityCameras cameras)
     {
         _cameras = cameras;
-        (_truckModel, _wreck, _charge, _manifest, _rotor, _body, _pad, _drums) = (truckModel, wreck, charge, manifest, rotor, body, pad, drums);
-        _truck = new TruckFigure(truckModel, parked);
+        (_truckModel, _trucks, _charge, _papers, _rotor, _body, _pad, _drums) = (truckModel, trucks, charge, papers, rotor, body, pad, drums);
+        _isWrecked = new bool[trucks.Length];
+        _isTaken = new bool[papers.Length];
         HelicopterAsset = helicopterModel;
         Truck = truckScenery;
         Reset();
@@ -107,7 +109,7 @@ public sealed class SetPieces
     /// <param name="models">The renderer's list of moving models, to which these are added.</param>
     public static SetPieces Load(string assetsRoot, LevelData level, List<LoadedModelAsset> models)
     {
-        RaidPlan plan = RaidPlan.Load(assetsRoot);
+        RaidPlan plan = RaidPlan.Load(assetsRoot, level.Name);
         LoadedModelAsset Read(string folder, string id) => GlbModelLoader.LoadFromFile(Path.Combine(assetsRoot, "Models", folder, id + ".glb"), id);
         LoadedModelAsset truck = null!, charge = null!, helicopter = null!, drum = null!, camera = null!;
         Parallel.Invoke(() => truck = Read("Vehicles", "truck"), () => charge = Read("Props", "charge"),
@@ -120,28 +122,37 @@ public sealed class SetPieces
             return new DynamicModel(models.Count - 1, [world]) { RadiusMeters = radius, Centre = Vector3.Transform((model.LocalBounds.Min + model.LocalBounds.Max) / 2f, world) };
         }
 
-        var at = new Vector2(plan.Truck[0], plan.Truck[1]);
-        Matrix4x4 parked = Matrix4x4.CreateRotationY(float.DegreesToRadians(plan.TruckYawDegrees)) * Matrix4x4.CreateTranslation(at.X, ground.HeightAt(at), at.Y);
-        PropPlacement pad = level.Props.First(prop => prop.ModelId == HelicopterModel);
+        Matrix4x4[] parked = [.. plan.AllTrucks.Select(post => Matrix4x4.CreateRotationY(float.DegreesToRadians(post[2]))
+            * Matrix4x4.CreateTranslation(post[0], ground.HeightAt(new Vector2(post[0], post[1])), post[1]))];
+        PropPlacement[] props = [.. OutpostAssets.PlaceProps(level)];
+        PropPlacement pad = props.First(prop => prop.ModelId == HelicopterModel);
         LoadedModelAsset burntDrum = Burnt(drum);
         models.Add(burntDrum);
         int burntIndex = models.Count - 1;
-        Drum[] drums = [.. level.Props.Where(prop => prop.ModelId == DrumModel).Select(prop => new Drum(prop.Position,
+        Drum[] drums = [.. props.Where(prop => prop.ModelId == DrumModel).Select(prop => new Drum(prop.Position,
             new DynamicModel(burntIndex, [Matrix4x4.CreateScale(BurntShell) * prop.CreateWorldMatrix()]) { RadiusMeters = 1.2f, Centre = prop.Position + new Vector3(0f, 0.5f, 0f) }))];
 
-        var table = new Vector2(plan.Table[0], plan.Table[1]);
+        int truckModel = TruckFigure.AddModels(truck, models);
+        LoadedModelAsset wreck = Burnt(truck);
+        models.Add(wreck);
+        int wreckIndex = models.Count - 1;
+        LoadedModelAsset paper = EnvironmentMeshBuilder.CreateManifest();
+        models.Add(paper);
+        int paperIndex = models.Count - 1;
+        DynamicModel Again(int index, Matrix4x4 world, float radius) =>
+            new(index, [world]) { RadiusMeters = radius, Centre = Vector3.Transform((models[index].LocalBounds.Min + models[index].LocalBounds.Max) / 2f, world) };
         return new SetPieces(
-            TruckFigure.AddModels(truck, models),
-            parked,
-            Add(Burnt(truck), parked, 4.5f),
+            truckModel,
+            [.. parked.Select(world => (new TruckFigure(truckModel, world), Again(wreckIndex, world, 4.5f), new Vector2(world.Translation.X, world.Translation.Z)))],
             Add(charge, Matrix4x4.Identity, 0.3f),
-            Add(EnvironmentMeshBuilder.CreateManifest(), Matrix4x4.CreateTranslation(table.X + 0.2f, ground.HeightAt(table) + EnvironmentMeshBuilder.TableHeightMeters, table.Y), 0.4f),
+            [.. plan.Tables.Select(table => Again(paperIndex, Matrix4x4.CreateTranslation(table[0] + 0.2f,
+                ground.HeightAt(new Vector2(table[0], table[1])) + EnvironmentMeshBuilder.TableHeightMeters, table[1]), 0.4f))],
             Add(Only(helicopter, isRotor: true), pad.CreateWorldMatrix(), 9f),
             Add(Only(helicopter, isRotor: false), pad.CreateWorldMatrix(), 10f),
             pad,
             drums,
             helicopter,
-            new ModelInstances(truck, [parked]),
+            new ModelInstances(truck, parked),
             SecurityCameras.Create(camera, [.. plan.Cameras.Select(post =>
                 (new Vector3(post[0], ground.HeightAt(new Vector2(post[0], post[1])), post[1]), float.DegreesToRadians(post[2])))], models))
         {
@@ -169,12 +180,14 @@ public sealed class SetPieces
     /// <summary>Everything whole and in its place.</summary>
     internal void Reset()
     {
-        _isWrecked = _hasCharge = false;
+        _hasCharge = false;
+        _isWrecked.AsSpan().Clear();
+        _isTaken.AsSpan().Clear();
         _cameras.Reset();
-        _hasManifest = true;
         _rotorPart = _rotorTurn = _rotorSound = _plume = _heading = 0f;
         _flight = null;
         _flown = _velocity = Vector3.Zero;
+        _fires.Clear();
         PlaceHelicopter();
         foreach (Drum drum in _drums)
         {
@@ -191,9 +204,11 @@ public sealed class SetPieces
         Show();
     }
 
-    internal void TakeManifest()
+    /// <summary>What lies nearest is gone.</summary>
+    internal void Take(Vector2 place)
     {
-        _hasManifest = false;
+        int nearest = Enumerable.Range(0, _papers.Length).MinBy(i => Vector2.Distance(new Vector2(_papers[i].Centre.X, _papers[i].Centre.Z), place));
+        _isTaken[nearest] = true;
         Show();
     }
 
@@ -205,11 +220,22 @@ public sealed class SetPieces
         Show();
     }
 
-    internal void WreckTruck()
+    /// <summary>The charge has gone off. Says whether a truck stood there.</summary>
+    internal bool Wreck(Vector2 place)
     {
         _hasCharge = false;
-        _isWrecked = true;
+        int truck = Array.FindIndex(_trucks, truck => Vector2.Distance(truck.Place, place) < 5f);
+        if (truck >= 0)
+        {
+            _isWrecked[truck] = true;
+        }
+        else
+        {
+            _fires.Add(new Vector3(place.X, _charge.Centre.Y, place.Y));
+        }
+
         Show();
+        return truck >= 0;
     }
 
     /// <summary>How fast the rotor turns, from 0 to 1.</summary>
@@ -327,9 +353,17 @@ public sealed class SetPieces
         }
 
         _plume = PlumeSeconds;
-        if (_isWrecked)
+        for (int i = 0; i < _trucks.Length; i++)
         {
-            Burn(combat.Effects, _wreck.Centre + new Vector3((combat.Sounds.Roll() - 0.5f) * 5f, 0.6f, 0f), 1.9f);
+            if (_isWrecked[i])
+            {
+                Burn(combat.Effects, _trucks[i].Wreck.Centre + new Vector3((combat.Sounds.Roll() - 0.5f) * 5f, 0.6f, 0f), 1.9f);
+            }
+        }
+
+        foreach (Vector3 fire in _fires)
+        {
+            Burn(combat.Effects, fire + new Vector3((combat.Sounds.Roll() - 0.5f) * 3f, 1.2f, 0f), 2.2f);
         }
 
         foreach (Drum drum in _drums)
@@ -379,21 +413,27 @@ public sealed class SetPieces
     private void Show()
     {
         _shown.Clear();
-        if (_isWrecked)
+        for (int i = 0; i < _trucks.Length; i++)
         {
-            _shown.Add(_wreck);
-        }
-        else
-        {
-            _shown.AddRange(_truck.Models);
+            if (_isWrecked[i])
+            {
+                _shown.Add(_trucks[i].Wreck);
+            }
+            else
+            {
+                _shown.AddRange(_trucks[i].Whole.Models);
+            }
         }
 
         _shown.Add(_rotor);
         _shown.Add(_body);
         _shown.AddRange(_cameras.Models);
-        if (_hasManifest)
+        for (int i = 0; i < _papers.Length; i++)
         {
-            _shown.Add(_manifest);
+            if (!_isTaken[i])
+            {
+                _shown.Add(_papers[i]);
+            }
         }
 
         if (_hasCharge)

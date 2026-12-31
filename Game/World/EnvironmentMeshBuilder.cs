@@ -56,11 +56,13 @@ public static class EnvironmentMeshBuilder
     /// <summary>
     /// Creates the textured Outpost 07 desert terrain mesh covering <c>[-halfExtent, +halfExtent]</c> meters.
     /// </summary>
-    public static ModelPrimitivePart CreateOutpostDesertTerrain(
-        LevelEnvironment environment,
-        float halfExtentMeters = 160f,
-        float cellSizeMeters = 1.6f)
+    public static ModelPrimitivePart CreateOutpostDesertTerrain(LevelEnvironment environment) => CreateTerrain(environment, SampleOutpostDesertHeight);
+
+    /// <summary>Creates the ground of any mission from its shape.</summary>
+    public static ModelPrimitivePart CreateTerrain(LevelEnvironment environment, Func<float, float, float> heightAt)
     {
+        float halfExtentMeters = environment.TerrainHalfExtentMeters;
+        float cellSizeMeters = environment.TerrainCellMeters;
         int gridCells = Math.Max(8, (int)MathF.Round((halfExtentMeters * 2f) / cellSizeMeters));
         float step = (halfExtentMeters * 2f) / gridCells;
         int stride = gridCells + 1;
@@ -77,10 +79,10 @@ public static class EnvironmentMeshBuilder
             for (int col = 0; col <= gridCells; col++)
             {
                 float x = -halfExtentMeters + (col * step);
-                float y = SampleOutpostDesertHeight(x, z);
+                float y = heightAt(x, z);
 
-                float slopeX = SampleOutpostDesertHeight(x - normalSampleDelta, z) - SampleOutpostDesertHeight(x + normalSampleDelta, z);
-                float slopeZ = SampleOutpostDesertHeight(x, z - normalSampleDelta) - SampleOutpostDesertHeight(x, z + normalSampleDelta);
+                float slopeX = heightAt(x - normalSampleDelta, z) - heightAt(x + normalSampleDelta, z);
+                float slopeZ = heightAt(x, z - normalSampleDelta) - heightAt(x, z + normalSampleDelta);
                 Vector3 normal = Vector3.Normalize(new Vector3(slopeX, step, slopeZ));
                 Vector3 tangentDir = Vector3.Normalize(Vector3.Cross(normal, Vector3.UnitZ));
 
@@ -125,7 +127,7 @@ public static class EnvironmentMeshBuilder
             Name = "OutpostDesertGround",
             OverlayTextureKey = "Textures/asphalt.jpg",
             OverlayNormalTextureKey = "Textures/asphalt_normal.jpg",
-            BaseColorFactor = new Vector4(1.04f, 0.98f, 0.90f, 1.0f),
+            BaseColorFactor = new Vector4(environment.GroundColor[0], environment.GroundColor[1], environment.GroundColor[2], 1f),
             BaseColorTextureKey = "Textures/sandy_gravel_02.jpg",
             NormalTextureKey = "Textures/sandy_gravel_02_normal.jpg",
             RoughnessFactor = 0.94f,
@@ -138,6 +140,14 @@ public static class EnvironmentMeshBuilder
             indices,
             terrainMaterial,
             new AxisAlignedBox(minBounds, maxBounds));
+    }
+
+    /// <summary>Still water as wide as the ground: dark, and a mirror for the sky.</summary>
+    public static ModelPrimitivePart CreateWater(LevelEnvironment environment)
+    {
+        float half = environment.TerrainHalfExtentMeters;
+        return CreateBoxes("Water", new SurfaceMaterialDefinition { Name = "water", BaseColorFactor = new Vector4(0.03f, 0.06f, 0.07f, 1f), RoughnessFactor = 0.07f },
+            new AxisAlignedBox(new Vector3(-half, environment.WaterMeters - 0.1f, -half), new Vector3(half, environment.WaterMeters, half)));
     }
 
     /// <summary>

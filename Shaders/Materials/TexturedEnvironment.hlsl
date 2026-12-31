@@ -254,6 +254,43 @@ float3 LampLight(Surface surface, float3 position, float3 toEye, out bool indoor
     return light * lerp(float3(0.86f, 0.93f, 1.0f), float3(1.0f, 0.90f, 0.76f), warmth) * 12.0f;
 }
 
+// The weather of the level: x = wet, y = snow on what faces up, z = clouds, w = distance of the haze.
+#define WETNESS FogColorAndDistance.x
+#define SNOW FogColorAndDistance.y
+#define CLOUDS FogColorAndDistance.z
+
+// The sky with its clouds, as bright as the time of day. Clear air is what Atmosphere.hlsli works out.
+float3 SkyLight(float3 direction, float3 sun)
+{
+    float level = SunDirectionAndAmbient.w / (0.38f * sqrt(min(1.0f, sun.y / 0.782f)));
+    float3 grey = float3(0.44f, 0.49f, 0.55f) * (0.72f + 0.38f * saturate(direction.y));
+    return lerp(SkyRadiance(direction, sun), grey, CLOUDS) * level;
+}
+
+float3 HazeLight(float3 viewDirection, float3 sun)
+{
+    float level = SunDirectionAndAmbient.w / (0.38f * sqrt(min(1.0f, sun.y / 0.782f)));
+    return lerp(HazeRadiance(viewDirection, sun), float3(0.42f, 0.46f, 0.51f), CLOUDS) * level;
+}
+
+// Rain darkens what drinks it and leaves a film on what lies flat, with puddles in the hollows. Snow covers what faces up.
+void Soak(inout Surface surface, float3 position, float3 normal)
+{
+    float flat = smoothstep(0.35f, 0.95f, normal.y);
+    float puddle = smoothstep(0.55f, 0.72f, Noise(position.xz * 0.37f) * 0.7f + Noise(position.xz * 1.9f) * 0.3f) * flat;
+    surface.Albedo *= 1 - WETNESS * (0.26f + 0.22f * puddle) * (1 - surface.Metallic);
+    surface.Roughness = lerp(surface.Roughness, lerp(0.42f, 0.09f, puddle), WETNESS * (0.35f + 0.65f * flat));
+    surface.Normal = normalize(lerp(surface.Normal, normal, WETNESS * puddle));
+
+    float drift = Noise(position.xz * 0.6f) * 0.24f + Noise(position.xz * 3.1f + position.y) * 0.16f;
+    float cover = SNOW * smoothstep(0.50f, 0.74f, normal.y - 0.2f + drift);
+    float glint = Noise(position.xz * 21.0f);
+    surface.Albedo = lerp(surface.Albedo, float3(0.80f, 0.84f, 0.90f) * (0.93f + 0.07f * glint), cover);
+    surface.Roughness = lerp(surface.Roughness, 0.72f, cover);
+    surface.Metallic *= 1 - cover;
+    surface.Normal = normalize(lerp(surface.Normal, normal, cover * 0.8f));
+}
+
 // Dust, faded patches and rain streaks. Tiled wall textures repeat every few metres without them.
 void Weather(inout float3 albedo, inout float roughness, float3 position, float3 normal)
 {
@@ -374,6 +411,16 @@ float4 PSMain(PSInput input, bool isFrontFace : SV_IsFrontFace) : SV_TARGET
     surface.Roughness = RoughnessFromAfar(surface.Roughness, surface.Normal);
 
     float3 sunDir = normalize(SunDirectionAndAmbient.xyz);
+    bool roofed = false;
+    for (uint r = 0; r < LampCount.x; ++r)
+    {
+        roofed = roofed || (all(input.WorldPosition > Lamps[r].RoomMin.xyz) && all(input.WorldPosition < Lamps[r].RoomMax.xyz));
+    }
+    if (WETNESS + SNOW > 0 && !roofed)
+    {
+        Soak(surface, input.WorldPosition, geomNormal);
+    }
+
     float3 fromEye = input.WorldPosition - CameraWorldPositionAndMaxFog.xyz;
     float eyeDistance = length(fromEye);
     float3 viewDir = -fromEye / eyeDistance;
@@ -388,6 +435,12 @@ float4 PSMain(PSInput input, bool isFrontFace : SV_IsFrontFace) : SV_TARGET
     // Indoors the lamps' bounce replaces the sky.
     float3 ground = indoors ? lerp(float3(0.17f, 0.18f, 0.20f), float3(0.30f, 0.24f, 0.17f), warmth) : float3(0.84f, 0.66f, 0.50f);
     float3 sky = indoors ? lerp(float3(0.17f, 0.20f, 0.24f), float3(0.24f, 0.21f, 0.17f), warmth) : float3(0.86f, 1.06f, 1.38f);
+    if (!indoors)
+    {
+        // Under clouds the light has no colour and comes from everywhere. Snow throws it back up.
+        sky = lerp(sky, float3(1.00f, 1.05f, 1.13f), CLOUDS);
+        ground = lerp(lerp(ground, float3(0.52f, 0.53f, 0.55f), CLOUDS), float3(0.92f, 0.98f, 1.08f), SNOW);
+    }
     float3 f0 = lerp(0.04f, surface.Albedo, surface.Metallic);
     float3 irradiance = lerp(ground, sky, surface.Normal.y * 0.5f + 0.5f);
     if (!indoors)
@@ -401,7 +454,7 @@ float4 PSMain(PSInput input, bool isFrontFace : SV_IsFrontFace) : SV_TARGET
     if (surface.Roughness < 0.3f && !indoors)
     {
         // Window panes mirror the real sky and a dark skyline instead of one flat colour.
-        reflection = lerp(ground * 0.55f, SkyRadiance(mirrored, sunDir) * 1.8f, smoothstep(0.02f, 0.16f, mirrored.y));
+        reflection = lerp(ground * 0.55f, SkyLight(mirrored, sunDir) * 1.8f, smoothstep(0.02f, 0.16f, mirrored.y));
     }
     float3 indirect = (irradiance * surface.Albedo * (1 - surface.Metallic)
                        + reflection * ReflectSurroundings(f0, surface.Roughness, saturate(dot(surface.Normal, viewDir))))
@@ -410,7 +463,7 @@ float4 PSMain(PSInput input, bool isFrontFace : SV_IsFrontFace) : SV_TARGET
 
     float distanceRatio = eyeDistance / max(1, FogColorAndDistance.w);
     float fog = min(1 - exp(-distanceRatio * distanceRatio * 2.1f), CameraWorldPositionAndMaxFog.w);
-    float3 color = lerp(indirect + direct + emissive, HazeRadiance(-viewDir, sunDir), fog);
+    float3 color = lerp(indirect + direct + emissive, HazeLight(-viewDir, sunDir), fog);
     return float4(EncodeDisplay(color), coverage);
 }
 
@@ -438,7 +491,7 @@ float4 PSSky(SkyInput input) : SV_TARGET
 {
     float3 direction = normalize(input.Direction);
     float3 sun = normalize(SunDirectionAndAmbient.xyz);
-    float3 color = direction.y > 0.03f ? SkyRadiance(direction, sun) : HazeRadiance(direction, sun);
+    float3 color = direction.y > 0.03f ? SkyLight(direction, sun) : HazeLight(direction, sun);
     float cosine = dot(direction, sun);
     // The real disc is half a degree wide. A soft rim stands in for glare on a display that cannot glow.
     color += SunColor.rgb * (smoothstep(0.99990f, 0.99997f, cosine) * 8.0f + 0.35f * pow(saturate(cosine), 900.0f));

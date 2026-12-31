@@ -26,6 +26,9 @@ public enum RaidGoal
     /// <summary>Stay near for some time while everybody comes.</summary>
     Hold,
 
+    /// <summary>Set somebody free who follows from then on.</summary>
+    Free,
+
     /// <summary>Leave from there.</summary>
     Board
 }
@@ -49,8 +52,9 @@ public sealed class RaidPlan
     /// <param name="Note">What is shown while a charge burns.</param>
     /// <param name="Seconds">The time of a charge, or how long to stay.</param>
     /// <param name="Radio">What is said once it is done.</param>
+    /// <param name="CutsCameras">Whether work at this computer switches the cameras off.</param>
     public sealed record Step(RaidGoal Goal, string Text, float[] Position, float RadiusMeters, string Prompt = "", string Note = "",
-        float Seconds = 0f, RadioLine[]? Radio = null)
+        float Seconds = 0f, RadioLine[]? Radio = null, bool CutsCameras = true)
     {
         public Vector2 Place => new(Position[0], Position[1]);
     }
@@ -77,6 +81,21 @@ public sealed class RaidPlan
     /// <param name="EntersFrom">Where Kestrel comes in, as [x, z].</param>
     /// <param name="Shots">One picture for every line.</param>
     public sealed record Office(Person[] People, float[] EntersFrom, Shot[] Shots);
+
+    /// <summary>What the mission is called on the screen, and the line under it.</summary>
+    public string Name { get; init; } = "";
+
+    /// <summary>What kind of mission it is.</summary>
+    public string Line { get; init; } = "";
+
+    /// <summary>File name of the level's model and boxes.</summary>
+    public string Level { get; init; } = "";
+
+    /// <summary>Where the player starts: [x, z, degrees to the right of north].</summary>
+    public float[] Start { get; init; } = [0f, 26f, 0f];
+
+    /// <summary>The way of the truck in the first film, up to where it cannot go on. Empty for the first road and its barrier.</summary>
+    public float[][] Arrival { get; init; } = [];
 
     public string[] Briefing { get; init; } = [];
 
@@ -106,8 +125,14 @@ public sealed class RaidPlan
 
     public float TruckYawDegrees { get; init; }
 
-    /// <summary>The table with the manifest [x, z].</summary>
-    public float[] Table { get; init; } = [];
+    /// <summary>More trucks: [x, z, degrees].</summary>
+    public float[][] Trucks { get; init; } = [];
+
+    /// <summary>All trucks that can be blown up.</summary>
+    internal IReadOnlyList<float[]> AllTrucks => Truck.Length == 2 ? [[Truck[0], Truck[1], TruckYawDegrees], .. Trucks] : Trucks;
+
+    /// <summary>Tables with something to take, one for every such step.</summary>
+    internal IEnumerable<float[]> Tables => Steps.Where(step => step.Goal == RaidGoal.Take).Select(step => step.Position);
 
     /// <summary>Security cameras: [x, z, degrees], where 0 faces +Z.</summary>
     public float[][] Cameras { get; init; } = [];
@@ -117,9 +142,12 @@ public sealed class RaidPlan
 
     public Step[] Steps { get; init; } = [];
 
-    /// <summary>Loads the plan of Outpost 07.</summary>
-    public static RaidPlan Load(string assetsRoot) =>
-        JsonConfigurationLoader.Load<RaidPlan>(Path.Combine(assetsRoot, "Maps", "Outpost07", "raid.json"), static (plan, path) =>
+    /// <summary>Every mission in its order, by the name of its folder.</summary>
+    public static readonly string[] Missions = ["Outpost07", "SaltFlats", "Quarry", "PumpStation", "Northgate"];
+
+    /// <summary>Loads the plan of a mission.</summary>
+    public static RaidPlan Load(string assetsRoot, string mission = "Outpost07") =>
+        JsonConfigurationLoader.Load<RaidPlan>(Path.Combine(assetsRoot, "Maps", mission, "raid.json"), static (plan, path) =>
         {
             static bool IsPoint(float[]? point) => point?.Length == 2 && point.All(float.IsFinite);
             void Require(bool isRight, string field, string reason)
@@ -130,8 +158,9 @@ public sealed class RaidPlan
                 }
             }
 
-            Require(IsPoint(plan.Truck) && float.IsFinite(plan.TruckYawDegrees), nameof(Truck), "The truck needs an [x, z] place and a heading.");
-            Require(IsPoint(plan.Table), nameof(Table), "The table needs an [x, z] place.");
+            Require(plan.Truck.Length == 0 || (IsPoint(plan.Truck) && float.IsFinite(plan.TruckYawDegrees)), nameof(Truck), "The truck needs an [x, z] place and a heading.");
+            Require(plan.Level.Length > 0 && plan.Name.Length > 0, nameof(Level), "A mission needs a level and a name.");
+            Require(plan.Arrival.Length != 1 && plan.Arrival.All(IsPoint), nameof(Arrival), "The way of the truck needs at least two [x, z] points.");
             static bool IsPlace(float[]? place) => place?.Length == 3 && place.All(float.IsFinite);
             static bool IsShot(Shot shot) => IsPlace(shot.From) && IsPlace(shot.To) && IsPlace(shot.Slide) && shot.Seconds > 0f && shot.ViewDegrees is > 5f and < 120f;
             static bool IsLine(RadioLine line) => line.Seconds > 0f && !string.IsNullOrWhiteSpace(line.Voice);
@@ -146,7 +175,8 @@ public sealed class RaidPlan
             }
 
             static bool IsPost(float[]? post) => post?.Length == 3 && post.All(float.IsFinite);
-            Require(plan.Cameras.All(IsPost) && plan.Computers.All(IsPost), nameof(Cameras), "Cameras and computers need [x, z, degrees].");
+            Require(IsPost(plan.Start), nameof(Start), "The start needs [x, z, degrees].");
+            Require(plan.Cameras.All(IsPost) && plan.Computers.All(IsPost) && plan.Trucks.All(IsPost), nameof(Cameras), "Cameras, computers and trucks need [x, z, degrees].");
             Require(plan.Steps.Length > 0, nameof(Steps), "A raid needs steps.");
             foreach (Step step in plan.Steps)
             {

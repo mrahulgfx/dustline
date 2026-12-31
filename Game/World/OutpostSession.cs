@@ -27,14 +27,16 @@ public sealed class OutpostSession
         IReadOnlyList<Soldier>? soldiers = null,
         PlayerCombat? combat = null,
         SetPieces? pieces = null,
-        RaidCast? cast = null)
+        RaidCast? cast = null,
+        float spawnYawRadians = 0f)
     {
         Level = level ?? throw new ArgumentNullException(nameof(level));
         bool hasGround = level.StaticGeometry.Count > 0;
         CollisionWorld = new CollisionWorld(level.CollisionBoxes, level.Environment.PlayableHalfExtentMeters,
             hasGround ? OutpostAssets.IndexGround(level) : null,
-            hasGround ? OutpostAssets.IndexMountains(level) : null);
-        Player = new PlayerController(playerSettings ?? PlayerMovementSettings.Default, spawnPosition);
+            hasGround ? OutpostAssets.IndexMountains(level) : null,
+            level.Environment.WaterMeters - WadesMeters);
+        Player = new PlayerController(playerSettings ?? PlayerMovementSettings.Default, spawnPosition, spawnYawRadians);
         HorizontalFocalScale = horizontalFocalScale;
         Soldiers = soldiers ?? [];
         Combat = combat;
@@ -102,7 +104,7 @@ public sealed class OutpostSession
     public SecurityCameras? Cameras => _pieces?.Cameras;
 
     /// <summary>What the raid asks for.</summary>
-    public RaidPlan RaidPlan => _raidPlan ??= RaidPlan.Load(OutpostAssets.Root);
+    public RaidPlan RaidPlan => _raidPlan ??= RaidPlan.Load(OutpostAssets.Root, Level.Name);
 
     /// <summary>Null while it is undecided, true once the raid is done or the outpost held, false once the player fell.</summary>
     public bool? Outcome { get; private set; }
@@ -289,7 +291,7 @@ public sealed class OutpostSession
             // The player is Kestrel, so nobody waits at the gate.
             foreach (Soldier soldier in Soldiers)
             {
-                if (!soldier.IsHostile)
+                if (soldier.WatchesPlayer)
                 {
                     soldier.Leave();
                 }
@@ -413,6 +415,14 @@ public sealed class OutpostSession
     /// <param name="seconds">Time that moves the view.</param>
     public RenderFrameState BuildMenuFrame(bool isOverview, float seconds)
     {
+        if (Level.Name != RaidPlan.Missions[0] && RaidPlan.Opening is [RaidPlan.Shot shot, ..])
+        {
+            // Any other place shows itself as in its film.
+            var from = new Vector3(shot.From[0], shot.From[1], shot.From[2]);
+            var aim = new Vector3(shot.To[0], shot.To[1], shot.To[2]);
+            return new RenderFrameState(RaidScene.LookAt(from + new Vector3(MathF.Sin(seconds * 0.1f) * 1.5f, 0f, 0f), aim, shot.ViewDegrees), CollisionWorld.Boxes, _soldierModels);
+        }
+
         // Seen through the 60 degrees of the Rust game's menus. From its place behind the title the fuel truck would fill the picture.
         const float focalScale = 0.487f;
         Vector2 place = isOverview ? new Vector2(-7f, 41f) : new Vector2(1.6f, 28.5f);
@@ -496,6 +506,7 @@ public sealed class OutpostSession
     /// <summary>How high over the ground <see cref="BuildMapFrame"/> looks down from.</summary>
     public const float MapMeters = 260f;
     private const float ScreenMeters = 0.3f;
+    private const float WadesMeters = 0.5f;
 
     private RenderFrameState BuildStepFrame()
     {

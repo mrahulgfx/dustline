@@ -127,7 +127,7 @@ public sealed class GuardSquad
         {
             if (!_soldiers[i].IsHostile && _soldiers[i].IsPresent)
             {
-                _soldiers[i].Update(deltaSeconds, World, player.Position);
+                _soldiers[i].Update(deltaSeconds, World, player.Position, _soldiers[i].Follows ? Grid : null);
             }
         }
 

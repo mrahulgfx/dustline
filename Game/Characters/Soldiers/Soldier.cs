@@ -109,6 +109,15 @@ public sealed class Soldier
 
     public bool IsHostile { get; }
 
+    /// <summary>Whether they only stand there for the player to see.</summary>
+    internal bool WatchesPlayer => _watchesPlayer;
+
+    /// <summary>Whether they come along wherever the player goes.</summary>
+    internal bool Follows { get; set; }
+
+    private const float FollowsAtMeters = 3.2f;
+    private const float FollowMetersPerSecond = 3.1f;
+
     public float Health { get; private set; }
 
     public bool IsAlive => Health > 0f;
@@ -131,6 +140,7 @@ public sealed class Soldier
         YawRadians = _facing = _postYaw;
         Velocity = Vector2.Zero;
         IsPresent = !_isReserve;
+        Follows = false;
         Health = IsPresent ? FullHealth : 0f;
         _fall = null;
         CriesOnDeath = false;
@@ -180,7 +190,18 @@ public sealed class Soldier
             return;
         }
 
-        if (_watchesPlayer)
+        if (Follows && grid is not null)
+        {
+            if (Vector2.Distance(player, Position) > FollowsAtMeters && Walk(player, FollowMetersPerSecond, deltaSeconds, world, grid) is Vector2 way)
+            {
+                _facing = MathF.Atan2(way.X, way.Y);
+            }
+            else
+            {
+                Halt(deltaSeconds, world);
+            }
+        }
+        else if (_watchesPlayer)
         {
             lookAt = WatchPlayer(player, world);
         }
@@ -190,9 +211,9 @@ public sealed class Soldier
         }
         else if (grid is not null && Vector2.Distance(Position, _post) > 0.3f)
         {
-            if (Walk(_post, PatrolMetersPerSecond, deltaSeconds, world, grid) is Vector2 way)
+            if (Walk(_post, PatrolMetersPerSecond, deltaSeconds, world, grid) is Vector2 back)
             {
-                _facing = MathF.Atan2(way.X, way.Y);
+                _facing = MathF.Atan2(back.X, back.Y);
             }
         }
         else

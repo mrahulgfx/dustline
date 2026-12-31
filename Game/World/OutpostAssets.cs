@@ -20,46 +20,78 @@ public static class OutpostAssets
     // The headquarters are only drawn from inside. The ground over them is farther away than this.
     private const float RoomDistanceMeters = 12f;
     private const float ShrubDistanceMeters = 110f;
+    private const float StoneDistanceMeters = 90f;
+    private const float PineDistanceMeters = 230f;
     private const float TruckHalfWidthMeters = 1.2f;
     private const float TruckHalfLengthMeters = 3.75f;
     private const float TruckHeightMeters = 3.1f;
 
     public static string Root => Path.Combine(AppContext.BaseDirectory, "Assets");
 
-    public static LevelData LoadLevel(string? root = null)
+    public static LevelData LoadLevel(string? root = null, string mission = "Outpost07")
     {
-        string directory = Path.Combine(root ?? Root, "Maps", "Outpost07");
+        string directory = Path.Combine(root ?? Root, "Maps", mission);
+        RaidPlan plan = RaidPlan.Load(root ?? Root, mission);
         var environment = LevelEnvironment.Load(Path.Combine(directory, "environment.json"));
-        var compound = GlbModelLoader.LoadFromFile(Path.Combine(directory, "outpost.glb"),
+        var compound = GlbModelLoader.LoadFromFile(Path.Combine(directory, plan.Level + ".glb"),
             resolveFinish: DustlineMaterialCatalog.TryResolveSharedFinish);
 
         LevelEnvironment.Road? passRoad = environment.Roads.Count > 0 ? environment.Roads[0] : null;
         var ground = compound.LodLevels[0].Parts
             .Select(part => Single(IsMountain(part) ? MountainRingBuilder.Fit(part, passRoad) : part));
-        RaidPlan plan = RaidPlan.Load(root ?? Root);
-        LevelData level = LevelGeometryLoader.LoadFromFile(Path.Combine(directory, "outpost.txt"));
-        level = new LevelData(level.Name, [.. level.CollisionBoxes, .. RaidBoxes(plan)], level.Props, level.Signs)
+        LevelData level = LevelGeometryLoader.LoadFromFile(Path.Combine(directory, plan.Level + ".txt"));
+        ModelInstances terrain = Single(EnvironmentMeshBuilder.CreateTerrain(environment, Lands.Of(mission)));
+        var surface = new TerrainSurface(terrain.Model.LodLevels[0].Parts);
+        AxisAlignedBox[] solid = [.. level.CollisionBoxes, .. RaidBoxes(plan, surface), .. environment.Props.SelectMany(prop => BoxOf(prop, surface))];
+        (List<PropPlacement> plants, List<AxisAlignedBox> trunks) = Lands.Plant(mission, environment, solid, KeptClear(plan));
+        return new LevelData(mission, [.. solid, .. trunks], [.. level.Props, .. plants], level.Signs)
         {
             Environment = environment,
-            StaticGeometry = [.. ground, Single(EnvironmentMeshBuilder.CreateOutpostDesertTerrain(environment))]
-        };
-        var table = new Vector2(plan.Table[0], plan.Table[1]);
-        return level with
-        {
-            StaticGeometry = [.. level.StaticGeometry, Single(EnvironmentMeshBuilder.CreateTable(new Vector3(table.X, IndexGround(level).HeightAt(table), table.Y)))]
+            StaticGeometry = [.. ground, terrain,
+                .. environment.WaterMeters > -90f ? new[] { Single(EnvironmentMeshBuilder.CreateWater(environment)) } : [],
+                .. plan.Tables.Select(table => Single(EnvironmentMeshBuilder.CreateTable(new Vector3(table[0], surface.HeightAt(new Vector2(table[0], table[1])), table[1]))))]
         };
     }
 
-    /// <summary>What people cannot walk through where the raid has put something: the fuel truck and the table.</summary>
-    private static AxisAlignedBox[] RaidBoxes(RaidPlan plan)
+    /// <summary>Where nothing large grows: goals, the start, cameras and wherever the helicopter lands.</summary>
+    private static (Vector2 Place, float Meters)[] KeptClear(RaidPlan plan) =>
+    [
+        (new Vector2(plan.Start[0], plan.Start[1]), 6f), .. plan.Arrival.Select(point => (new Vector2(point[0], point[1]), 6f)),
+        .. plan.Steps.Select(step => (step.Place, step.Goal is RaidGoal.Hold or RaidGoal.Board ? 15f : 4f)), .. plan.Cameras.Select(post => (new Vector2(post[0], post[1]), 3f))
+    ];
+
+    /// <summary>What nobody walks through where the environment has put a vehicle.</summary>
+    private static AxisAlignedBox[] BoxOf(LevelEnvironment.GroundProp prop, TerrainSurface ground)
     {
-        static AxisAlignedBox Around(float[] place, Vector3 half) =>
-            new(new Vector3(place[0] - half.X, 0f, place[1] - half.Z), new Vector3(place[0] + half.X, half.Y * 2f, place[1] + half.Z));
-        // Boxes stand square to the world, and so does the truck.
-        (float sin, float cos) = MathF.SinCos(float.DegreesToRadians(plan.TruckYawDegrees));
-        var truck = new Vector3((TruckHalfWidthMeters * MathF.Abs(cos)) + (TruckHalfLengthMeters * MathF.Abs(sin)), TruckHeightMeters / 2f,
-            (TruckHalfWidthMeters * MathF.Abs(sin)) + (TruckHalfLengthMeters * MathF.Abs(cos)));
-        return [Around(plan.Truck, truck), Around(plan.Table, new Vector3(0.7f, EnvironmentMeshBuilder.TableHeightMeters / 2f, 0.4f)),
+        Vector3 half = prop.ModelId switch
+        {
+            // The helicopter's nose points along X.
+            SetPieces.HelicopterModel => new(6.2f, 1.6f, 1.6f),
+            "jeep" => new(1f, 1f, 2.1f),
+            "truck" => new(TruckHalfWidthMeters, TruckHeightMeters / 2f, TruckHalfLengthMeters),
+            SetPieces.DrumModel => new(0.3f, 0.45f, 0.3f),
+            _ => default
+        };
+        return half == default ? [] : [Turned(new Vector3(prop.X, ground.HeightAt(new Vector2(prop.X, prop.Z)), prop.Z), half * prop.Scale, prop.YawDegrees)];
+    }
+
+    /// <summary>A box that stands square to the world around one that is turned.</summary>
+    private static AxisAlignedBox Turned(Vector3 foot, Vector3 half, float yawDegrees)
+    {
+        (float sin, float cos) = MathF.SinCos(float.DegreesToRadians(yawDegrees));
+        float x = (half.X * MathF.Abs(cos)) + (half.Z * MathF.Abs(sin));
+        float z = (half.X * MathF.Abs(sin)) + (half.Z * MathF.Abs(cos));
+        return new(new Vector3(foot.X - x, foot.Y, foot.Z - z), new Vector3(foot.X + x, foot.Y + (half.Y * 2f), foot.Z + z));
+    }
+
+    /// <summary>What people cannot walk through where the raid has put something: trucks, tables, cameras and computers.</summary>
+    private static AxisAlignedBox[] RaidBoxes(RaidPlan plan, TerrainSurface ground)
+    {
+        AxisAlignedBox Around(float[] place, Vector3 half) =>
+            Turned(new Vector3(place[0], ground.HeightAt(new Vector2(place[0], place[1])), place[1]), half, 0f);
+        return [.. plan.AllTrucks.Select(post => Turned(new Vector3(post[0], ground.HeightAt(new Vector2(post[0], post[1])), post[1]),
+                new Vector3(TruckHalfWidthMeters, TruckHeightMeters / 2f, TruckHalfLengthMeters), post[2])),
+            .. plan.Tables.Select(table => Around(table, new Vector3(0.7f, EnvironmentMeshBuilder.TableHeightMeters / 2f, 0.4f))),
             .. plan.Cameras.Select(post => Around(post, new Vector3(0.17f, 2.05f, 0.17f))),
             .. plan.Computers.Select(post => Around(post, new Vector3(0.45f, 0.95f, 0.45f)))];
     }
@@ -93,7 +125,7 @@ public static class OutpostAssets
 
         var paths = Directory.EnumerateFiles(Path.Combine(root, "Models"), "*.glb", SearchOption.AllDirectories)
             .ToDictionary(path => Path.GetFileNameWithoutExtension(path), StringComparer.OrdinalIgnoreCase);
-        RaidPlan plan = RaidPlan.Load(root);
+        RaidPlan plan = RaidPlan.Load(root, level.Name);
         TerrainSurface ground = IndexGround(level);
         IEnumerable<PropPlacement> Posts(string id, float[][] posts) => posts.Select(post =>
             new PropPlacement(id, new Vector3(post[0], ground.HeightAt(new Vector2(post[0], post[1])), post[1]), 1f, float.DegreesToRadians(post[2])));
@@ -124,6 +156,8 @@ public static class OutpostAssets
                 {
                     "grass" => GrassDistanceMeters,
                     "shrub_04" => ShrubDistanceMeters,
+                    "stone" => StoneDistanceMeters,
+                    "pine" => PineDistanceMeters,
                     _ => ModelInstances.DefaultMaxDistanceMeters
                 }
             };

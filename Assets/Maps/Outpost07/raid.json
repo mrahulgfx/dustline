@@ -1,6 +1,10 @@
 {
   // The raid on Outpost 07. Every word here is on the screen and was approved by the owner on 1 January 2027.
   // Places are [x, z]. Speaking times are the lengths of the recordings, with a breath after each.
+  "name": "OUTPOST 07",
+  "line": "Stealth and reconnaissance",
+  "level": "outpost",
+  "start": [0, 26, 0],
   "briefing": [
     "Satellite imagery has identified coalition equipment",
     "inside an abandoned border checkpoint occupied by",
@@ -24,7 +28,6 @@
   // In the yard before the garage door, well away from the helicopter. Try the way there with the raid tests before moving it.
   "truck": [9, 21],
   "truckYawDegrees": 90,
-  "table": [-17.6, 2.2],
   // [x, z, degrees]. Cameras: 0 looks towards +Z. None sees the gate where the player starts. Computers: at 0 the screen faces +Z.
   "cameras": [[3, 12, 200], [-5.6, -5.4, 60], [8, -12, -34]],
   "computers": [[-18.35, -13.6, 90]],

@@ -42,6 +42,14 @@ public readonly record struct SceneFrameConstants(
         Matrix4x4.CreateLookAt(sunDirection * 200f, Vector3.Zero, Vector3.UnitY)
         * Matrix4x4.CreateOrthographic(144f, 144f, 1f, 400f);
 
+    /// <summary>The same for a level whose buildings stand elsewhere or farther apart.</summary>
+    public static Matrix4x4 CreateSunProjection(LevelEnvironment environment)
+    {
+        var middle = new Vector3(environment.ShadowCentre[0], 0f, environment.ShadowCentre[1]);
+        return Matrix4x4.CreateLookAt(middle + (environment.SunDirection * 260f), middle, Vector3.UnitY)
+            * Matrix4x4.CreateOrthographic(environment.ShadowWidthMeters, environment.ShadowWidthMeters, 1f, 560f);
+    }
+
     /// <summary>Warm direct sunlight in linear RGB.</summary>
     public static readonly Vector3 DefaultSunColor = new(1.0f, 0.95f, 0.86f);
 
@@ -70,11 +78,13 @@ public readonly record struct SceneFrameConstants(
         return new SceneFrameConstants(
             World: world,
             ViewProjection: viewProjection,
-            SunDirectionAndAmbient: new Vector4(sun, AmbientStrength * MathF.Sqrt(MathF.Min(1f, sun.Y / DefaultSunDirection.Y))),
-            SunColor: new Vector4(DefaultSunColor * SunTransmittance(sun) / SunTransmittance(DefaultSunDirection), timeSeconds),
-            FogColorAndDistance: new Vector4(DefaultFogColor, environment?.HazeDistanceMeters ?? DefaultFogDistanceMeters),
+            SunDirectionAndAmbient: new Vector4(sun, AmbientStrength * MathF.Sqrt(MathF.Min(1f, sun.Y / DefaultSunDirection.Y)) * (environment?.Brightness ?? 1f)),
+            SunColor: new Vector4(DefaultSunColor * SunTransmittance(sun) / SunTransmittance(DefaultSunDirection) * (environment?.SunStrength ?? 1f), timeSeconds),
+            FogColorAndDistance: environment is null ? new Vector4(DefaultFogColor, DefaultFogDistanceMeters)
+                // A textured scene takes the colour of its haze from the sky, and the weather from here: wetness, snow, clouds.
+                : new Vector4(environment.Rain, environment.SnowCover, environment.Clouds, environment.HazeDistanceMeters),
             CameraWorldPositionAndMaxFog: new Vector4(camera.WorldPosition, MaxFogFactor),
-            SunViewProjection: CreateSunProjection(sun));
+            SunViewProjection: environment is null ? CreateSunProjection(sun) : CreateSunProjection(environment));
     }
 
     // Sunlight left after crossing the air: the same optical depths as Shaders/Common/Atmosphere.hlsli.

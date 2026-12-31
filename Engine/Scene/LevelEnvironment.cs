@@ -33,6 +33,42 @@ public sealed class LevelEnvironment
     /// <summary>Agents cannot leave the square of this half-width.</summary>
     public float PlayableHalfExtentMeters { get; init; } = 120f;
 
+    /// <summary>Half of the width of the ground that is drawn, and how fine it is.</summary>
+    public float TerrainHalfExtentMeters { get; init; } = 160f;
+
+    /// <summary>Width of one square of the ground.</summary>
+    public float TerrainCellMeters { get; init; } = 1.6f;
+
+    /// <summary>Multiplies the colour of the sand of the ground.</summary>
+    public float[] GroundColor { get; init; } = [1.04f, 0.98f, 0.90f];
+
+    /// <summary>Height of open water. Nobody wades deeper than a knee. Far below everything where there is none.</summary>
+    public float WaterMeters { get; init; } = -99f;
+
+    /// <summary>How wet everything is and how much rain falls, from 0 to 1.</summary>
+    public float Rain { get; init; }
+
+    /// <summary>How much of what faces the sky lies under snow, from 0 to 1.</summary>
+    public float SnowCover { get; init; }
+
+    /// <summary>How thickly snow falls, from 0 to 1.</summary>
+    public float Snowfall { get; init; }
+
+    /// <summary>How much of the sky is covered, from 0 to 1. Clouds take the sun and even out the light.</summary>
+    public float Clouds { get; init; }
+
+    /// <summary>Light of the sky against a clear day. At night about a tenth.</summary>
+    public float Brightness { get; init; } = 1f;
+
+    /// <summary>Light of the sun, or of the moon, against a clear day.</summary>
+    public float SunStrength { get; init; } = 1f;
+
+    /// <summary>Middle [x, z] and width of the ground on which standing things cast shadows.</summary>
+    public float[] ShadowCentre { get; init; } = [0f, 0f];
+
+    /// <summary>Width of that ground.</summary>
+    public float ShadowWidthMeters { get; init; } = 144f;
+
     /// <summary>Roads painted into the terrain. The first one also cuts a pass through the mountains.</summary>
     public IReadOnlyList<Road> Roads { get; init; } = [];
 
@@ -100,6 +136,11 @@ public sealed class LevelEnvironment
         Require(SunElevationDegrees is >= 5f and <= 85f, nameof(SunElevationDegrees), "Must be within [5, 85] degrees.");
         Require(HazeDistanceMeters is >= 20f and <= 5000f, nameof(HazeDistanceMeters), "Must be within [20, 5000] meters.");
         Require(PlayableHalfExtentMeters is >= 5f and <= 1000f, nameof(PlayableHalfExtentMeters), "Must be within [5, 1000] meters.");
+        Require(TerrainHalfExtentMeters is >= 20f and <= 400f && TerrainCellMeters is >= 0.5f and <= 8f, nameof(TerrainHalfExtentMeters), "The ground needs a width and squares of 0.5 to 8 meters.");
+        Require(GroundColor.Length == 3 && GroundColor.All(part => part is >= 0f and <= 4f), nameof(GroundColor), "Needs three parts within [0, 4].");
+        Require(new[] { Rain, SnowCover, Snowfall, Clouds }.All(part => part is >= 0f and <= 1f), nameof(Rain), "Rain, snow and clouds have to be within [0, 1].");
+        Require(Brightness is > 0f and <= 2f && SunStrength is >= 0f and <= 2f, nameof(Brightness), "Light has to be within (0, 2].");
+        Require(IsPoint(ShadowCentre, 2) && ShadowWidthMeters is >= 20f and <= 400f, nameof(ShadowCentre), "Shadows need an [x, z] middle and a width within [20, 400] meters.");
         Require(
             Roads.All(road => road.HalfWidthMeters is > 0.5f and < 20f && road.Points?.Length >= 2
                 && road.Points.All(point => IsPoint(point, 2))

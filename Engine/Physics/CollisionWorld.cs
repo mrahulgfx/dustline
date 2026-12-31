@@ -19,6 +19,7 @@ public sealed class CollisionWorld
     private readonly int _squaresPerSide;
     private readonly TerrainSurface? _terrain;
     private readonly TerrainSurface? _mountains;
+    private readonly float _lowestGround;
 
     /// <summary>World-space ground elevation at an agent's X/Z coordinates. Zero where no terrain is mapped.</summary>
     public float GroundHeight(Vector2 position)
@@ -38,11 +39,13 @@ public sealed class CollisionWorld
     /// <param name="worldHalfExtentMeters">Maximum absolute X or Z coordinate allowed for agents in meters.</param>
     /// <param name="terrain">Optional walkable ground shared by movement and camera height queries.</param>
     /// <param name="mountains">Optional rock faces. They block wherever they stand above the ground.</param>
+    /// <param name="lowestGroundMeters">Nobody goes where the ground is lower, as in deep water.</param>
     public CollisionWorld(
         IEnumerable<AxisAlignedBox> boxes,
         float worldHalfExtentMeters = DefaultWorldHalfExtentMeters,
         TerrainSurface? terrain = null,
-        TerrainSurface? mountains = null)
+        TerrainSurface? mountains = null,
+        float lowestGroundMeters = float.NegativeInfinity)
     {
         ArgumentNullException.ThrowIfNull(boxes);
 
@@ -58,6 +61,7 @@ public sealed class CollisionWorld
         WorldHalfExtentMeters = worldHalfExtentMeters;
         _terrain = terrain;
         _mountains = mountains;
+        _lowestGround = lowestGroundMeters;
 
         _squaresPerSide = (int)MathF.Ceiling(2f * worldHalfExtentMeters / SquareMeters) + 1;
         var near = new List<AxisAlignedBox>[_squaresPerSide * _squaresPerSide];
@@ -104,7 +108,7 @@ public sealed class CollisionWorld
         }
 
         float ground = GroundHeight(horizontalPosition);
-        if (_mountains?.HeightAt(horizontalPosition) > ground)
+        if (ground < _lowestGround || _mountains?.HeightAt(horizontalPosition) > ground)
         {
             return true;
         }

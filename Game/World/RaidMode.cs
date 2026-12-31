@@ -27,6 +27,7 @@ public sealed class RaidMode
     private float _standSeconds;
     private int _attacks;
     private float? _fuse;
+    private bool _hasBlown;
     private float _beep;
     private Vector3 _charge;
     private RaidPlan.RadioLine[] _radio = [];
@@ -158,7 +159,11 @@ public sealed class RaidMode
 
         _work = null;
         _squad.Sounds.Play("menu_choose", 0.8f);
-        _pieces?.SwitchCamerasOff();
+        if (step.CutsCameras)
+        {
+            _pieces?.SwitchCamerasOff();
+        }
+
         _session.RefreshModels();
         return true;
     }
@@ -199,11 +204,16 @@ public sealed class RaidMode
     {
         StepNumber++;
         Prompt = "";
+        _hasBlown = false;
         switch (step.Goal)
         {
             case RaidGoal.Take:
                 _squad.Sounds.Play("mag_out", 0.7f, 0.8f);
-                _pieces?.TakeManifest();
+                _pieces?.Take(step.Place);
+                break;
+            case RaidGoal.Free:
+                _squad.Sounds.Play("mag_out", 0.7f, 0.7f);
+                _session.Soldiers.First(soldier => !soldier.IsHostile && !soldier.WatchesPlayer).Follows = true;
                 break;
             case RaidGoal.Photograph:
                 _squad.Sounds.Play("camera_off", 0.35f, 1.6f);
@@ -271,7 +281,7 @@ public sealed class RaidMode
 
     private bool Destroy(RaidPlan.Step step, bool isPlanted)
     {
-        if (isPlanted && _fuse is null && !IsTruckWrecked)
+        if (isPlanted && _fuse is null && !_hasBlown)
         {
             Vector2 to = Vector2.Normalize(step.Place - _session.Player.Position);
             Vector2 place = _session.Player.Position + (to * 0.6f);
@@ -285,7 +295,7 @@ public sealed class RaidMode
             _session.RefreshModels();
         }
 
-        return IsTruckWrecked;
+        return _hasBlown;
     }
 
     private void UpdateCharge(float deltaSeconds)
@@ -308,11 +318,12 @@ public sealed class RaidMode
         if (left <= 0f)
         {
             Note = "";
-            IsTruckWrecked = true;
-            _pieces?.WreckTruck();
+            _hasBlown = true;
+            Vector2 place = Current?.Place ?? new Vector2(_charge.X, _charge.Z);
+            IsTruckWrecked |= _pieces?.Wreck(place) ?? true;
             _session.BlowUp(_charge, OutpostSession.TruckBlast);
             // The load goes up with it.
-            _session.Combat!.Effects.Blast(new Vector3(_plan.Truck[0], _charge.Y + 1.6f, _plan.Truck[1]));
+            _session.Combat!.Effects.Blast(new Vector3(place.X, _charge.Y + 1.6f, place.Y));
             _session.RefreshModels();
         }
     }

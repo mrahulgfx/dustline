@@ -17,9 +17,9 @@ public sealed record OutpostCharacters(List<LoadedModelAsset> Models, IReadOnlyL
     /// <summary>How hands close on the friendly rifle, which is the first of the models.</summary>
     public required WeaponGrip Grip { get; init; }
 
-    public static OutpostCharacters Load(string assetsRoot)
+    public static OutpostCharacters Load(string assetsRoot, string mission = "Outpost07")
     {
-        var placement = SoldierPlacement.Load(Path.Combine(assetsRoot, "Maps", "Outpost07", "characters.json"));
+        var placement = SoldierPlacement.Load(Path.Combine(assetsRoot, "Maps", mission, "characters.json"));
         var clips = MovementClips.Load(Path.Combine(assetsRoot, "Animations", "soldier_moves.bin"));
         var grip = WeaponGrip.Load(Path.Combine(assetsRoot, "Data", "Weapons", "m4a1-grip.json"));
 

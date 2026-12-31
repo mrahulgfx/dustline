@@ -18,7 +18,7 @@ internal sealed class TexturedScene : IDisposable
     internal sealed record Part(GpuTexturedMeshBuffer Mesh, GpuMaterial Material);
     private sealed record Batch(Matrix4x4[] Worlds, AxisAlignedBox[] Bounds, Part[][] Levels, float MaxDistance);
 
-    private const int MaxSprites = 1024;
+    private const int MaxSprites = 3072;
     // The viewer's own models get the nearest slice of the depth buffer, so no wall can ever cut into them.
     private const float ViewModelDepth = 0.05f;
 
@@ -106,7 +106,7 @@ internal sealed class TexturedScene : IDisposable
         const int size = 4096;
         map.Resize(size, size);
         using var buffer = new FrameConstantBufferRing(device, 1);
-        var projection = SceneFrameConstants.CreateSunProjection(Environment.SunDirection);
+        var projection = SceneFrameConstants.CreateSunProjection(Environment);
         var constants = new SceneFrameConstants { ViewProjection = projection };
         ulong address = buffer.WriteFrame(0, constants);
 
