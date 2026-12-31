@@ -177,6 +177,13 @@ public sealed class GameWindow : Form
 
             _inputCollector.OnMouseButton(e.Button, isDown: false);
         };
+        MouseWheel += (_, e) =>
+        {
+            if (_mouseCaptured)
+            {
+                _inputCollector.OnMouseWheel(e.Delta);
+            }
+        };
         MouseMove += (_, e) =>
         {
             if (_ui is { IsPlaying: false })
@@ -408,7 +415,7 @@ public sealed class GameWindow : Form
 
     private void StepSimulation(float stepDeltaSeconds)
     {
-        MovementInputState input = _inputCollector.ConsumeStepInput(_session.Combat?.Weapon.Aim ?? 0f);
+        MovementInputState input = _inputCollector.ConsumeStepInput(_session.Combat?.Weapon.Aim ?? 0f, _session.Combat?.Weapon.IsScoped ?? false);
         _session.StepSimulation(input, stepDeltaSeconds);
     }
 

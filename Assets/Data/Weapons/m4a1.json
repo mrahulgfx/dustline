@@ -2,13 +2,16 @@
   // Approved values from GameInRust/native/src/game.rs. Lengths in the gun's own space: one unit is 0.48 m.
   "modelId": "fp_m4a1",
   "label": "M4A1",
+  "feed": "magazine",
   "automatic": true,
   "secondsPerShot": 0.105,
   "magazineCapacity": 30,
-  "reserveRounds": 60,
+  "reserveRounds": 120,
+  "resupplyRounds": 60,
   "damage": 36,
   "headDamage": 100,
   "noiseMeters": 55,
+  "sound": "rifle",
   "reloadSeconds": 1.9,
   "emptyReloadFactor": 1.35,
   "aimZoomDegrees": 21,
@@ -19,6 +22,8 @@
   // Which way each shot of a burst pulls: right is positive.
   "pull": [0.1, 0.2, 0.5, 0.7, 0.5, -0.2, -0.6, -0.8, -0.5, 0.1, 0.6],
   "magazineTip": -0.16,
+  "dropsMagazine": true,
+  "slapsBolt": true,
 
   // The catch the left hand slaps when the gun ran dry: place, way of the fingers, way of the palm.
   "boltCatch": [[-0.076, 0.045, 0.085], [0.15, 0.6, -0.78], [1, 0, 0.12]],

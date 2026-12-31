@@ -14,16 +14,43 @@ public sealed class WeaponDefinition
 
     /// <summary>Its name on the screen.</summary>
     public string Label { get; init; } = string.Empty;
+    /// <summary>How it is loaded.</summary>
+    public WeaponFeed Feed { get; init; }
+
     public bool Automatic { get; init; }
     public float SecondsPerShot { get; init; }
     public int MagazineCapacity { get; init; }
     public int ReserveRounds { get; init; }
+
+    /// <summary>What a new wave brings for it.</summary>
+    public int ResupplyRounds { get; init; }
+
+    /// <summary>How many leave the barrel at once.</summary>
+    public int Pellets { get; init; } = 1;
     public float Damage { get; init; }
     public float HeadDamage { get; init; }
     public float ReloadSeconds { get; init; }
 
     /// <summary>How far a shot is heard, in meters.</summary>
     public float NoiseMeters { get; init; }
+
+    /// <summary>Has a suppressor of its own, which also steadies it.</summary>
+    public bool IsQuiet { get; init; }
+
+    /// <summary>Its sight is a telescope, which takes the whole picture.</summary>
+    public bool HasScope { get; init; }
+
+    /// <summary>Name of its shots among the sounds, without the number of the take.</summary>
+    public string Sound { get; init; } = string.Empty;
+
+    /// <summary>An empty magazine falls out by itself.</summary>
+    public bool DropsMagazine { get; init; }
+
+    /// <summary>The left hand makes it ready with a slap and not by pulling a handle.</summary>
+    public bool SlapsBolt { get; init; }
+
+    /// <summary>The way out of a pistol's grip.</summary>
+    public float[] MagazineWell { get; init; } = [];
 
     /// <summary>How much longer a reload takes when the last round is gone and the bolt has to be released.</summary>
     public float EmptyReloadFactor { get; init; } = 1f;
@@ -49,7 +76,10 @@ public sealed class WeaponDefinition
     /// <summary>How far the magazine tips as it comes out, in radians.</summary>
     public float MagazineTip { get; init; }
 
-    /// <summary>The bolt catch: its place, the way the fingers point there, and the way the palm looks.</summary>
+    /// <summary>
+    /// What the left hand works when the gun ran dry: its place, the way the fingers point there, and the way the palm
+    /// looks. Empty for guns that close with a catch under the right hand.
+    /// </summary>
     public float[][] BoltCatch { get; init; } = [];
 
     public float[][] RightFingers { get; init; } = [];
@@ -84,6 +114,11 @@ public sealed class WeaponDefinition
         Within(SecondsPerShot, 0.03f, 5f, nameof(SecondsPerShot));
         Within(MagazineCapacity, 1, 500, nameof(MagazineCapacity));
         Within(ReserveRounds, 0, 5000, nameof(ReserveRounds));
+        Within(ResupplyRounds, 0, 5000, nameof(ResupplyRounds));
+        Within(Pellets, 1, 20, nameof(Pellets));
+        Require(!string.IsNullOrWhiteSpace(Sound), nameof(Sound), "Must name a sound.");
+        Require(Feed != WeaponFeed.Pistol || (MagazineWell.Length == 3 && MagazineWell.All(float.IsFinite)), nameof(MagazineWell),
+            "A pistol needs the way out of its grip as [x, y, z].");
         Within(Damage, 0f, 1000f, nameof(Damage));
         Within(HeadDamage, 0f, 1000f, nameof(HeadDamage));
         Within(ReloadSeconds, 0.2f, 20f, nameof(ReloadSeconds));
@@ -96,7 +131,7 @@ public sealed class WeaponDefinition
         Within(Climb, 0f, 10f, nameof(Climb));
         Within(MagazineTip, -2f, 2f, nameof(MagazineTip));
         Require(Pull.Length > 0 && Pull.All(float.IsFinite), nameof(Pull), "Needs at least one finite number.");
-        Require(BoltCatch.Length == 3 && BoltCatch.All(vector => vector?.Length == 3 && vector.All(float.IsFinite)
+        Require((BoltCatch.Length == 0 && Feed is WeaponFeed.Pistol or WeaponFeed.Shells) || BoltCatch.Length == 3 && BoltCatch.All(vector => vector?.Length == 3 && vector.All(float.IsFinite)
             && new Vector3(vector).LengthSquared() > 0f), nameof(BoltCatch), "Needs three [x, y, z] vectors that are not zero.");
         foreach (var (offset, field) in new[] { (LeftOffset, nameof(LeftOffset)), (RightOffset, nameof(RightOffset)), (MagazineOffset, nameof(MagazineOffset)) })
         {

@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Dustline.Engine.Animation;
 using Dustline.Engine.Graphics.Resources;
@@ -512,10 +513,11 @@ public static class GlbModelLoader
             return extKey;
         }
 
-        string embeddedKey = $"{assetKey}#img{image.LogicalIndex}_{colorSpace}";
+        // Named after what is in it, so that models with the same picture, such as the arms of every gun, share one texture.
+        ReadOnlySpan<byte> imageBytes = image.Content.Content.Span;
+        string embeddedKey = $"embedded#{Convert.ToHexStringLower(SHA256.HashData(imageBytes))}_{slot}";
         if (!embeddedTextures.ContainsKey(embeddedKey))
         {
-            ReadOnlySpan<byte> imageBytes = image.Content.Content.Span;
             embeddedTextures[embeddedKey] = ImageTextureDecoder.DecodeFromMemory(imageBytes, embeddedKey, filePath, slot);
         }
 

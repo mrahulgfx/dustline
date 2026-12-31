@@ -56,6 +56,8 @@ public sealed class OutpostSession
     private const float DarkensAfterSeconds = 2.2f;
     private const float RestartsAfterSeconds = 3.2f;
     private const float BrightensForSeconds = 0.7f;
+    // One magazine of the guards' own rifle.
+    private const int MostRoundsFound = 30;
     private float _brightens;
 
     public LevelData Level { get; }
@@ -89,6 +91,8 @@ public sealed class OutpostSession
 
     private DynamicModel[] _soldierModels = [];
     private DynamicModel[] _dynamicModels = [];
+    private DynamicModel[] _modelsBehindScope = [];
+    private IReadOnlyList<DynamicModel>? _gunModels;
 
     /// <summary>Advances the simulation by one fixed step.</summary>
     public void StepSimulation(MovementInputState input, float deltaSeconds)
@@ -130,11 +134,16 @@ public sealed class OutpostSession
         Outcome = Waves is { IsWon: true } ? true : null;
         if (Health.IsAlive && Waves is null && Squad.TryTakeRounds())
         {
-            Combat.Weapon.AddReserve(Combat.Weapon.Definition.MagazineCapacity);
+            Combat.Weapon.AddReserve(Math.Min(MostRoundsFound, Combat.Weapon.Definition.MagazineCapacity));
         }
 
         FallAndStartOver(deltaSeconds);
         Combat.Update(input, deltaSeconds, Player, CollisionWorld, HorizontalFocalScale, Health);
+        if (Combat.Models != _gunModels)
+        {
+            RefreshModels();
+        }
+
         Sightings!.Update(Combat.CreateCamera(Player, CollisionWorld, HorizontalFocalScale), CollisionWorld, deltaSeconds);
         if (Combat.LastShot is (Vector3 origin, Vector3 direction, float distance))
         {
@@ -147,6 +156,7 @@ public sealed class OutpostSession
     {
         Squad!.Difficulty = difficulty;
         Waves = null;
+        Combat!.Equip(hasWholeRack: false);
         Restart();
     }
 
@@ -155,6 +165,7 @@ public sealed class OutpostSession
     {
         Squad!.Difficulty = difficulty;
         Waves = new WaveMode(this, Squad, difficulty.Waves);
+        Combat!.Equip(hasWholeRack: true);
         Restart();
     }
 
@@ -182,7 +193,9 @@ public sealed class OutpostSession
     internal void RefreshModels()
     {
         _soldierModels = [.. Soldiers.Where(soldier => soldier.IsPresent).SelectMany(soldier => soldier.Models)];
-        _dynamicModels = [.. _soldierModels, .. Combat?.Models ?? []];
+        _gunModels = Combat?.Models;
+        _dynamicModels = [.. _soldierModels, .. _gunModels ?? []];
+        _modelsBehindScope = [.. _soldierModels, .. Combat?.ModelsBehindScope ?? []];
     }
 
     private void FallAndStartOver(float deltaSeconds)
@@ -226,7 +239,7 @@ public sealed class OutpostSession
         if (Combat is not null)
         {
             return new RenderFrameState(
-                Combat.CreateCamera(Player, CollisionWorld, HorizontalFocalScale), CollisionWorld.Boxes, _dynamicModels)
+                Combat.CreateCamera(Player, CollisionWorld, HorizontalFocalScale), CollisionWorld.Boxes, Combat.Weapon.IsScoped ? _modelsBehindScope : _dynamicModels)
             {
                 Sprites = Combat.Effects.Sprites,
                 ViewModelFieldOfViewRadians = Combat.GunFieldOfViewRadians

@@ -31,7 +31,7 @@ internal static class Program
         LevelData outpostLevel = OutpostAssets.LoadLevel();
         OutpostCharacters characters = OutpostCharacters.Load(OutpostAssets.Root);
         var targets = new ShotTargets(characters.Soldiers);
-        PlayerCombat combat = PlayerCombat.Load(OutpostAssets.Root, "m4a1", characters.Models, targets);
+        PlayerCombat combat = PlayerCombat.LoadRack(OutpostAssets.Root, characters.Models, targets);
         var session = new OutpostSession(
             outpostLevel,
             playerSettings: Characters.Player.PlayerMovementSettings.Default with

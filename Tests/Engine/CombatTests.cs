@@ -73,7 +73,7 @@ internal static class CombatTests
     private static void WeaponData()
     {
         WeaponDefinition m4 = LoadM4();
-        TestRunner.AssertTrue(m4 is { Automatic: true, MagazineCapacity: 30, ReserveRounds: 60, Damage: 36f, HeadDamage: 100f, SecondsPerShot: 0.105f, ReloadSeconds: 1.9f },
+        TestRunner.AssertTrue(m4 is { Automatic: true, MagazineCapacity: 30, ReserveRounds: 120, Damage: 36f, HeadDamage: 100f, SecondsPerShot: 0.105f, ReloadSeconds: 1.9f },
             "The approved values of the M4A1 changed.");
         string path = Path.GetTempFileName();
         try
@@ -107,7 +107,7 @@ internal static class CombatTests
         }
 
         TestRunner.AssertTrue(shots is 9 or 10, $"0.105 s a shot makes 9 or 10 in a second, got {shots}.");
-        TestRunner.AssertTrue(gun.Magazine == 30 - shots && gun.Reserve == 60, "Every shot takes one round.");
+        TestRunner.AssertTrue(gun.Magazine == 30 - shots && gun.Reserve == 120, "Every shot takes one round.");
         while (gun.Magazine > 0)
         {
             gun.Update(Hold, Step);
@@ -142,14 +142,14 @@ internal static class CombatTests
         TestRunner.AssertTrue(!gun.IsReloading, "A full gun is not reloaded.");
         gun.Update(Click, Step);
         TestRunner.AssertNear(ReloadFor(gun), 1.9f, 0.04f, "Reload with a round left");
-        TestRunner.AssertTrue(gun.Magazine == 31 && gun.Reserve == 58, $"The chambered round stays: {gun.Magazine} and {gun.Reserve}.");
+        TestRunner.AssertTrue(gun.Magazine == 31 && gun.Reserve == 118, $"The chambered round stays: {gun.Magazine} and {gun.Reserve}.");
         while (gun.Magazine > 0)
         {
             gun.Update(Hold, Step);
         }
 
         TestRunner.AssertNear(ReloadFor(gun), 1.9f * 1.35f, 0.04f, "Reload of an empty gun");
-        TestRunner.AssertTrue(gun.Magazine == 30 && gun.Reserve == 28, $"An empty gun gets a magazine: {gun.Magazine} and {gun.Reserve}.");
+        TestRunner.AssertTrue(gun.Magazine == 30 && gun.Reserve == 88, $"An empty gun gets a magazine: {gun.Magazine} and {gun.Reserve}.");
     }
 
     private static void SpreadAndRecoil()

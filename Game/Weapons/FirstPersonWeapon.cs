@@ -10,8 +10,14 @@ namespace Dustline.Game.Weapons;
 /// <summary>The gun and the arms the player sees: turns the workings of a weapon into matrices for the renderer.</summary>
 public sealed class FirstPersonWeapon
 {
-    // How far a shot throws the bolt back, in units.
+    /// <summary>How far the left hand pulls a charging handle, in units.</summary>
+    internal const float HandleTravel = 0.095f;
+
+    // How far a shot throws the bolt or the slide back, in units.
     private const float BoltTravel = 0.024f;
+    private const float SlideTravel = 0.062f;
+    // How long a hand takes back to the gun when a shot ends the loading of shells halfway.
+    private const float ReturnSeconds = 0.3f;
 
     private readonly Skeleton _skeleton;
     private readonly WeaponDefinition _definition;
@@ -23,15 +29,20 @@ public sealed class FirstPersonWeapon
     private readonly HandHold _leftHold;
     private readonly HandHold _rightHold;
     private readonly HandHold _magazineHold;
-    private readonly HandHold _boltHold;
+    private readonly HandHold? _boltHold;
     private readonly FingerAngles _open;
     private readonly Vector3 _magazinePivot;
     private readonly Vector3 _muzzle;
+    private readonly Vector3 _ejection;
     private readonly DynamicModel _arms;
     private readonly DynamicModel _body;
     private readonly DynamicModel _bolt;
     private readonly DynamicModel _magazine;
     private float _trigger;
+    private float _lastPart;
+    private HandHold _lastLeft;
+    private HandHold _leftFrom;
+    private float _returning;
 
     /// <param name="model">The whole first-person model, arms and gun.</param>
     /// <param name="definition">Data of the same gun.</param>
@@ -43,8 +54,9 @@ public sealed class FirstPersonWeapon
         _local = [.. _skeleton.Rest];
         _global = new BoneTransform[_local.Length];
         _skeleton.Spread(_local, _global);
-        _left = new FirstPersonArm(_skeleton, _global, isLeft: true);
-        _right = new FirstPersonArm(_skeleton, _global, isLeft: false);
+        bool isPistol = definition.Feed == WeaponFeed.Pistol;
+        _left = new FirstPersonArm(_skeleton, _global, isLeft: true, isPistol);
+        _right = new FirstPersonArm(_skeleton, _global, isLeft: false, isPistol);
 
         HandHold Hold(string node, float[][] fingers, float[] offset)
         {
@@ -56,10 +68,12 @@ public sealed class FirstPersonWeapon
         _rightHold = Hold("Grip_R", definition.RightFingers, definition.RightOffset);
         _magazineHold = Hold("ReloadTarget", definition.MagazineFingers, definition.MagazineOffset);
         _open = FingerAngles.From(definition.OpenFingers);
-        _boltHold = _left.Hook(new Vector3(definition.BoltCatch[0]), new Vector3(definition.BoltCatch[1]),
+        _boltHold = definition.BoltCatch.Length == 0 ? null : _left.Hook(new Vector3(definition.BoltCatch[0]), new Vector3(definition.BoltCatch[1]),
             new Vector3(definition.BoltCatch[2]), FingerAngles.From(definition.RelaxedFingers));
         _magazinePivot = _global[_skeleton.Find("Magazine")].Translation;
         _muzzle = _global[_skeleton.Find("Muzzle")].Translation;
+        // Brass comes out at the side of the gun, wherever its port lies along it.
+        _ejection = _global[_skeleton.Find("ShellEject")].Translation with { X = 0.0654f };
 
         DynamicModel Part(int offset, int matrices) =>
             new(firstModelIndex + offset, new Matrix4x4[matrices]) { RadiusMeters = 2f, IsViewModel = true };
@@ -75,6 +89,9 @@ public sealed class FirstPersonWeapon
 
     /// <summary>The muzzle seen from the eye, in meters.</summary>
     public Vector3 MuzzleFromEye { get; private set; }
+
+    /// <summary>Where brass leaves the gun, seen from the eye in meters.</summary>
+    public Vector3 EjectionFromEye { get; private set; }
 
     /// <summary>Distance from each palm to where it belongs, left first, in meters.</summary>
     public (float Left, float Right) GripErrors { get; private set; }
@@ -100,8 +117,10 @@ public sealed class FirstPersonWeapon
             model.EmbeddedTextures);
 
         static bool IsArms(ModelPrimitivePart part) => part.Influences.Length > 0;
-        static bool IsBolt(ModelPrimitivePart part) => part.Name.Contains("_slide_", StringComparison.Ordinal);
-        static bool IsMagazine(ModelPrimitivePart part) => part.Name.Contains("_magazine_", StringComparison.Ordinal);
+        static bool IsBolt(ModelPrimitivePart part) => part.Name.Contains("_slide_", StringComparison.Ordinal)
+            || part.Name.Contains("ChargingHandle", StringComparison.Ordinal);
+        static bool IsMagazine(ModelPrimitivePart part) => part.Name.Contains("_magazine_", StringComparison.Ordinal)
+            || part.Name.Contains("MagazineGeometry", StringComparison.Ordinal);
         return
         [
             Take("arms", IsArms),
@@ -115,13 +134,16 @@ public sealed class FirstPersonWeapon
     /// <param name="weapon">The workings of the gun.</param>
     /// <param name="deltaSeconds">Length of the step.</param>
     /// <param name="eyeToWorld">Takes a point seen from the eye, in meters, to the world.</param>
-    public void Update(PlayerWeapon weapon, float deltaSeconds, in Matrix4x4 eyeToWorld)
+    /// <param name="low">How far the gun is lowered to be changed for another, from 0 to 1.</param>
+    public void Update(PlayerWeapon weapon, float deltaSeconds, in Matrix4x4 eyeToWorld, float low = 0f)
     {
-        var reload = new ReloadMotion(weapon.ReloadPart, weapon.IsDry);
-        GunFromEye = _pose.Update(weapon, reload, deltaSeconds);
+        var reload = new ReloadMotion(weapon.ReloadPart, weapon.IsDry, weapon.Tilt, _definition);
+        GunFromEye = _pose.Update(weapon, reload, low, deltaSeconds);
         MuzzleFromEye = GunFromEye.Apply(_muzzle) * WeaponDefinition.MetersPerUnit;
+        EjectionFromEye = GunFromEye.Apply(_ejection) * WeaponDefinition.MetersPerUnit;
 
-        (HandHold left, float atHome) = reload.LeftHand(_leftHold, _magazineHold, _boltHold, _open, _magazinePivot, _definition.MagazineTip);
+        (HandHold left, float atHome) = reload.LeftHand(_leftHold, _magazineHold, _boltHold, _open, _magazinePivot);
+        left = ComeBack(left, reload.Part, deltaSeconds);
         float lift = reload.Lift;
         _left.Solve(left, MathF.Max(1f - atHome, lift), _local);
 
@@ -141,9 +163,9 @@ public sealed class FirstPersonWeapon
         _skeleton.Spread(_local, _global);
         _skeleton.WritePalette(_global, gunToWorld, _arms.Matrices);
         _body.Matrices[0] = gunToWorld;
-        _bolt.Matrices[0] = Matrix4x4.CreateTranslation(0f, 0f, BoltTravel * weapon.Recoil) * gunToWorld;
+        _bolt.Matrices[0] = Matrix4x4.CreateTranslation(0f, 0f, BoltBack(weapon, reload)) * gunToWorld;
 
-        (Vector3 move, Quaternion tip) = reload.Magazine(_definition.MagazineTip);
+        (Vector3 move, Quaternion tip) = reload.Magazine();
         _magazine.Matrices[0] = Matrix4x4.CreateTranslation(-_magazinePivot) * Matrix4x4.CreateFromQuaternion(tip)
             * Matrix4x4.CreateTranslation(_magazinePivot + move) * gunToWorld;
         Vector3 eye = eyeToWorld.Translation;
@@ -151,5 +173,48 @@ public sealed class FirstPersonWeapon
         {
             Models[i].Centre = eye;
         }
+    }
+
+    /// <summary>Forgets where gun and hands were, as when the gun was put away.</summary>
+    public void Snap()
+    {
+        _pose.Snap();
+        _lastPart = _returning = 0f;
+    }
+
+    /// <summary>
+    /// An empty pistol's slide and an empty shotgun's bolt stay back until the reload lets them go. The left hand pulls
+    /// back a charging handle.
+    /// </summary>
+    private float BoltBack(PlayerWeapon weapon, in ReloadMotion reload)
+    {
+        bool isPistol = _definition.Feed == WeaponFeed.Pistol;
+        bool isCaught = (isPistol || _definition.Feed == WeaponFeed.Shells) && weapon.Magazine == 0
+            && (!weapon.IsReloading || reload.Part < (isPistol ? ReloadMotion.SlideHome : ReloadMotion.ShellBoltHome));
+        float back = MathF.Max((isPistol ? SlideTravel : BoltTravel) * weapon.Recoil, isCaught ? SlideTravel : 0f);
+        return MathF.Max(back, _definition.SlapsBolt ? 0f : reload.Rack * HandleTravel);
+    }
+
+    /// <summary>After an interrupted reload the left hand lets go, moves a little clear of the gun and closes again.</summary>
+    private HandHold ComeBack(HandHold left, float part, float deltaSeconds)
+    {
+        if (part == 0f && _lastPart is > 0f and < 0.94f)
+        {
+            _leftFrom = _lastLeft;
+            _returning = 1f;
+        }
+
+        _lastPart = part;
+        if (_returning > 0f)
+        {
+            float clear = MathF.Sin(_returning * MathF.PI);
+            left = HandHold.Mix(left, _leftFrom, Ramp(_returning, 0f, 1f));
+            left.Place -= Vector3.Transform(Vector3.UnitY, left.Turn) * (0.05f * clear);
+            left.Fingers = FingerAngles.Mix(left.Fingers, _open, 0.8f * clear);
+            _returning = MathF.Max(0f, _returning - (deltaSeconds / ReturnSeconds));
+        }
+
+        _lastLeft = left;
+        return left;
     }
 }

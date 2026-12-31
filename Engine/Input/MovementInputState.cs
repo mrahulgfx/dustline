@@ -37,6 +37,12 @@ public readonly record struct MovementInputState(Vector2 MoveAxes, float TurnDel
     /// <summary>Low stance pressed since the last step.</summary>
     public bool CrouchPressed { get; init; }
 
+    /// <summary>The gun asked for since the last step, from 1, or 0 for none.</summary>
+    public int WeaponNumber { get; init; }
+
+    /// <summary>How many guns further since the last step, negative for back.</summary>
+    public int WeaponSteps { get; init; }
+
     /// <summary>Neutral input with zero movement and zero turning.</summary>
     public static MovementInputState Zero => new(Vector2.Zero, 0f);
 }

@@ -8,6 +8,7 @@
 #define KIND_PICTURE 3u
 #define KIND_GRADIENT 4u
 #define KIND_FALL 5u
+#define KIND_SCOPE 6u
 
 cbuffer Screen : register(b0)
 {
@@ -71,7 +72,13 @@ float4 PSOverlay(OverlayInput input) : SV_TARGET
         return float4(saturate(color.rgb) * color.a, color.a);
     }
 
-    if (quad.Kind >= KIND_GRADIENT)
+    if (quad.Kind == KIND_SCOPE)
+    {
+        // The edge of a lens is soft: 3.5 hundredths of the height.
+        float edge = saturate((length(input.FromMiddle) - quad.CornerRadius) / (quad.Half.y * 0.07f));
+        cover = edge * edge;
+    }
+    else if (quad.Kind >= KIND_GRADIENT)
     {
         cover = lerp(quad.CornerRadius, quad.Border, quad.Kind == KIND_FALL ? input.Uv.y : input.Uv.x);
     }

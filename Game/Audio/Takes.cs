@@ -3,6 +3,7 @@ namespace Dustline.Game.Audio;
 internal static class Takes
 {
     internal static readonly string[] Rifle = ["rifle0", "rifle1", "rifle2"];
+    internal static readonly string[] ShellIn = ["shell_in0", "shell_in1", "shell_in2", "shell_in3"];
     internal static readonly string[] RifleFar = ["rifle_far0", "rifle_far1"];
     internal static readonly string[] Earth = ["hit_earth0", "hit_earth1", "hit_earth2", "hit_earth3"];
     internal static readonly string[] Stone = ["hit_stone0", "hit_stone1", "hit_stone2", "hit_stone3"];

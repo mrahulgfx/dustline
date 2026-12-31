@@ -22,7 +22,10 @@ public enum OverlayKind : uint
     Gradient = 4,
 
     /// <summary>The same from the top to the bottom.</summary>
-    Fall = 5
+    Fall = 5,
+
+    /// <summary>Covers everything but a round window in the middle, whose radius is the corner radius.</summary>
+    Scope = 6
 }
 
 /// <summary>

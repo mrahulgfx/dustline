@@ -63,7 +63,7 @@ internal static class WaveTests
                 && Vector2.Distance(guard.Body.Position, session.Player.Position) > 12.5f), $"Wave {wave} starts too close or does not attack.");
             TestRunner.AssertTrue(attackers.Select(guard => guard.Body.Position).Distinct().Count() == attackers.Length, "Two attackers share a place.");
             TestRunner.AssertTrue(session.BuildRenderFrame().DynamicModels!.Length == gunModels + (3 * attackers.Length), $"Wave {wave} is not drawn.");
-            TestRunner.AssertTrue(session.Combat.Weapon.Reserve == reserve + 60, "Every wave brings 60 rounds.");
+            TestRunner.AssertTrue(session.Combat.Weapon.Reserve == reserve + (wave == 1 ? 0 : 60), "Every wave after the first brings 60 rounds.");
             TestRunner.AssertTrue(wave == 1 || session.Health.Health == 100f, "Between waves wounds heal.");
             TestRunner.AssertTrue(waves.Banner.Title == $"WAVE {wave:00}" && waves.Banner.SecondsLeft > 2f, "The wave is announced.");
             foreach (Guard guard in attackers)

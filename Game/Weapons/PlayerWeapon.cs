@@ -19,8 +19,18 @@ public sealed class PlayerWeapon
     private const float ClimbSettlesAfterSeconds = 0.03f;
     private const float MostClimbRadians = 0.12f;
     private const int SpringStepsPerSecond = 240;
+    // A gun that has just come up fires after this long.
+    private const float DrawSeconds = 0.22f;
+    private const float TiltPerSecond = 5f;
+    private const float QuietSteadiness = 0.85f;
+    // How wide the pellets of a shotgun spread, in radians.
+    private const float ScatterRadians = 0.034f;
+    // Each gun sounds a little lower than the one before it.
+    private const float LowerPerSlot = 0.02f;
+    private const float ScopeHipSpread = 0.02f;
 
     private readonly Random _dice;
+    private readonly int _slot;
     private float _cooldown;
     private float _reloadLeft;
     private float _time;
@@ -30,15 +40,29 @@ public sealed class PlayerWeapon
 
     internal SoundCues? Sounds { get; set; }
 
-    public PlayerWeapon(WeaponDefinition definition, int seed = 7)
+    /// <param name="definition">What makes this gun different from others.</param>
+    /// <param name="seed">Repeats the same luck.</param>
+    /// <param name="slot">Its place in the rack, from 0.</param>
+    public PlayerWeapon(WeaponDefinition definition, int seed = 7, int slot = 0)
     {
         Definition = definition;
+        _slot = slot;
+        ShotSounds = [.. Enumerable.Range(0, 3).Select(take => definition.Sound + take)];
         Magazine = definition.MagazineCapacity;
         Reserve = definition.ReserveRounds;
         _dice = new Random(seed);
     }
 
     public WeaponDefinition Definition { get; }
+
+    /// <summary>The takes of its shot.</summary>
+    internal string[] ShotSounds { get; }
+
+    /// <summary>How far it is turned over to take shells, from 0 to 1.</summary>
+    public float Tilt { get; private set; }
+
+    /// <summary>The telescope is before the eye and hides the gun.</summary>
+    public bool IsScoped => Definition.HasScope && Aim > 0.85f;
 
     /// <summary>Puts away rounds that were found.</summary>
     public void AddReserve(int rounds) => Reserve += rounds;
@@ -104,7 +128,7 @@ public sealed class PlayerWeapon
     {
         get
         {
-            float hip = 0.005f + (0.013f * Motion) + (0.0018f * Math.Min(Burst, 6));
+            float hip = 0.005f + (0.013f * Motion) + (0.0018f * Math.Min(Burst, 6)) + (Definition.HasScope ? ScopeHipSpread : 0f);
             float aimed = (Burst == 0 ? 0f : 0.0003f) + (0.0035f * Motion);
             return float.Lerp(hip, aimed, Ramp(Aim, 0.5f, 0.8f)) * MathF.Sqrt(Definition.Climb);
         }
@@ -124,6 +148,16 @@ public sealed class PlayerWeapon
         Carry += (carry - Carry) * Ease(12f, deltaSeconds);
         Follow(input, deltaSeconds, isBlocked, pace ?? (input.MoveAxes == Vector2.Zero ? 0f : 1f));
         Settle(deltaSeconds);
+        bool isShells = Definition.Feed == WeaponFeed.Shells;
+        float tilt = IsReloading && isShells ? 1f : 0f;
+        Tilt += Math.Clamp(tilt - Tilt, -TiltPerSecond * deltaSeconds, TiltPerSecond * deltaSeconds);
+        if (isShells && IsReloading && Magazine > 0 && input.FirePressed)
+        {
+            // No time to fill the tube: what is in it will do.
+            _reloadLeft = 0f;
+            IsDry = false;
+        }
+
         AdvanceReload(deltaSeconds);
 
         _pressed |= input.FirePressed;
@@ -136,7 +170,11 @@ public sealed class PlayerWeapon
                 Sounds?.Play("empty", 0.6f);
             }
 
-            Sounds?.Play("mag_release", 0.5f);
+            if (!isShells)
+            {
+                Sounds?.Play("mag_release", 0.5f);
+            }
+
             IsDry = isEmpty;
             _reloadLeft = ReloadSeconds;
             _pressed = false;
@@ -168,6 +206,30 @@ public sealed class PlayerWeapon
         float wide = Spread * MathF.Sqrt(_dice.NextSingle());
         (float sin, float cos) = MathF.SinCos(_dice.NextSingle() * MathF.Tau);
         return Vector3.Normalize(new Vector3(wide * cos, wide * sin, -1f));
+    }
+
+    /// <summary>One pellet's own way round that of the whole shot.</summary>
+    public Vector3 Scatter(Vector3 direction)
+    {
+        float wide = ScatterRadians * MathF.Sqrt(_dice.NextSingle());
+        (float sin, float cos) = MathF.SinCos(_dice.NextSingle() * MathF.Tau);
+        Vector3 across = Vector3.Normalize(Vector3.Cross(direction, Vector3.UnitY));
+        Vector3 up = Vector3.Cross(across, direction);
+        return Vector3.Normalize(direction + (across * (wide * cos)) + (up * (wide * sin)));
+    }
+
+    /// <summary>Comes into the hands that held another gun: the steps go on, everything else starts afresh.</summary>
+    internal void TakeOver(PlayerWeapon other)
+    {
+        (Motion, Strafe, Bob, Lag, WallRaise, Carry, _time) = (other.Motion, other.Strafe, other.Bob, other.Lag, other.WallRaise, other.Carry, other._time);
+        Aim = Recoil = Shake = Tilt = _reloadLeft = 0f;
+        Drift = Vector2.Zero;
+        Punch = _punchSpeed = Vector3.Zero;
+        ClimbLeft = 0f;
+        _push = Vector2.Zero;
+        Burst = 0;
+        _pressed = IsDry = false;
+        _cooldown = DrawSeconds;
     }
 
     public float Carry { get; private set; }
@@ -240,15 +302,44 @@ public sealed class PlayerWeapon
             float left = ((1f - part) * ReloadSeconds) + 0.06f;
             if (_reloadLeft > left && _reloadLeft - deltaSeconds <= left)
             {
-                Sounds?.Play(name, 0.6f, 1.07f);
+                Sounds?.Play(name, 0.6f, 1.07f - (LowerPerSlot * _slot));
             }
         }
 
-        At(IsDry ? 0.075f : 0.235f, "mag_out");
-        At(IsDry ? 0.66f : 0.7f, "mag_in");
-        if (IsDry)
+        switch (Definition.Feed)
         {
-            At(0.82f, "bolt");
+            case WeaponFeed.Shells:
+                At(0.7f, Takes.ShellIn[_dice.Next(Takes.ShellIn.Length)]);
+                if (IsDry)
+                {
+                    At(0.8f, "shell_bolt");
+                }
+
+                break;
+            case WeaponFeed.Pistol:
+                At(0.225f, "clip_out");
+                At(0.63f, "clip_in");
+                if (IsDry)
+                {
+                    At(0.74f, "slide_home");
+                }
+
+                break;
+            default:
+                bool isBelt = Definition.Feed == WeaponFeed.Belt;
+                At(IsDry && Definition.DropsMagazine ? 0.075f : 0.235f, "mag_out");
+                At(IsDry ? 0.66f : 0.7f, isBelt ? "belt" : "mag_in");
+                if (IsDry && (isBelt || Definition.SlapsBolt))
+                {
+                    At(0.82f, isBelt ? "cover" : "bolt");
+                }
+                else if (IsDry)
+                {
+                    At(0.815f, "bolt_pull");
+                    At(0.858f, "bolt");
+                }
+
+                break;
         }
 
         _reloadLeft -= deltaSeconds;
@@ -260,9 +351,15 @@ public sealed class PlayerWeapon
         _reloadLeft = 0f;
         // A round still in the chamber stays there on top of the new magazine.
         int room = Definition.MagazineCapacity + (IsDry ? 0 : 1) - Magazine;
-        int count = Math.Min(room, Reserve);
+        bool isShells = Definition.Feed == WeaponFeed.Shells;
+        int count = Math.Min(isShells ? Math.Min(room, 1) : room, Reserve);
         Reserve -= count;
         Magazine += count;
+        if (isShells && Magazine < Definition.MagazineCapacity && Reserve > 0)
+        {
+            IsDry = false;
+            _reloadLeft = ReloadSeconds;
+        }
     }
 
     private void Shoot(float deltaSeconds)
@@ -276,13 +373,17 @@ public sealed class PlayerWeapon
 
         // The first shots of a burst climb hardest; then the gun settles into pulling sideways.
         ReadOnlySpan<float> hardness = [0.85f, 1.15f, 1.2f, 1f];
-        float rise = (Aim > 0.5f ? 0.007f : 0.014f) * Definition.Climb * hardness[Math.Min(Burst, 3)];
+        float steady = Definition.IsQuiet ? QuietSteadiness : 1f;
+        float rise = (Aim > 0.5f ? 0.007f : 0.014f) * steady * Definition.Climb * hardness[Math.Min(Burst, 3)];
         float pull = Definition.Pull[Burst % Definition.Pull.Length];
         Burst++;
         ClimbLeft = MathF.Min(MostClimbRadians, ClimbLeft + (rise * 0.7f));
         float roll = (_dice.NextSingle() - 0.5f) * 2.4f;
-        _punchSpeed += new Vector3(1.9f, 1.2f, roll) * (MathF.Sqrt(Definition.Climb) * (1f - (0.45f * Aim)));
+        Vector3 punch = Definition.Feed == WeaponFeed.Pistol
+            ? new Vector3(1.5f, 3.8f, roll)
+            : new Vector3(1.9f, 1.2f, roll) * MathF.Sqrt(Definition.Climb);
+        _punchSpeed += punch * (steady * (1f - (0.45f * Aim)));
         float aside = pull - ((_dice.NextSingle() - 0.5f) * 0.5f);
-        _push += new Vector2(aside * (Aim > 0.5f ? 0.0045f : 0.009f), rise);
+        _push += new Vector2(aside * steady * (Aim > 0.5f ? 0.0045f : 0.009f), rise);
     }
 }

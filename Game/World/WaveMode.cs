@@ -15,7 +15,6 @@ public sealed class WaveMode
     // The last one gets to fall before the result covers the picture.
     private const float WonAfterSeconds = 1.5f;
     private const int MostAtOnce = 9;
-    private const int RoundsBetweenWaves = 60;
     private const float NearestMeters = 13f;
     private const float NearMeters = 17f;
 
@@ -98,10 +97,10 @@ public sealed class WaveMode
 
     private void Begin()
     {
-        // The gun starts with its own reserve, so the first wave brings it to the 120 rounds of the Rust game as well.
-        _session.Combat!.Weapon.AddReserve(RoundsBetweenWaves);
         if (Wave > 0)
         {
+            // Rounds come for the gun in hand.
+            _session.Combat!.Weapon.AddReserve(_session.Combat.Weapon.Definition.ResupplyRounds);
             _session.Health.Reset();
         }
 

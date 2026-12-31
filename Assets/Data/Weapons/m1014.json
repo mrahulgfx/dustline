@@ -1,0 +1,33 @@
+{
+  // Approved values from GameInRust/native/src/game.rs and arms.rs. Lengths in the gun's own space: one unit is 0.48 m.
+  "modelId": "fp_m1014",
+  "label": "M1014",
+  "feed": "shells",
+  "automatic": false,
+  "secondsPerShot": 0.26,
+  "magazineCapacity": 7,
+  "reserveRounds": 28,
+  "resupplyRounds": 14,
+  "damage": 19,
+  "headDamage": 100,
+  "pellets": 8,
+  "noiseMeters": 60,
+  "sound": "shotgun",
+  "reloadSeconds": 0.62,
+  "emptyReloadFactor": 1.35,
+  "aimZoomDegrees": 12,
+  "aimSpeed": 11,
+  "sightHeight": 0.21,
+  "cameraKick": 0.03,
+  "climb": 2.6,
+  // Which way each shot of a burst pulls: right is positive.
+  "pull": [0],
+  "magazineTip": 0,
+
+  // Degrees for thumb, index, middle, ring and little finger: spread, three bends, roll. Calibrated by hand.
+  "rightFingers": [[51, -14, 8, 10, -18], [1, 8, 14, 12, -9], [2, -8, 69, 26, 14], [11, 18, 52, 42, -14], [12, 13, 32, 38, 10]],
+  "leftFingers": [[32, 17, 22, 12, 34], [-12, 0, 105, 72, 14], [-12, -7, 25, 56, 14], [-8, 4, 24, 16, -14], [-12, 33, 21, 4, -10]],
+  "magazineFingers": [[50, 7, 41, -5, 53], [0, -6, 55, 72, 0], [0, -6, 79, 71, 0], [0, 36, 72, 63, 0], [0, 64, 25, 12, 0]],
+  "openFingers": [[45, -5, 5, 8, 0], [5, 8, 12, 8, 0], [1, 6, 10, 7, 0], [-2, 8, 12, 8, 0], [-6, 10, 14, 10, 0]],
+  "relaxedFingers": [[55, 0, 15, 20, 0], [3, 22, 28, 16, 0], [1, 28, 34, 20, 0], [-1, 32, 38, 22, 0], [-4, 36, 42, 24, 0]]
+}

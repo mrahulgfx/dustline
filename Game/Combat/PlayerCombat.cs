@@ -6,6 +6,7 @@ using Dustline.Engine.Rendering.Cameras;
 using Dustline.Engine.Resources.Models;
 using Dustline.Game.Audio;
 using Dustline.Game.Characters.Player;
+using Dustline.Game.Characters.Soldiers;
 using Dustline.Game.Weapons;
 
 namespace Dustline.Game.Combat;
@@ -21,8 +22,19 @@ public sealed class PlayerCombat
     // The gun needs this much room between the eye and a wall.
     private const float RoomMeters = 0.75f;
     private const float StepBobMeters = 0.015f;
-    // Where brass leaves the gun and how, seen from the eye.
-    private static readonly Vector3 EjectionPort = new(0.0654f, 0.13f, 0.09f);
+    // How the gun goes down to be changed for another, and comes up again, per second.
+    private const float LowerPerSecond = 9f;
+    private const float RaisePerSecond = 4.2f;
+    // Pellets lose their force on the way. A bullet does not at these distances.
+    private const float PelletWeakensFromMeters = 9f;
+    private const float PelletWeakestAtMeters = 32f;
+    private const float PelletWeakest = 0.2f;
+    private const float PelletHeadFactor = 2f;
+    // Size of the flash against the M4A1's.
+    private const float PistolFlash = 0.75f;
+    private const float QuietFlash = 0.25f;
+
+    // How brass leaves the gun, seen from the eye.
     private static readonly Vector3 EjectionVelocity = new(1.65f, 1.7f, 0.4f);
 
     // Falling, the eye ends up this high and this far on its side.
@@ -30,21 +42,55 @@ public sealed class PlayerCombat
     private const float FallenRollRadians = 0.75f;
     private const float FallSeconds = 0.75f;
 
-    private readonly FirstPersonWeapon _view;
+    private readonly record struct Struck(Soldier Soldier, float Damage, bool IsHead, Vector3 Point);
+
+    private readonly PlayerWeapon[] _weapons;
+    private readonly FirstPersonWeapon[] _views;
+    private readonly IReadOnlyList<DynamicModel>[] _models;
+    private readonly bool[] _isCarried;
+    private readonly bool[] _isOwned;
     private readonly ShellCasings _casings;
+    private readonly List<Struck> _struck = new(8);
+    private int _slot;
+    private int? _next;
+    private float _low;
     private bool _sliding;
 
+    /// <summary>The player with a single gun.</summary>
     public PlayerCombat(PlayerWeapon weapon, FirstPersonWeapon view, ShellCasings casings, ShotTargets targets)
+        : this([weapon], [view], [true], casings, targets)
     {
-        Weapon = weapon;
-        Weapon.Sounds = Sounds;
-        _view = view;
-        _casings = casings;
-        Targets = targets;
-        Models = [.. view.Models, .. casings.Models];
     }
 
-    public PlayerWeapon Weapon { get; private set; }
+    /// <summary>The player with a whole rack.</summary>
+    /// <param name="weapons">Every gun there is.</param>
+    /// <param name="views">What the player sees of each.</param>
+    /// <param name="isCarried">Which of them they have in a mission.</param>
+    /// <param name="casings">The brass.</param>
+    /// <param name="targets">What shots can meet.</param>
+    private PlayerCombat(PlayerWeapon[] weapons, FirstPersonWeapon[] views, bool[] isCarried, ShellCasings casings, ShotTargets targets)
+    {
+        _weapons = weapons;
+        _views = views;
+        _isCarried = isCarried;
+        _isOwned = [.. isCarried];
+        _casings = casings;
+        _models = [.. views.Select(view => (IReadOnlyList<DynamicModel>)[.. view.Models, .. casings.Models])];
+        Targets = targets;
+        foreach (PlayerWeapon weapon in weapons)
+        {
+            weapon.Sounds = Sounds;
+        }
+    }
+
+    /// <summary>The gun in the player's hands.</summary>
+    public PlayerWeapon Weapon => _weapons[_slot];
+
+    /// <summary>Its place in the rack, from 0.</summary>
+    public int Slot => _slot;
+
+    /// <summary>Whether the gun is on its way down to be changed for another.</summary>
+    public bool IsSwitching => _next is not null;
 
     /// <summary>Seconds since the player went down, or 0 while they stand.</summary>
     public float DownSeconds { get; set; }
@@ -55,7 +101,7 @@ public sealed class PlayerCombat
     /// <summary>The shot of the last step: where from, which way and how far. Null if none was fired.</summary>
     public (Vector3 Origin, Vector3 Direction, float Distance)? LastShot { get; private set; }
 
-    public FirstPersonWeapon View => _view;
+    public FirstPersonWeapon View => _views[_slot];
 
     public ShotTargets Targets { get; }
 
@@ -63,8 +109,11 @@ public sealed class PlayerCombat
 
     public CombatEffects Effects { get; } = new();
 
-    /// <summary>The gun, the arms and the brass.</summary>
-    public IReadOnlyList<DynamicModel> Models { get; }
+    /// <summary>The gun, the arms and the brass. Another list as soon as another gun is in the hands.</summary>
+    public IReadOnlyList<DynamicModel> Models => _models[_slot];
+
+    /// <summary>What is left of them while the telescope is before the eye.</summary>
+    public IReadOnlyList<DynamicModel> ModelsBehindScope => _casings.Models;
 
     /// <summary>What the last shot met, for checks and later the sound of it.</summary>
     public ShotTargets.Hit? LastHit { get; private set; }
@@ -110,10 +159,61 @@ public sealed class PlayerCombat
         return new PlayerCombat(new PlayerWeapon(definition), view, casings, targets);
     }
 
-    /// <summary>A full gun and nothing left of the last fight.</summary>
+    /// <summary>Loads every gun of the rack.</summary>
+    /// <param name="assetsRoot">The assets directory.</param>
+    /// <param name="models">The renderer's list of moving models, to which the parts are added.</param>
+    /// <param name="targets">What shots can meet.</param>
+    public static PlayerCombat LoadRack(string assetsRoot, List<LoadedModelAsset> models, ShotTargets targets)
+    {
+        string folder = Path.Combine(assetsRoot, "Data", "Weapons");
+        WeaponRack rack = WeaponRack.Load(Path.Combine(folder, "rack.json"));
+        // Unpacking the pictures of eight guns takes long enough to share the work.
+        var loaded = new (WeaponDefinition Definition, LoadedModelAsset Model)[rack.Guns.Length];
+        Parallel.For(0, loaded.Length, i =>
+        {
+            WeaponDefinition definition = WeaponDefinition.Load(Path.Combine(folder, rack.Guns[i] + ".json"));
+            loaded[i] = (definition, GlbModelLoader.LoadFromFile(
+                Path.Combine(assetsRoot, "Models", "Weapons", definition.ModelId + ".glb"), definition.ModelId));
+        });
+
+        var views = new FirstPersonWeapon[loaded.Length];
+        for (int i = 0; i < loaded.Length; i++)
+        {
+            views[i] = new FirstPersonWeapon(loaded[i].Model, loaded[i].Definition, models.Count);
+            models.AddRange(FirstPersonWeapon.SplitModel(loaded[i].Model));
+        }
+
+        var casings = new ShellCasings(models.Count);
+        models.Add(ShellCasings.CreateModel());
+        return new PlayerCombat([.. loaded.Select((gun, slot) => new PlayerWeapon(gun.Definition, slot: slot))], views,
+            [.. rack.Guns.Select(gun => rack.Carried.Contains(gun))], casings, targets);
+    }
+
+    /// <summary>Decides which guns the player has, from the next <see cref="Reset"/> on.</summary>
+    /// <param name="hasWholeRack">Everything there is, instead of what they carry into a mission.</param>
+    public void Equip(bool hasWholeRack)
+    {
+        for (int i = 0; i < _isOwned.Length; i++)
+        {
+            _isOwned[i] = hasWholeRack || _isCarried[i];
+        }
+    }
+
+    /// <summary>Whether the player has the gun with this place in the rack.</summary>
+    public bool Owns(int slot) => slot >= 0 && slot < _isOwned.Length && _isOwned[slot];
+
+    /// <summary>Full guns and nothing left of the last fight.</summary>
     public void Reset()
     {
-        Weapon = new PlayerWeapon(Weapon.Definition) { Sounds = Sounds };
+        for (int i = 0; i < _weapons.Length; i++)
+        {
+            _weapons[i] = new PlayerWeapon(_weapons[i].Definition, slot: i) { Sounds = Sounds };
+            _views[i].Snap();
+        }
+
+        _slot = 0;
+        _next = null;
+        _low = 0f;
         _sliding = false;
         Effects.Clear();
         Sounds.Reset();
@@ -132,6 +232,10 @@ public sealed class PlayerCombat
         Effects.Update(deltaSeconds);
         _casings.Update(deltaSeconds, world, Sounds);
 
+        ChangeGun(input, deltaSeconds);
+        MovementInputState hands = IsSwitching
+            ? input with { Aim = false, Fire = false, FirePressed = false, ReloadPressed = false }
+            : input;
         Weapon.CounterClimb(-input.PitchDeltaRadians);
         Vector3 eye = Eye(player, world);
         bool isBlocked = Targets.Trace(eye, Vector3.Transform(-Vector3.UnitZ, Facing(player)), RoomMeters) is not null;
@@ -139,7 +243,7 @@ public sealed class PlayerCombat
         bool ready = input.Aim || input.Fire || input.FirePressed || input.ReloadPressed || Weapon.IsReloading;
         float carry = ready ? 0f : player.IsSliding ? 0.65f : player.Sprint;
         float bob = Weapon.Bob;
-        bool fires = Weapon.Update(input, deltaSeconds, isBlocked, pace, carry);
+        bool fires = Weapon.Update(hands, deltaSeconds, isBlocked, pace, carry);
 
         if (player.IsSliding && !_sliding)
         {
@@ -157,7 +261,7 @@ public sealed class PlayerCombat
         Quaternion facing = Facing(player);
         if (fires)
         {
-            Sounds.Play(Sounds.Take(Takes.Rifle), 0.55f, 0.96f + (Sounds.Roll() * 0.08f));
+            Sounds.Play(Sounds.Take(Weapon.ShotSounds), 0.55f, 0.96f + (Sounds.Roll() * 0.08f));
             Fire(eye, facing, world, focalScale);
         }
 
@@ -166,7 +270,7 @@ public sealed class PlayerCombat
         Matrix4x4 eyeToWorld = SlippingGun() * Matrix4x4.CreateFromQuaternion(Orientation(camera.YawRadians, camera.PitchRadians)
                 * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, camera.RollRadians))
             * Matrix4x4.CreateTranslation(camera.WorldPosition);
-        _view.Update(Weapon, deltaSeconds, eyeToWorld);
+        View.Update(Weapon, deltaSeconds, eyeToWorld, _low);
         float hip = 1f - WeaponMath.Ramp(Weapon.Aim, 0.2f, 0.7f);
         Effects.Build(camera, Weapon.Spread, hip * (Weapon.IsReloading || DownSeconds > 0f || !ShowsCrosshair ? 0f : 1f), health, Darkness);
     }
@@ -206,33 +310,125 @@ public sealed class PlayerCombat
         float narrower = 1f / (2f * WidescreenAspect * focalScale * MathF.Tan(float.DegreesToRadians(GunViewDegrees) / 2f));
         Vector3 InWorld(Vector3 fromEye) => eye + Vector3.Transform(fromEye * new Vector3(narrower, narrower, 1f), facing);
 
+        WeaponDefinition gun = Weapon.Definition;
         Vector3 direction = Vector3.Transform(Weapon.NextShotDirection(), facing);
-        Vector3 muzzle = InWorld(_view.MuzzleFromEye);
-        LastHit = Targets.Trace(eye, direction, RangeMeters);
-        LastShot = (eye, direction, LastHit?.Distance ?? RangeMeters);
+        Vector3 muzzle = InWorld(View.MuzzleFromEye);
+        Effects.MuzzleFlash(muzzle, direction, gun.IsQuiet ? QuietFlash : gun.Feed == WeaponFeed.Pistol ? PistolFlash : 1f);
+        _casings.Eject(InWorld(View.EjectionFromEye), Vector3.Transform(EjectionVelocity, facing), Sounds.Generation);
         ShotsFired++;
-        Effects.MuzzleFlash(muzzle, direction);
-        Effects.Tracer(muzzle, LastHit?.Point ?? eye + (direction * RangeMeters));
-        Vector3 port = _view.GunFromEye.Apply(EjectionPort) * WeaponDefinition.MetersPerUnit;
-        _casings.Eject(InWorld(port), Vector3.Transform(EjectionVelocity, facing), Sounds.Generation);
-
-        if (LastHit is not ShotTargets.Hit hit)
+        _struck.Clear();
+        for (int i = 0; i < gun.Pellets; i++)
         {
+            Vector3 way = gun.Pellets == 1 ? direction : Weapon.Scatter(direction);
+            ShotTargets.Hit? met = Targets.Trace(eye, way, RangeMeters);
+            if (i == 0)
+            {
+                LastHit = met;
+                LastShot = (eye, way, met?.Distance ?? RangeMeters);
+            }
+
+            if (i % 3 == 0)
+            {
+                Effects.Tracer(muzzle, met?.Point ?? eye + (way * RangeMeters));
+            }
+
+            if (met is not ShotTargets.Hit hit)
+            {
+                continue;
+            }
+
+            if (hit.Soldier is null)
+            {
+                Sounds.Impact(hit);
+                Effects.Impact(hit.Point, hit.Normal, hit.Surface);
+                continue;
+            }
+
+            // All pellets in one body count as a single hit.
+            float damage = DamageOf(gun, hit);
+            int known = 0;
+            while (known < _struck.Count && _struck[known].Soldier != hit.Soldier)
+            {
+                known++;
+            }
+
+            if (known < _struck.Count)
+            {
+                Struck before = _struck[known];
+                _struck[known] = before with { Damage = before.Damage + damage, IsHead = before.IsHead || hit.IsHead };
+            }
+            else
+            {
+                Sounds.Impact(hit);
+                _struck.Add(new Struck(hit.Soldier, damage, hit.IsHead, hit.Point));
+            }
+        }
+
+        foreach (Struck struck in _struck)
+        {
+            bool isFatal = struck.Soldier.TakeHit(struck.Damage, struck.IsHead, eye, world);
+            Kills += isFatal ? 1 : 0;
+            LastMark = (struck.IsHead ? HitMark.Head : isFatal ? HitMark.Kill : HitMark.Body, MarkSeconds);
+            Effects.Blood(struck.Point - (direction * 0.05f));
+        }
+
+        ShotsHit += _struck.Count > 0 ? 1 : 0;
+    }
+
+    private static float DamageOf(WeaponDefinition gun, in ShotTargets.Hit hit)
+    {
+        if (gun.Pellets == 1)
+        {
+            return hit.IsHead ? gun.HeadDamage : gun.Damage;
+        }
+
+        float force = 1f - ((1f - PelletWeakest) * WeaponMath.Ramp(hit.Distance, PelletWeakensFromMeters, PelletWeakestAtMeters));
+        return gun.Damage * force * (hit.IsHead ? PelletHeadFactor : 1f);
+    }
+
+    /// <summary>The gun in hand goes down before the one asked for comes up.</summary>
+    private void ChangeGun(in MovementInputState input, float deltaSeconds)
+    {
+        int held = _next ?? _slot;
+        int wanted = held;
+        if (input.WeaponNumber > 0 && Owns(input.WeaponNumber - 1))
+        {
+            wanted = input.WeaponNumber - 1;
+        }
+        else if (input.WeaponSteps != 0)
+        {
+            int way = Math.Sign(input.WeaponSteps);
+            do
+            {
+                wanted = (wanted + way + _weapons.Length) % _weapons.Length;
+            }
+            while (!_isOwned[wanted] && wanted != held);
+        }
+
+        if (wanted != held)
+        {
+            _next = wanted;
+            Sounds.Play("draw", 0.5f);
+        }
+
+        if (_next is not int next)
+        {
+            _low = MathF.Max(0f, _low - (deltaSeconds * RaisePerSecond));
             return;
         }
 
-        Sounds.Impact(hit);
-        if (hit.Soldier is null)
+        _low = MathF.Min(1f, _low + (deltaSeconds * LowerPerSecond));
+        if (_low >= 1f)
         {
-            Effects.Impact(hit.Point, hit.Normal, hit.Surface);
-            return;
-        }
+            if (next != _slot)
+            {
+                _weapons[next].TakeOver(Weapon);
+                _views[next].Snap();
+                _slot = next;
+            }
 
-        bool isFatal = hit.Soldier.TakeHit(hit.IsHead ? Weapon.Definition.HeadDamage : Weapon.Definition.Damage, hit.IsHead, eye, world);
-        ShotsHit++;
-        Kills += isFatal ? 1 : 0;
-        LastMark = (hit.IsHead ? HitMark.Head : isFatal ? HitMark.Kill : HitMark.Body, MarkSeconds);
-        Effects.Blood(hit.Point - (direction * 0.05f));
+            _next = null;
+        }
     }
 
     private Vector3 Eye(PlayerController player, CollisionWorld world) => new(

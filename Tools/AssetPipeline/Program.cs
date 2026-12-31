@@ -32,7 +32,11 @@ internal static class Program
         "talk4_13_0", "talk4_8_0", "talk5_11_0", "talk5_11_1", "talk5_11_2", "talk5_9_0",
         "talk6_8_0", "talk6_8_1", "talk6_8_2", "talk6_8_3", "talk7_9_0", "talk7_9_1",
         "talk7_9_2", "talk8_3_0", "talk8_3_1", "talk8_3_2", "talk9_8_0", "talk9_8_1",
-        "talk9_8_2", "talk9_8_3", "talk9_8_4", "talk9_8_5", "music_menu"
+        "talk9_8_2", "talk9_8_3", "talk9_8_4", "talk9_8_5", "music_menu",
+        "draw", "clip_out", "clip_in", "slide_home", "bolt_pull", "cover", "belt", "shell_bolt",
+        "shell_in0", "shell_in1", "shell_in2", "shell_in3", "pistol0", "pistol1", "pistol2", "ak0", "ak1", "ak2",
+        "smg_sd0", "smg_sd1", "smg_sd2", "marksman0", "marksman1", "marksman2", "eagle0", "eagle1", "eagle2",
+        "shotgun0", "shotgun1", "shotgun2", "lmg0", "lmg1", "lmg2"
     ];
 
     private static readonly ImportEntry[] ApprovedOutpost07Entries =
@@ -67,6 +71,13 @@ internal static class Program
         new("models/characters_kestrel.glb", "Models/Characters/characters_kestrel.glb", "Character", "CC-BY-4.0 artist-made soldier (modified), see CREDITS.txt"),
         new("models/rifle.glb", "Models/Weapons/rifle.glb", "Weapon", "CC-BY-4.0 AR-15 by IVA (modified), third-person M4A1"),
         new("models/fp_m4a1.glb", "Models/Weapons/fp_m4a1.glb", "Weapon", "CC-BY-4.0 AR-15 by IVA (modified) with first-person arms, see CREDITS.txt"),
+        new("models/fp_p226.glb", "Models/Weapons/fp_p226.glb", "Weapon", "First-person P226 with arms, source not recorded: ask the owner before any release"),
+        new("models/fp_ak.glb", "Models/Weapons/fp_ak.glb", "Weapon", "CC-BY-4.0 AKM by kennethtzh (modified) with first-person arms, see CREDITS.txt"),
+        new("models/fp_mp5.glb", "Models/Weapons/fp_mp5.glb", "Weapon", "CC-BY-4.0 MP5SD by ecler (modified) with first-person arms, see CREDITS.txt"),
+        new("models/fp_m110.glb", "Models/Weapons/fp_m110.glb", "Weapon", "CC-BY-4.0 M110 SASS by D_U (modified) with first-person arms, see CREDITS.txt"),
+        new("models/fp_eagle.glb", "Models/Weapons/fp_eagle.glb", "Weapon", "CC-BY-4.0 Desert Eagle by drcrazzie (modified) with first-person arms, see CREDITS.txt"),
+        new("models/fp_m1014.glb", "Models/Weapons/fp_m1014.glb", "Weapon", "CC-BY-4.0 Benelli M4 by drollShark (modified) with first-person arms, see CREDITS.txt"),
+        new("models/fp_m249.glb", "Models/Weapons/fp_m249.glb", "Weapon", "CC-BY-4.0 M249 by Nortenko Dmytro (modified) with first-person arms, see CREDITS.txt"),
         new("../src/moves.bin", "Animations/soldier_moves.bin", "Animation", "Mixamo rifle clips retargeted by GameInRust/native/art/moves.py"),
 
         // Military, industrial, and interior/security props

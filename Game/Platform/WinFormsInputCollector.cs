@@ -11,6 +11,9 @@ namespace Dustline.Game.Platform;
 public sealed class WinFormsInputCollector
 {
     private const float AimSlowdown = 0.476f;
+    // Through a telescope the same movement of the hand covers far less.
+    private const float ScopeSpeed = 0.19f;
+    private const int WheelNotch = 120;
 
     /// <summary>The player's own factor on the mouse speed.</summary>
     public float Sensitivity { get; set; } = 1f;
@@ -24,6 +27,8 @@ public sealed class WinFormsInputCollector
     private bool _firePressed;
     private bool _aimHeld;
     private bool _reloadPressed;
+    private int _weaponNumber;
+    private int _wheel;
 
     public WinFormsInputCollector(InputConfig config)
     {
@@ -38,6 +43,11 @@ public sealed class WinFormsInputCollector
         if (key == Keys.R)
         {
             _reloadPressed = true;
+        }
+
+        if (key is >= Keys.D1 and <= Keys.D9)
+        {
+            _weaponNumber = key - Keys.D0;
         }
     }
 
@@ -59,6 +69,9 @@ public sealed class WinFormsInputCollector
     /// <summary>Adds a movement of the captured mouse in pixels, right and down.</summary>
     public void OnMouseMoved(int right, int down) => _pendingMousePixels += new Vector2(right, down);
 
+    /// <summary>Adds a turn of the wheel. Towards the player brings the next gun.</summary>
+    public void OnMouseWheel(int delta) => _wheel -= delta;
+
     /// <summary>Clears all held keys and pending pointer deltas when the window loses focus.</summary>
     public void Clear()
     {
@@ -66,6 +79,7 @@ public sealed class WinFormsInputCollector
         _crouchPressed = false;
         _pendingMousePixels = Vector2.Zero;
         _fireHeld = _firePressed = _aimHeld = _reloadPressed = false;
+        _weaponNumber = _wheel = 0;
     }
 
     /// <summary>
@@ -73,13 +87,14 @@ public sealed class WinFormsInputCollector
     /// The mouse turns the view more slowly behind the sights.
     /// </summary>
     /// <param name="aim">How far the gun is up at the eye, from 0 to 1.</param>
-    public MovementInputState ConsumeStepInput(float aim = 0f)
+    /// <param name="isScoped">Whether the view is through a telescope.</param>
+    public MovementInputState ConsumeStepInput(float aim = 0f, bool isScoped = false)
     {
         float strafe = ReadAxis(Keys.D, Keys.A);
         float forward = ReadAxis(Keys.W, Keys.S);
         float keyboardTurn = ReadAxis(Keys.Right, Keys.Left) * _config.KeyboardTurnSpeedRadiansPerStep;
         float keyboardPitch = ReadAxis(Keys.Up, Keys.Down) * _config.KeyboardTurnSpeedRadiansPerStep;
-        Vector2 look = _pendingMousePixels * (_config.MouseSensitivityRadiansPerPixel * Sensitivity * (1f - (AimSlowdown * aim)));
+        Vector2 look = _pendingMousePixels * (_config.MouseSensitivityRadiansPerPixel * Sensitivity * (isScoped ? ScopeSpeed : 1f - (AimSlowdown * aim)));
 
         var input = new MovementInputState(new Vector2(strafe, forward), look.X + keyboardTurn)
         {
@@ -90,8 +105,13 @@ public sealed class WinFormsInputCollector
             Sprint = _heldKeys.Contains(Keys.ShiftKey),
             Crouch = _heldKeys.Contains(Keys.C),
             CrouchPressed = _crouchPressed,
-            ReloadPressed = _reloadPressed
+            ReloadPressed = _reloadPressed,
+            WeaponNumber = _weaponNumber,
+            // Fine wheels send parts of a notch, which add up.
+            WeaponSteps = _wheel / WheelNotch
         };
+        _weaponNumber = 0;
+        _wheel %= WheelNotch;
         _pendingMousePixels = Vector2.Zero;
         _firePressed = _reloadPressed = _crouchPressed = false;
         return input;

@@ -32,6 +32,11 @@ internal static class Hud
             return;
         }
 
+        if (combat.Weapon.IsScoped)
+        {
+            DrawScope(canvas);
+        }
+
         Radar.Draw(canvas, new Vector2(canvas.Width * 0.03f, canvas.Height * 0.04f) + new Vector2(Radar.Radius), session);
         DrawState(canvas, session, combat);
         DrawHealth(canvas, session.Health);
@@ -43,6 +48,15 @@ internal static class Hud
         {
             DrawBanner(canvas, waves);
         }
+    }
+
+    /// <summary>What is seen through a telescope: a round picture with fine lines across.</summary>
+    private static void DrawScope(Canvas canvas)
+    {
+        canvas.Scope(canvas.Height * 0.43f);
+        Vector2 middle = new Vector2(canvas.Width, canvas.Height) / 2f;
+        canvas.Turned(OverlayKind.Shape, middle, new Vector2(canvas.Height * 0.16f, 0.5f), 0f, Palette.White.Faded(0.7f));
+        canvas.Turned(OverlayKind.Shape, middle, new Vector2(0.5f, canvas.Height * 0.09f), 0f, Palette.White.Faded(0.7f));
     }
 
     /// <summary>The wave, or the place, and how the fight stands.</summary>
@@ -167,7 +181,8 @@ internal static class Hud
         PlayerWeapon weapon = combat.Weapon;
         Vector2 middle = new Vector2(canvas.Width, canvas.Height) / 2f;
         bool isAimed = weapon.Aim > 0.8f;
-        if (!isAimed && !weapon.IsReloading)
+        bool isBusy = weapon.IsReloading || combat.IsSwitching;
+        if (!isAimed && !isBusy)
         {
             // As wide as shots may stray, at a field of view near the usual one.
             float open = 6.5f + (weapon.Spread * 650f) + (weapon.Recoil * 4f) + (player.Sprint * 8f);
@@ -180,7 +195,7 @@ internal static class Hud
             }
         }
 
-        if (!weapon.IsReloading)
+        if (!isBusy && !weapon.IsScoped)
         {
             canvas.Disc(middle, 3.7f, new Vector4(0f, 0f, 0f, isAimed ? 0.85f : 0.45f));
             canvas.Disc(middle, 2.5f, isAimed ? SightRed : Palette.White);

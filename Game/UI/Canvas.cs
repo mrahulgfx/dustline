@@ -77,6 +77,13 @@ public sealed class Canvas(UiSheet sheet)
         Push(new OverlayQuad((new Vector2(x, y) + half) * Scale, half * Scale, default, color, from, to, 0f, falls ? OverlayKind.Fall : OverlayKind.Gradient));
     }
 
+    /// <summary>Black all over but for a round window in the middle.</summary>
+    public void Scope(float radius)
+    {
+        Vector2 half = new Vector2(Width, Height) / 2f;
+        Add(half, half, new Vector4(0f, 0f, 0f, 1f), OverlayKind.Scope, cornerRadius: radius);
+    }
+
     public void Disc(Vector2 middle, float radius, Vector4 color, float border = 0f) =>
         Add(middle, new Vector2(radius), color, OverlayKind.Shape, cornerRadius: radius, border: border);
 

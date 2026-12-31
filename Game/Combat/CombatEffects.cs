@@ -75,10 +75,13 @@ public sealed class CombatEffects
         }
     }
 
-    public void MuzzleFlash(Vector3 muzzle, Vector3 forward)
+    /// <param name="muzzle">Where it is.</param>
+    /// <param name="forward">The way of the shot.</param>
+    /// <param name="part">Its size against that of a rifle.</param>
+    public void MuzzleFlash(Vector3 muzzle, Vector3 forward, float part = 1f)
     {
         // Half of the approved size of 0.4 units, which are 0.48 m each.
-        const float size = 0.096f;
+        float size = 0.096f * part;
         Add(new Particle { Kind = EffectKind.Flash, Position = muzzle, Color = new(3f, 1.9f, 0.8f, 1f), Size = size * (0.75f + (Roll() * 0.5f)), Span = 0.045f });
         Add(new Particle { Kind = EffectKind.Glow, Position = muzzle, Color = new(1f, 0.5f, 0.17f, 1f), Size = size * 1.15f, Span = 0.045f });
         Add(new Particle

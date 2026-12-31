@@ -1,0 +1,35 @@
+{
+  // Approved values from GameInRust/native/src/game.rs and arms.rs. Lengths in the gun's own space: one unit is 0.48 m.
+  "modelId": "fp_ak",
+  "label": "AKM",
+  "feed": "magazine",
+  "automatic": true,
+  "secondsPerShot": 0.112,
+  "magazineCapacity": 30,
+  "reserveRounds": 90,
+  "resupplyRounds": 30,
+  "damage": 44,
+  "headDamage": 100,
+  "noiseMeters": 60,
+  "sound": "ak",
+  "reloadSeconds": 1.95,
+  "emptyReloadFactor": 1.35,
+  "aimZoomDegrees": 17,
+  "aimSpeed": 10.5,
+  "sightHeight": 0.286,
+  "cameraKick": 0.012,
+  "climb": 1.4,
+  // Which way each shot of a burst pulls: right is positive.
+  "pull": [0.3, 0.8, 1.1, 1.2, 0.7, -0.4, -1.1, -1.3, -0.8, 0.3, 0.9],
+  "magazineTip": 0.45,
+
+  // What the left hand works when the gun ran dry: place, way of the fingers, way of the palm.
+  "boltCatch": [[0.075, 0.15, 0.04], [0.45, 0.85, 0.2], [-0.3, 0, 0.9]],
+
+  // Degrees for thumb, index, middle, ring and little finger: spread, three bends, roll. Calibrated by hand.
+  "rightFingers": [[71, 37, -5, 48, -29], [1, 7, 5, 5, -9], [2, 24, 30, 1, 14], [11, 41, 46, 58, -14], [12, 42, 31, 45, 10]],
+  "leftFingers": [[29, 2, 17, 17, 26], [-12, 46, 85, 63, 14], [-12, 22, 60, 69, 14], [-8, 29, 56, 20, -14], [-12, 42, 68, 20, -10]],
+  "magazineFingers": [[120, 43, -4, 39, -59], [0, 47, 11, 5, 0], [0, 30, 17, 42, 0], [0, 15, 16, 30, 0], [0, 11, 8, 0, 0]],
+  "openFingers": [[45, -5, 5, 8, 0], [5, 8, 12, 8, 0], [1, 6, 10, 7, 0], [-2, 8, 12, 8, 0], [-6, 10, 14, 10, 0]],
+  "relaxedFingers": [[55, 0, 15, 20, 0], [3, 22, 28, 16, 0], [1, 28, 34, 20, 0], [-1, 32, 38, 22, 0], [-4, 36, 42, 24, 0]]
+}

@@ -13,7 +13,8 @@ namespace Dustline.Game.Weapons;
 internal sealed class FirstPersonArm
 {
     // How far the gun rolls over in a reload, which would lift the elbow into the eye.
-    private const float RollRadians = 0.4f;
+    private const float RifleRollRadians = 0.4f;
+    private const float PistolRollRadians = 0.6f;
 
     private static readonly int[] FirstFingerBone = [20, 5, 9, 13, 17];
 
@@ -40,6 +41,9 @@ internal sealed class FirstPersonArm
     private readonly record struct Bone(int Index, BoneTransform Own, BoneTransform At);
 
     private readonly bool _isLeft;
+    private readonly float _roll;
+    // Shoulder and elbow for a pistol that is held up to be loaded: the forearms come from below and not across the picture.
+    private readonly (Vector3 Home, Vector3 Pole)? _raised;
     private readonly HandShape _shape;
     private readonly Bone _upper;
     private readonly Bone _fore;
@@ -64,9 +68,11 @@ internal sealed class FirstPersonArm
     /// <param name="skeleton">The nodes of a first-person gun.</param>
     /// <param name="global">Each node in the gun's own space as the model was made.</param>
     /// <param name="isLeft">Which arm.</param>
-    public FirstPersonArm(Skeleton skeleton, ReadOnlySpan<BoneTransform> global, bool isLeft)
+    /// <param name="isPistol">Whether both hands are at the grip, right before the eye.</param>
+    public FirstPersonArm(Skeleton skeleton, ReadOnlySpan<BoneTransform> global, bool isLeft, bool isPistol)
     {
         _isLeft = isLeft;
+        _roll = isPistol ? PistolRollRadians : RifleRollRadians;
         string side = isLeft ? "L" : "R";
         BoneTransform[] at = global.ToArray();
         Bone Find(string name)
@@ -130,12 +136,23 @@ internal sealed class FirstPersonArm
         _foreLength = Vector3.Distance(elbow, end);
 
         // The way from the wrist to the elbow, and on to the shoulder, which stays below and behind the picture.
-        (Vector3 toElbow, Vector3 toShoulder) = isLeft
-            ? (elbow - end, new Vector3(-0.35f, -0.85f, 0.35f))
-            : (new Vector3(0.38f, -0.42f, 0.82f), new Vector3(0f, -0.5f, 0.85f));
-        Vector3 point = end + (Vector3.Normalize(toElbow) * _foreLength);
-        _home = point + (Vector3.Normalize(toShoulder) * _upperLength);
-        _pole = Vector3.Normalize(LimbSolver.Reject(point - _home, Vector3.Normalize(end - _home)));
+        (Vector3 Home, Vector3 Pole) Shoulder(Vector3 toElbow, Vector3 toShoulder)
+        {
+            Vector3 point = end + (Vector3.Normalize(toElbow) * _foreLength);
+            Vector3 home = point + (Vector3.Normalize(toShoulder) * _upperLength);
+            return (home, Vector3.Normalize(LimbSolver.Reject(point - home, Vector3.Normalize(end - home))));
+        }
+
+        (_home, _pole) = (isLeft, isPistol) switch
+        {
+            (true, false) => Shoulder(elbow - end, new Vector3(-0.35f, -0.85f, 0.35f)),
+            (true, true) => Shoulder(new Vector3(-0.38f, 0.05f, 0.92f), new Vector3(-0.25f, -0.75f, 0.6f)),
+            (false, false) => Shoulder(new Vector3(0.38f, -0.42f, 0.82f), new Vector3(0f, -0.5f, 0.85f)),
+            (false, true) => Shoulder(new Vector3(0.42f, -0.15f, 0.9f), new Vector3(0.25f, -0.75f, 0.6f))
+        };
+        _raised = !isPistol ? null
+            : isLeft ? Shoulder(new Vector3(-0.26f, -0.74f, 0.56f), new Vector3(-0.2f, -0.8f, 0.5f))
+            : Shoulder(new Vector3(0.25f, -0.6f, 0.8f), new Vector3(0.35f, -0.8f, 0.5f));
         _modelledPole = Vector3.Normalize(LimbSolver.Reject(elbow - shoulder, Vector3.Normalize(end - shoulder)));
     }
 
@@ -177,13 +194,25 @@ internal sealed class FirstPersonArm
         BoneTransform rest = _wrist.At * _held;
         BoneTransform wrist = _shape.WristFor(goal.Palm);
 
-        // The shoulder drops as well, or the sleeve's open end would point at the eye. The left one follows the hand
-        // when it leaves the handguard for the magazine or the pouch.
-        Quaternion level = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, RollRadians * wide);
-        Vector3 follow = _isLeft ? (wrist.Translation - rest.Translation) * new Vector3(0.4f, 0.7f, 1f) * wide : Vector3.Zero;
-        Vector3 home = Vector3.Transform(_home, level)
-            + (new Vector3(0f, -0.75f, _isLeft ? 0.45f : -0.35f) * (RollRadians * wide)) + follow;
-        Vector3 outward = Vector3.Transform(Vector3.Lerp(_pole, new Vector3(-0.15f, -0.95f, 0.35f), wide), level);
+        Vector3 home;
+        Vector3 outward;
+        if (_raised is (Vector3 raisedHome, Vector3 raisedPole))
+        {
+            // The shoulder goes along, so that the wrist bends no more down at the belt than up at the gun.
+            home = Vector3.Lerp(_home, raisedHome + wrist.Translation - rest.Translation, wide);
+            outward = Vector3.Lerp(_pole, raisedPole, wide);
+        }
+        else
+        {
+            // The shoulder drops as well, or the sleeve's open end would point at the eye. The left one follows the hand
+            // when it leaves the handguard for the magazine or the pouch.
+            Quaternion level = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, _roll * wide);
+            Vector3 follow = _isLeft ? (wrist.Translation - rest.Translation) * new Vector3(0.4f, 0.7f, 1f) * wide : Vector3.Zero;
+            home = Vector3.Transform(_home, level)
+                + (new Vector3(0f, -0.75f, _isLeft ? 0.45f : -0.35f) * (_roll * wide)) + follow;
+            outward = Vector3.Transform(Vector3.Lerp(_pole, new Vector3(-0.15f, -0.95f, 0.35f), wide), level);
+        }
+
         (Vector3 shoulder, Vector3 elbow, Vector3 pole) = Reach(home, wrist.Translation, outward, Vector3.Transform(Vector3.UnitX, goal.Turn));
 
         // The same bend as in the model, turned to where the arm lies now.

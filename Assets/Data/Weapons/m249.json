@@ -1,0 +1,36 @@
+{
+  // Approved values from GameInRust/native/src/game.rs and arms.rs. Lengths in the gun's own space: one unit is 0.48 m.
+  "modelId": "fp_m249",
+  "label": "M249",
+  "feed": "belt",
+  "automatic": true,
+  "secondsPerShot": 0.078,
+  "magazineCapacity": 100,
+  "reserveRounds": 100,
+  "resupplyRounds": 100,
+  "damage": 38,
+  "headDamage": 100,
+  "noiseMeters": 65,
+  "sound": "lmg",
+  "reloadSeconds": 4.4,
+  "emptyReloadFactor": 1.35,
+  "aimZoomDegrees": 15,
+  "aimSpeed": 6.5,
+  "sightHeight": 0.333,
+  "cameraKick": 0.012,
+  "climb": 1.25,
+  // Which way each shot of a burst pulls: right is positive.
+  "pull": [0.2, 0.6, 0.9, 0.4, -0.5, -1, -0.7, 0.1, 0.8, 0.5, -0.4],
+  "magazineTip": -0.16,
+  "slapsBolt": true,
+
+  // What the left hand works when the gun ran dry: place, way of the fingers, way of the palm.
+  "boltCatch": [[-0.11, 0.165, 0.02], [0.15, 0.6, -0.78], [1, -0.2, 0.12]],
+
+  // Degrees for thumb, index, middle, ring and little finger: spread, three bends, roll. Calibrated by hand.
+  "rightFingers": [[70, 39, -5, 2, -23], [1, 40, 3, 11, -9], [2, 14, 44, 24, 14], [11, 41, 22, 0, -14], [12, 24, 35, 72, 10]],
+  "leftFingers": [[52, 19, 0, 10, -28], [0, 20, 34, 24, 0], [0, 44, 43, 33, 0], [0, 44, 50, 32, 0], [0, 52, 31, 26, 0]],
+  "magazineFingers": [[71, -23, 37, 0, -17], [0, 53, 47, 13, 0], [0, 24, 47, 34, 0], [0, 12, 35, 30, 0], [0, 17, 12, 0, 0]],
+  "openFingers": [[45, -5, 5, 8, 0], [5, 8, 12, 8, 0], [1, 6, 10, 7, 0], [-2, 8, 12, 8, 0], [-6, 10, 14, 10, 0]],
+  "relaxedFingers": [[55, 0, 15, 20, 0], [3, 22, 28, 16, 0], [1, 28, 34, 20, 0], [-1, 32, 38, 22, 0], [-4, 36, 42, 24, 0]]
+}

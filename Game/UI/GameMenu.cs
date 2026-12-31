@@ -26,14 +26,14 @@ internal sealed class GameMenu(OutpostSession session, PlayerSettings settings)
 {
     private const float ItemGap = 10f;
     private const float ColumnWidth = 282f;
-    private const float BindingHeight = 30f;
-    private const int BindingRows = 4;
+    private const float BindingHeight = 28f;
+    private const int BindingRows = 5;
 
     // Only what works in this version.
     private static readonly (string Keys, string Action)[] Controls =
     [
         ("W A S D", "MOVE"), ("SHIFT", "SPRINT"), ("C", "CROUCH"), ("SHIFT C", "SLIDE"),
-        ("LMB", "FIRE"), ("RMB", "AIM"), ("R", "RELOAD"), ("ESC", "PAUSE")
+        ("LMB", "FIRE"), ("RMB", "AIM"), ("R", "RELOAD"), ("1-8", "WEAPONS"), ("ESC", "PAUSE")
     ];
 
     // The licence of these models asks for these lines.
@@ -289,7 +289,7 @@ internal sealed class GameMenu(OutpostSession session, PlayerSettings settings)
 
     private void DrawControls(float x, float y, int columns)
     {
-        int rows = Controls.Length / columns;
+        int rows = (Controls.Length + columns - 1) / columns;
         float width = columns == 1 ? MenuPage.RowWidth : ColumnWidth;
         for (int i = 0; i < Controls.Length; i++)
         {

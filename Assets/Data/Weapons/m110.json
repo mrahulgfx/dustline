@@ -1,0 +1,39 @@
+{
+  // Approved values from GameInRust/native/src/game.rs and arms.rs. Lengths in the gun's own space: one unit is 0.48 m.
+  "modelId": "fp_m110",
+  "label": "M110",
+  "feed": "magazine",
+  "automatic": false,
+  "secondsPerShot": 0.3,
+  "magazineCapacity": 20,
+  "reserveRounds": 40,
+  "resupplyRounds": 10,
+  "damage": 96,
+  "headDamage": 100,
+  "noiseMeters": 24,
+  "isQuiet": true,
+  "hasScope": true,
+  "sound": "marksman",
+  "reloadSeconds": 2.1,
+  "emptyReloadFactor": 1.35,
+  "aimZoomDegrees": 56,
+  "aimSpeed": 8.5,
+  "sightHeight": 0.262,
+  "cameraKick": 0.02,
+  "climb": 2.2,
+  // Which way each shot of a burst pulls: right is positive.
+  "pull": [0],
+  "magazineTip": -0.16,
+  "dropsMagazine": true,
+  "slapsBolt": true,
+
+  // What the left hand works when the gun ran dry: place, way of the fingers, way of the palm.
+  "boltCatch": [[-0.076, 0.045, 0.085], [0.15, 0.6, -0.78], [1, 0, 0.12]],
+
+  // Degrees for thumb, index, middle, ring and little finger: spread, three bends, roll. Calibrated by hand.
+  "rightFingers": [[38, -17, 7, 12, 1], [1, -6, 17, 47, -9], [2, 2, 44, 6, 14], [11, 22, 63, 36, -14], [12, 23, 49, 51, 10]],
+  "leftFingers": [[13, 23, 17, 8, 19], [-12, 36, 74, 67, 14], [-12, 15, 30, 51, 14], [-8, 15, 26, 6, -14], [-12, 43, 47, 70, -10]],
+  "magazineFingers": [[69, -8, 15, 10, -37], [0, 49, 63, 12, 0], [0, 36, 54, 21, 0], [0, 24, 62, 7, 0], [0, -4, 55, 58, 0]],
+  "openFingers": [[45, -5, 5, 8, 0], [5, 8, 12, 8, 0], [1, 6, 10, 7, 0], [-2, 8, 12, 8, 0], [-6, 10, 14, 10, 0]],
+  "relaxedFingers": [[55, 0, 15, 20, 0], [3, 22, 28, 16, 0], [1, 28, 34, 20, 0], [-1, 32, 38, 22, 0], [-4, 36, 42, 24, 0]]
+}

@@ -1,0 +1,6 @@
+{
+  // Every gun of the player in the order of the keys 1 to 8. The waves hand out the whole rack.
+  "guns": ["m4a1", "p226", "ak", "mp5", "m110", "eagle", "m1014", "m249"],
+  // What the player carries into a mission.
+  "carried": ["m4a1", "p226", "mp5"]
+}
