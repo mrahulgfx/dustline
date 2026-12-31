@@ -31,7 +31,7 @@ internal sealed unsafe class IndoorLampBuffer : IDisposable
             foreach (float[] lamp in room.Lamps)
             {
                 int first = 1 + (count++ * VectorsPerLamp);
-                data[first] = new Vector4(new Vector3(lamp), room.HasWhiteLight ? 0f : 1f);
+                data[first] = new Vector4(new Vector3(lamp), room.IsOutdoors ? 2f : room.HasWhiteLight ? 0f : 1f);
                 data[first + 1] = new Vector4(new Vector3(room.Min), 1f);
                 data[first + 2] = new Vector4(new Vector3(room.Max), 1f);
             }

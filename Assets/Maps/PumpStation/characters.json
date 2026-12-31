@@ -1,0 +1,127 @@
+{
+  // Ported from GameInRust/native/src/story.rs. See Outpost07 for what the fields mean.
+  "soldiers": [
+    {
+      "modelId": "characters_kestrel",
+      "position": [10, 66],
+      "yawDegrees": 0,
+      "watchesPlayer": true
+    },
+    {
+      "modelId": "characters_guard",
+      "position": [75, 24],
+      "yawDegrees": 0.0,
+      "hostile": true
+    },
+    {
+      "modelId": "characters_guard",
+      "position": [90, 30],
+      "yawDegrees": 180.0,
+      "hostile": true
+    },
+    {
+      "modelId": "characters_guard",
+      "position": [68, 39],
+      "yawDegrees": 40.1,
+      "hostile": true
+    },
+    {
+      "modelId": "characters_guard",
+      "position": [85, 48],
+      "yawDegrees": 171.9,
+      "hostile": true
+    },
+    {
+      "modelId": "characters_guard",
+      "position": [76, 12],
+      "yawDegrees": -28.6,
+      "hostile": true
+    },
+    {
+      "modelId": "characters_guard",
+      "position": [96, 23],
+      "yawDegrees": -68.8,
+      "hostile": true
+    },
+    {
+      "modelId": "characters_guard",
+      "position": [83, 42],
+      "yawDegrees": -40.1,
+      "hostile": true
+    },
+    {
+      "modelId": "characters_guard",
+      "position": [58, 17],
+      "yawDegrees": -80.2,
+      "hostile": true
+    },
+    {
+      "modelId": "characters_guard",
+      "position": [74, 71],
+      "yawDegrees": -91.7,
+      "hostile": true
+    },
+    {
+      "modelId": "characters_guard",
+      "position": [57, 40],
+      "yawDegrees": -91.7,
+      "hostile": true
+    },
+    {
+      "modelId": "characters_guard",
+      "position": [63, 22],
+      "yawDegrees": 0,
+      "hostile": true,
+      "route": [
+        [63, 22, 4],
+        [96, 22],
+        [96, 43, 4],
+        [64, 43]
+      ]
+    },
+    {
+      "modelId": "characters_guard",
+      "position": [100, 34],
+      "yawDegrees": 0,
+      "hostile": true,
+      "route": [
+        [100, 34, 4],
+        [70, 32]
+      ]
+    },
+    {
+      "modelId": "characters_guard",
+      "position": [66, 46],
+      "yawDegrees": 0,
+      "hostile": true,
+      "route": [
+        [66, 46, 4],
+        [92, 46]
+      ]
+    },
+    {
+      "modelId": "characters_guard",
+      "position": [40, 60],
+      "yawDegrees": 0,
+      "hostile": true,
+      "route": [
+        [40, 60, 4],
+        [54, 34]
+      ]
+    },
+    {
+      "modelId": "characters_guard",
+      "position": [100, 20],
+      "yawDegrees": 0,
+      "hostile": true,
+      "reserve": true
+    },
+    {
+      "modelId": "characters_guard",
+      "position": [64, 8],
+      "yawDegrees": 0,
+      "hostile": true,
+      "reserve": true
+    }
+  ]
+}

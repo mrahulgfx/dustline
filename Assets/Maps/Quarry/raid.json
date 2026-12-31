@@ -1,0 +1,267 @@
+{
+  // Mission 3. Words, places and endings are those of GameInRust/native/src/story.rs. The lines at the headquarters and those called radio3_*
+  // were written on 1 January 2027 while the owner slept, and need their yes. Places are [x, z]. After changing a spoken line, run Tools/voices.py.
+  "environment": "Terraced quarry, heavy rain",
+  "headquarters": {
+    "people": [
+      {
+        "modelId": "characters_hale",
+        "position": [0, -1.9],
+        "yawDegrees": 4
+      },
+      {
+        "modelId": "characters_tanya",
+        "position": [-1.95, -0.75],
+        "yawDegrees": 62
+      },
+      {
+        "modelId": "characters_david",
+        "position": [1.95, -0.6],
+        "yawDegrees": -62
+      },
+      {
+        "modelId": "characters_kestrel",
+        "position": [0.25, 0.95],
+        "yawDegrees": 184
+      }
+    ],
+    "entersFrom": [0.9, 4.35],
+    "shots": [
+      {
+        "from": [4.9, 2.35, 4.1],
+        "to": [-0.5, 1.15, -1.4],
+        "slide": [-0.22, -0.03, -0.14],
+        "seconds": 4.3,
+        "viewDegrees": 46,
+        "speaker": 1,
+        "hasGesture": false,
+        "line": {
+          "voice": "brief3_0",
+          "speaker": "TANYA VOLKOV / ECHO",
+          "words": "The voice on the tape is Noah Reed. He flew the missing aircraft.",
+          "seconds": 3.8
+        }
+      },
+      {
+        "from": [1.15, 1.6, 1.5],
+        "to": [0.1, 1.42, -1.9],
+        "slide": [-0.02, 0, -0.05],
+        "seconds": 4.4,
+        "viewDegrees": 32,
+        "speaker": 0,
+        "hasGesture": true,
+        "line": {
+          "voice": "brief3_1",
+          "speaker": "COLONEL HALE / OVERWATCH",
+          "words": "They are holding him in a quarry. The rain will keep their heads down.",
+          "seconds": 3.9
+        }
+      },
+      {
+        "from": [1.3, 1.85, 2.9],
+        "to": [0, 1.3, -1.6],
+        "slide": [0.05, 0.03, 0.25],
+        "seconds": 3.4,
+        "viewDegrees": 40,
+        "speaker": 0,
+        "hasGesture": false,
+        "line": {
+          "voice": "brief3_2",
+          "speaker": "COLONEL HALE / OVERWATCH",
+          "words": "Switch off the alarm before you open his cell.",
+          "seconds": 2.9
+        }
+      },
+      {
+        "from": [0.2, 1.6, 0.2],
+        "to": [1.95, 1.57, -0.6],
+        "slide": [0.03, 0, -0.01],
+        "seconds": 2.9,
+        "viewDegrees": 30,
+        "speaker": 2,
+        "hasGesture": true,
+        "line": {
+          "voice": "brief3_3",
+          "speaker": "DAVID MERCER / SPECTER",
+          "words": "I'll pick you both up on the upper terrace.",
+          "seconds": 2.4
+        }
+      },
+      {
+        "from": [0.95, 1.58, -0.85],
+        "to": [0.3, 1.56, 0.95],
+        "slide": [-0.02, 0, 0.03],
+        "seconds": 2.4,
+        "viewDegrees": 30,
+        "speaker": 3,
+        "hasGesture": false,
+        "line": {
+          "voice": "brief3_4",
+          "speaker": "ADRIAN COLE / KESTREL",
+          "words": "Keep the engine running.",
+          "seconds": 1.9
+        }
+      }
+    ]
+  },
+  "radio": [
+    {
+      "voice": "radio3_0",
+      "speaker": "TANYA VOLKOV / ECHO",
+      "words": "Take the haul road down. The cells are at the bottom of the pit.",
+      "seconds": 3.9
+    }
+  ],
+  "closingLine": {
+    "voice": "radio3_3",
+    "speaker": "DAVID MERCER / SPECTER",
+    "words": "Strap in. This will be rough.",
+    "seconds": 2.1
+  },
+  "name": "THE QUARRY",
+  "line": "Prisoner rescue and combat",
+  "level": "quarry",
+  "start": [78, -22, 285],
+  "location": "Blackstone Quarry",
+  "briefing": [
+    "One recording contains the voice of a surviving",
+    "helicopter pilot. It is Noah Reed.",
+    "",
+    "The transmission places Noah inside a nearby",
+    "stone quarry."
+  ],
+  "outcome": [
+    "Noah reveals that the aircraft was forced to land",
+    "following an emergency instruction from a recognised",
+    "coalition command channel. The attackers knew exactly",
+    "what it was carrying.",
+    "",
+    "Dr. Elena Markovic survived and was transported",
+    "to the coast."
+  ],
+  "arrival": [
+    [104, -62],
+    [100, -46],
+    [93, -34],
+    [84, -27]
+  ],
+  "cameras": [
+    [-99, 26, 51.6],
+    [-86, 21, 11.5],
+    [-72, 6, -68.8],
+    [-66, 27, -40.1]
+  ],
+  "computers": [
+    [-91, 18, 180]
+  ],
+  "opening": [
+    {
+      "from": [-44, 33, 46],
+      "to": [-84, 3, 12],
+      "slide": [-0.7, -0.2, -0.5],
+      "seconds": 3.8,
+      "viewDegrees": 50
+    },
+    {
+      "from": [64, 24, -6],
+      "to": [36, 19, 22],
+      "slide": [-0.5, 0, 0.3],
+      "seconds": 2.8,
+      "viewDegrees": 46
+    },
+    {
+      "from": [-26, 23, 88],
+      "to": [-2, 18, 66],
+      "slide": [0.4, 0, -0.4],
+      "seconds": 2.8,
+      "viewDegrees": 46
+    }
+  ],
+  "closingFrom": [-15, 18.9, 79],
+  "steps": [
+    {
+      "goal": "Reach",
+      "text": "ENTER THE QUARRY THROUGH THE MAINTENANCE ROUTE",
+      "position": [-20, 16],
+      "radiusMeters": 8
+    },
+    {
+      "goal": "Reach",
+      "text": "LOCATE THE DETENTION COMPOUND",
+      "position": [-66, 16],
+      "radiusMeters": 7
+    },
+    {
+      "goal": "Computer",
+      "text": "DISABLE THE ALARM NETWORK",
+      "position": [-91, 18],
+      "radiusMeters": 2.4,
+      "prompt": "PRESS E TO DISABLE THE ALARM",
+      "seconds": 3
+    },
+    {
+      "goal": "Free",
+      "text": "RESCUE LIEUTENANT REED",
+      "position": [-78.4, 10],
+      "radiusMeters": 3.2,
+      "prompt": "PRESS E TO FREE THE PILOT",
+      "radio": [
+        {
+          "voice": "radio3_1",
+          "speaker": "NOAH REED / FALCON TWO",
+          "words": "I can walk. Get me out of here.",
+          "seconds": 1.9
+        }
+      ]
+    },
+    {
+      "goal": "Take",
+      "text": "RECOVER THE AIRCRAFT'S FLIGHT RECORDER",
+      "position": [-94, 9],
+      "radiusMeters": 2.8,
+      "prompt": "PRESS E TO TAKE THE FLIGHT RECORDER",
+      "radio": [
+        {
+          "voice": "radio3_2",
+          "speaker": "TANYA VOLKOV / ECHO",
+          "words": "That's the recorder. Now bring him up the south ramp.",
+          "seconds": 3.2
+        }
+      ]
+    },
+    {
+      "goal": "Hold",
+      "text": "DEFEND THE EXTRACTION ZONE",
+      "position": [-2, 66],
+      "radiusMeters": 17,
+      "seconds": 50,
+      "radio": [
+        {
+          "voice": "talk3_9_0",
+          "speaker": "DAVID MERCER / SPECTER",
+          "words": "You look terrible, Lieutenant.",
+          "seconds": 2.0
+        },
+        {
+          "voice": "talk3_9_1",
+          "speaker": "NOAH REED / FALCON TWO",
+          "words": "You should see the accommodation.",
+          "seconds": 1.8
+        },
+        {
+          "voice": "talk3_9_2",
+          "speaker": "TANYA VOLKOV / ECHO",
+          "words": "Kestrel, the emergency order came from inside Directorate Seven.",
+          "seconds": 4.4
+        }
+      ]
+    },
+    {
+      "goal": "Board",
+      "text": "ESCAPE ABOARD DAVID'S HELICOPTER",
+      "position": [-2, 66],
+      "radiusMeters": 6.5,
+      "prompt": "PRESS E TO CLIMB ABOARD"
+    }
+  ]
+}

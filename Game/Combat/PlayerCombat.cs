@@ -306,7 +306,7 @@ public sealed class PlayerCombat
         _inAir = player.IsInAir;
         if (!_sliding && !_inAir && player.Speed > 0f && (int)(Weapon.Bob / MathF.PI) != (int)(bob / MathF.PI))
         {
-            Sounds.Play(Sounds.Take(Sounds.Indoors(eye) ? Takes.Step : Takes.StepSand),
+            Sounds.Play(Sounds.Take(Sounds.Indoors(eye) ? Takes.Step : Sounds.StepOutside),
                 0.1f + (0.12f * Weapon.Motion), 0.9f);
         }
 

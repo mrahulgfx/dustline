@@ -1,0 +1,63 @@
+{
+  // See Engine/Scene/LevelEnvironment.cs. The last room is the headquarters, deep under every level.
+  "sunAzimuthDegrees": 155,
+  "sunElevationDegrees": 64,
+  "hazeDistanceMeters": 240,
+  "playableHalfExtentMeters": 118,
+  "terrainHalfExtentMeters": 176,
+  "terrainCellMeters": 1.6,
+  "groundColor": [1.85, 1.82, 1.72],
+  "waterMeters": 1.82,
+  "shadowCentre": [10, -30],
+  "shadowWidthMeters": 240,
+  "roads": [
+    {
+      "halfWidthMeters": 1.7,
+      "points": [
+        [-89, 10],
+        [-78, 2],
+        [-40, -4],
+        [0, 6],
+        [40, -14],
+        [56, -38],
+        [64, -44]
+      ]
+    },
+    {
+      "halfWidthMeters": 1.7,
+      "points": [
+        [62, -36],
+        [40, -40],
+        [34, -80],
+        [56, -92],
+        [98, -84],
+        [100, -50],
+        [62, -36]
+      ]
+    }
+  ],
+  "props": [
+    {
+      "modelId": "uh60",
+      "x": 38,
+      "z": -76,
+      "scale": 1,
+      "yawDegrees": 20
+    }
+  ],
+  "rooms": [
+    {
+      "min": [-6.6, -14.1, -5.1],
+      "max": [6.6, -10.4, 5.1],
+      "lamps": [
+        [0, -11.75, -0.6],
+        [-4.6, -11.4, -2.4],
+        [4.6, -11.4, -2.4],
+        [-4.6, -11.4, 2.5],
+        [4.6, -11.4, 2.5],
+        [0.7, -11.4, 3.1]
+      ],
+      "hasWhiteLight": true
+    }
+  ]
+}

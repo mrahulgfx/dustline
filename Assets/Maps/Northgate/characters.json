@@ -1,0 +1,133 @@
+{
+  // Ported from GameInRust/native/src/story.rs. See Outpost07 for what the fields mean.
+  "soldiers": [
+    {
+      "modelId": "characters_kestrel",
+      "position": [-4, 90],
+      "yawDegrees": 0,
+      "watchesPlayer": true
+    },
+    {
+      "modelId": "characters_arctic",
+      "position": [-7, -100],
+      "yawDegrees": 0.0,
+      "hostile": true
+    },
+    {
+      "modelId": "characters_arctic",
+      "position": [13, -105],
+      "yawDegrees": 180.0,
+      "hostile": true
+    },
+    {
+      "modelId": "characters_arctic",
+      "position": [-17, -108],
+      "yawDegrees": 40.1,
+      "hostile": true
+    },
+    {
+      "modelId": "characters_arctic",
+      "position": [21, -98],
+      "yawDegrees": -28.6,
+      "hostile": true
+    },
+    {
+      "modelId": "characters_arctic",
+      "position": [-4, -115],
+      "yawDegrees": 68.8,
+      "hostile": true
+    },
+    {
+      "modelId": "characters_arctic",
+      "position": [15, -118],
+      "yawDegrees": -120.3,
+      "hostile": true
+    },
+    {
+      "modelId": "characters_arctic",
+      "position": [-6, 11],
+      "yawDegrees": 0.0,
+      "hostile": true
+    },
+    {
+      "modelId": "characters_arctic",
+      "position": [9, 11],
+      "yawDegrees": 0.0,
+      "hostile": true
+    },
+    {
+      "modelId": "characters_arctic",
+      "position": [4, -37],
+      "yawDegrees": 0.0,
+      "hostile": true
+    },
+    {
+      "modelId": "characters_arctic",
+      "position": [15, -23],
+      "yawDegrees": 22.9,
+      "hostile": true
+    },
+    {
+      "modelId": "characters_arctic",
+      "position": [22, -83],
+      "yawDegrees": 0.0,
+      "hostile": true
+    },
+    {
+      "modelId": "characters_arctic",
+      "position": [-24, -98],
+      "yawDegrees": 0,
+      "hostile": true,
+      "route": [
+        [-24, -98, 4],
+        [24, -98],
+        [24, -116, 4],
+        [-24, -116]
+      ]
+    },
+    {
+      "modelId": "characters_arctic",
+      "position": [-16, -102],
+      "yawDegrees": 0,
+      "hostile": true,
+      "route": [
+        [-16, -102, 4],
+        [-16, -120]
+      ]
+    },
+    {
+      "modelId": "characters_arctic",
+      "position": [0, 30],
+      "yawDegrees": 0,
+      "hostile": true,
+      "route": [
+        [0, 30, 4],
+        [4, 0]
+      ]
+    },
+    {
+      "modelId": "characters_arctic",
+      "position": [5, -50],
+      "yawDegrees": 0,
+      "hostile": true,
+      "route": [
+        [5, -50, 4],
+        [2, -76]
+      ]
+    },
+    {
+      "modelId": "characters_arctic",
+      "position": [25, -119],
+      "yawDegrees": 0,
+      "hostile": true,
+      "reserve": true
+    },
+    {
+      "modelId": "characters_arctic",
+      "position": [-20, -92],
+      "yawDegrees": 0,
+      "hostile": true,
+      "reserve": true
+    }
+  ]
+}

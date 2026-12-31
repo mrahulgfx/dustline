@@ -12,7 +12,7 @@ namespace Dustline.Game.Audio;
 /// <summary>Consumes one session's fixed-step events at presentation time, even when output is unavailable.</summary>
 internal sealed class GameAudio : IDisposable
 {
-    private readonly SoundCues _sounds;
+    private SoundCues _sounds = null!;
     private readonly IAudioOutput? _output;
     private readonly AudioMixer? _mixer;
     private long _last = Stopwatch.GetTimestamp();
@@ -20,6 +20,7 @@ internal sealed class GameAudio : IDisposable
     private float _shelter;
     private readonly PlayerSettings? _settings;
     private bool _isPaused;
+    private string _air = "wind";
     private const float MenuVolume = 0.5f;
 
     /// <summary>Whether the menus have the tune from Google Flow. Without it they play the older one.</summary>
@@ -28,15 +29,9 @@ internal sealed class GameAudio : IDisposable
     internal GameAudio(OutpostSession session, AudioConfig config, Func<IAudioOutput>? open = null, PlayerSettings? settings = null)
     {
         _settings = settings;
-        _sounds = session.Combat!.Sounds;
-        _sounds.Rooms = session.Level.Environment.Rooms;
         string directory = Path.Combine(OutpostAssets.Root, "Audio");
-        // Runtime audio is distributed separately from the source checkout.
-        _sounds.HasIndoorRifle = File.Exists(Path.Combine(directory, "flow_indoor.ogg"));
         HasScore = File.Exists(Path.Combine(directory, "music_game.ogg"));
-        _sounds.HasGoshawkReports = File.Exists(Path.Combine(directory, "goshawk_close.ogg"))
-            && File.Exists(Path.Combine(directory, "goshawk_distant.ogg"))
-            && File.Exists(Path.Combine(directory, "goshawk_indoor.ogg"));
+        Follow(session);
         try
         {
             _output = open is null ? new XAudioOutput(directory) : open();
@@ -46,6 +41,28 @@ internal sealed class GameAudio : IDisposable
         {
             Console.Error.WriteLine($"Audio disabled: {error.Message}");
         }
+    }
+
+    /// <summary>Listens to another session from now on.</summary>
+    internal void Follow(OutpostSession session)
+    {
+        string directory = Path.Combine(OutpostAssets.Root, "Audio");
+        _sounds = session.Combat!.Sounds;
+        _sounds.Rooms = session.Level.Environment.Rooms;
+        _air = session.Level.Environment switch
+        {
+            { Rain: > 0f } => "rain",
+            { Snowfall: > 0f } => "air_snow",
+            { WaterMeters: > -1f and < 1f } => "air_coast",
+            _ => "wind"
+        };
+        // Runtime audio is distributed separately from the source checkout.
+        _sounds.HasIndoorRifle = File.Exists(Path.Combine(directory, "flow_indoor.ogg"));
+        _sounds.HasGoshawkReports = File.Exists(Path.Combine(directory, "goshawk_close.ogg"))
+            && File.Exists(Path.Combine(directory, "goshawk_distant.ogg"))
+            && File.Exists(Path.Combine(directory, "goshawk_indoor.ogg"));
+        // The next frame begins in silence.
+        _generation = _sounds.Generation - 1;
     }
 
     /// <summary>Holds every sound where it is, or lets them go on. A level started over in between begins in silence.</summary>
@@ -116,7 +133,7 @@ internal sealed class GameAudio : IDisposable
 
         _sounds.Pending.Clear();
         _shelter = Math.Clamp(_shelter + ((_sounds.Indoors(ear) ? 0.8f : -0.8f) * seconds), 0f, 1f);
-        if (_mixer.Update(seconds, "wind", 0.25f * (1f - (0.75f * _shelter))))
+        if (_mixer.Update(seconds, _air, (_air == "wind" ? 0.25f : 0.5f) * (1f - (0.75f * _shelter))))
         {
             _mixer.Play("radio", 0.25f * SoundCues.Effects, 1f, default, default, 0f);
         }

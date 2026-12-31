@@ -6,6 +6,7 @@ namespace Dustline.Game.UI;
 public enum MenuCommand
 {
     None,
+    Missions,
     Raid,
     Waves,
     Settings,
@@ -167,11 +168,11 @@ internal sealed class MenuPage
     }
 
     /// <summary>A large slanted plate with an icon and a label, and a line of explanation if there is one.</summary>
-    public void Item(float x, float y, Icon icon, string label, MenuCommand command, int number = 0, string note = "", float width = 0f)
+    public void Item(float x, float y, Icon icon, string label, MenuCommand command, int number = 0, string note = "", float width = 0f, float height = 0f)
     {
         bool isTall = note.Length > 0;
         width = width > 0f ? width : isTall ? NotedItemWidth : ItemWidth;
-        float height = isTall ? NotedItemHeight : ItemHeight;
+        height = height > 0f ? height : isTall ? NotedItemHeight : ItemHeight;
         bool isLit = Add(x, y, width, height, command, number);
         y += isLit && IsPressed ? PressDepth : 0f;
         Plate(x, y, width, height, isAmber: false);
@@ -212,6 +213,13 @@ internal sealed class MenuPage
     /// <returns>Its width.</returns>
     public float Button(float x, float y, string label, MenuCommand command, bool isMain = false)
     {
+        if (command == MenuCommand.None)
+        {
+            // Not yet: only a word in its place.
+            Canvas.TextIn(x + 18f, y, ButtonHeight, TextStyle.Button, label, Palette.Dim);
+            return Canvas.Measure(TextStyle.Button, label) + 36f;
+        }
+
         Icon? icon = label == "BACK" ? Icon.Back : label == "DEPLOY" ? Icon.Play : null;
         TextStyle style = isMain ? TextStyle.Strong : TextStyle.Button;
         float content = Canvas.Measure(style, label) + (icon is null ? 0f : 23f);

@@ -17,6 +17,10 @@ using Dustline.Tests.Rendering;
     ("waves", [WaveTests.Register]),
     ("raid", [RaidTests.Register]),
     ("briefing", [BriefingTests.Register]),
+    ("mission2", [MissionTests.Of(2)]),
+    ("mission3", [MissionTests.Of(3)]),
+    ("mission4", [MissionTests.Of(4)]),
+    ("mission5", [MissionTests.Of(5)]),
     ("rendering", [AssetAndConfigTests.Register, GraphicsResourcesAndMeshTests.Register, AssetPipelineFoundationTests.Register,
         ResourceDisposalTests.Register, DirectX12RendererTests.Register, OverlayTests.Register])
 ];

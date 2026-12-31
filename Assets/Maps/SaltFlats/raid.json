@@ -1,0 +1,273 @@
+{
+  // Mission 2. Words, places and endings are those of GameInRust/native/src/story.rs. The lines at the headquarters and those called radio2_*
+  // were written on 1 January 2027 while the owner slept, and need their yes. Places are [x, z]. After changing a spoken line, run Tools/voices.py.
+  "environment": "Radio towers, tents and open terrain",
+  "headquarters": {
+    "people": [
+      {
+        "modelId": "characters_hale",
+        "position": [0, -1.9],
+        "yawDegrees": 4
+      },
+      {
+        "modelId": "characters_tanya",
+        "position": [-1.95, -0.75],
+        "yawDegrees": 62
+      },
+      {
+        "modelId": "characters_david",
+        "position": [1.95, -0.6],
+        "yawDegrees": -62
+      },
+      {
+        "modelId": "characters_kestrel",
+        "position": [0.25, 0.95],
+        "yawDegrees": 184
+      }
+    ],
+    "entersFrom": [0.9, 4.35],
+    "shots": [
+      {
+        "from": [4.9, 2.35, 4.1],
+        "to": [-0.5, 1.15, -1.4],
+        "slide": [-0.22, -0.03, -0.14],
+        "seconds": 6.2,
+        "viewDegrees": 46,
+        "speaker": 0,
+        "hasGesture": false,
+        "line": {
+          "voice": "brief2_0",
+          "speaker": "COLONEL HALE / OVERWATCH",
+          "words": "The manifest points to a relay station in the salt desert. That is how they talk to each other.",
+          "seconds": 5.7
+        }
+      },
+      {
+        "from": [-0.2, 1.6, 0.4],
+        "to": [-1.95, 1.5, -0.75],
+        "slide": [-0.03, 0, -0.02],
+        "seconds": 4.0,
+        "viewDegrees": 30,
+        "speaker": 1,
+        "hasGesture": true,
+        "line": {
+          "voice": "brief2_1",
+          "speaker": "TANYA VOLKOV / ECHO",
+          "words": "There is no cover out there. Stay low and use the rocks.",
+          "seconds": 3.5
+        }
+      },
+      {
+        "from": [1.15, 1.6, 1.5],
+        "to": [0.1, 1.42, -1.9],
+        "slide": [-0.02, 0, -0.05],
+        "seconds": 4.2,
+        "viewDegrees": 32,
+        "speaker": 0,
+        "hasGesture": false,
+        "line": {
+          "voice": "brief2_2",
+          "speaker": "COLONEL HALE / OVERWATCH",
+          "words": "Copy their archive, cut the power, and stop the supply truck.",
+          "seconds": 3.7
+        }
+      },
+      {
+        "from": [0.95, 1.58, -0.85],
+        "to": [0.3, 1.56, 0.95],
+        "slide": [-0.02, 0, 0.03],
+        "seconds": 2.3,
+        "viewDegrees": 30,
+        "speaker": 3,
+        "hasGesture": false,
+        "line": {
+          "voice": "brief2_3",
+          "speaker": "ADRIAN COLE / KESTREL",
+          "words": "And if they see me coming?",
+          "seconds": 1.8
+        }
+      },
+      {
+        "from": [0.2, 1.6, 0.2],
+        "to": [1.95, 1.57, -0.6],
+        "slide": [0.03, 0, -0.01],
+        "seconds": 2.7,
+        "viewDegrees": 30,
+        "speaker": 2,
+        "hasGesture": false,
+        "line": {
+          "voice": "brief2_4",
+          "speaker": "DAVID MERCER / SPECTER",
+          "words": "Then at least they'll have something to report.",
+          "seconds": 2.2
+        }
+      }
+    ]
+  },
+  "radio": [
+    {
+      "voice": "radio2_0",
+      "speaker": "TANYA VOLKOV / ECHO",
+      "words": "The relay is east of you, under the tall mast. Cross the flats.",
+      "seconds": 3.9
+    }
+  ],
+  "closingLine": {
+    "voice": "talk2_7_0",
+    "speaker": "DAVID MERCER / SPECTER",
+    "words": "You have a remarkable talent for turning simple assignments into international incidents.",
+    "seconds": 5.8
+  },
+  "name": "SALT FLATS RELAY",
+  "line": "Long-range reconnaissance and sabotage",
+  "level": "salt",
+  "start": [-78, 4, 100],
+  "location": "Eastern salt desert",
+  "briefing": [
+    "An intercepted radio transmission identifies a second",
+    "facility in the salt flats."
+  ],
+  "outcome": [
+    "Someone has been transmitting classified coalition",
+    "movements to the Saltmen.",
+    "",
+    "One recording contains the voice of a surviving",
+    "helicopter pilot. It is Noah Reed.",
+    "",
+    "The transmission places Noah inside a nearby",
+    "stone quarry."
+  ],
+  "arrival": [
+    [-66, 56],
+    [-74, 38],
+    [-83, 23],
+    [-89, 10]
+  ],
+  "trucks": [
+    [62, -40, 62]
+  ],
+  "cameras": [
+    [63, -58, -45.8],
+    [79, -51, 17.2],
+    [88, -66, 80.2],
+    [70, -74, 171.9]
+  ],
+  "computers": [
+    [84, -61, 90],
+    [75, -56, 180]
+  ],
+  "opening": [
+    {
+      "from": [40, 17, -22],
+      "to": [76, 7, -60],
+      "slide": [0.7, -0.1, -0.3],
+      "seconds": 3.8,
+      "viewDegrees": 48
+    },
+    {
+      "from": [52, 4.4, -30],
+      "to": [62, 3.2, -41],
+      "slide": [0.4, 0, -0.2],
+      "seconds": 2.8,
+      "viewDegrees": 46
+    },
+    {
+      "from": [98, 7, -42],
+      "to": [82, 3, -61],
+      "slide": [-0.4, 0, -0.3],
+      "seconds": 2.8,
+      "viewDegrees": 46
+    }
+  ],
+  "closingFrom": [27, 4.2, -65],
+  "steps": [
+    {
+      "goal": "Reach",
+      "text": "CROSS THE EXPOSED SALT FLATS",
+      "position": [34, -42],
+      "radiusMeters": 8
+    },
+    {
+      "goal": "Reach",
+      "text": "LOCATE THE ENEMY RELAY STATION",
+      "position": [57, -55],
+      "radiusMeters": 7,
+      "radio": [
+        {
+          "voice": "radio2_1",
+          "speaker": "TANYA VOLKOV / ECHO",
+          "words": "The archive computer is ahead of you. Watch the cameras.",
+          "seconds": 3.5
+        }
+      ]
+    },
+    {
+      "goal": "Computer",
+      "text": "ACCESS THE TRANSMISSION ARCHIVE",
+      "position": [84, -61],
+      "radiusMeters": 2.4,
+      "prompt": "PRESS E TO ACCESS THE ARCHIVE",
+      "seconds": 4,
+      "cutsCameras": false,
+      "radio": [
+        {
+          "voice": "talk2_9_0",
+          "speaker": "ADRIAN COLE / KESTREL",
+          "words": "He's alive. We're bringing him home.",
+          "seconds": 2.9
+        },
+        {
+          "voice": "talk2_9_1",
+          "speaker": "COLONEL HALE / OVERWATCH",
+          "words": "Your priority is the equipment, Captain.",
+          "seconds": 2.9
+        },
+        {
+          "voice": "talk2_9_2",
+          "speaker": "ADRIAN COLE / KESTREL",
+          "words": "Then let's hope they're keeping them together.",
+          "seconds": 3.2
+        }
+      ]
+    },
+    {
+      "goal": "Computer",
+      "text": "DISABLE THE RELAY'S BACKUP POWER",
+      "position": [75, -56],
+      "radiusMeters": 2.4,
+      "prompt": "PRESS E TO CUT THE POWER",
+      "seconds": 2.6
+    },
+    {
+      "goal": "Destroy",
+      "text": "STOP THE SUPPLY TRUCK",
+      "position": [62, -40],
+      "radiusMeters": 5.2,
+      "prompt": "PRESS E TO PLANT THE CHARGE",
+      "note": "CHARGE SET. GET CLEAR",
+      "seconds": 7,
+      "radio": [
+        {
+          "voice": "radio2_2",
+          "speaker": "COLONEL HALE / OVERWATCH",
+          "words": "They called for help. Get to the helicopter.",
+          "seconds": 2.9
+        }
+      ]
+    },
+    {
+      "goal": "Hold",
+      "text": "ESCAPE BEFORE REINFORCEMENTS ARRIVE",
+      "position": [38, -76],
+      "radiusMeters": 17,
+      "seconds": 45
+    },
+    {
+      "goal": "Board",
+      "text": "BOARD THE HELICOPTER",
+      "position": [38, -76],
+      "radiusMeters": 6.5,
+      "prompt": "PRESS E TO CLIMB ABOARD"
+    }
+  ]
+}

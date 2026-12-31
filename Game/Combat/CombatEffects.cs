@@ -43,7 +43,10 @@ public sealed class CombatEffects
 
     private readonly Particle[] _particles = new Particle[MaxParticles];
     private readonly EffectSprite[] _holes = new EffectSprite[MaxHoles];
-    private readonly EffectSprite[] _sprites = new EffectSprite[MaxParticles + MaxHoles + CrosshairBars + OverlaySprites];
+    /// <summary>What falls from the sky here, or null.</summary>
+    internal Weather? WeatherHere { get; set; }
+
+    private readonly EffectSprite[] _sprites = new EffectSprite[MaxParticles + MaxHoles + CrosshairBars + OverlaySprites + Weather.Most];
     private readonly Random _dice = new(11);
     private int _nextParticle;
     private int _nextHole;
@@ -239,6 +242,11 @@ public sealed class CombatEffects
                 ? Stretch(particle, camera.WorldPosition)
                 : (right * particle.Size, up * particle.Size);
             _sprites[count++] = new EffectSprite(particle.Position, particle.Seed, across, particle.Kind, along, 0f, color);
+        }
+
+        if (WeatherHere is not null)
+        {
+            count = WeatherHere.Add(camera, _seconds, _sprites, count);
         }
 
         if (crosshairOpacity > 0.01f)

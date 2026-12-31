@@ -1,0 +1,284 @@
+{
+  // Mission 5. Words, places and endings are those of GameInRust/native/src/story.rs. The lines at the headquarters and those called radio5_*
+  // were written on 1 January 2027 while the owner slept, and need their yes. Places are [x, z]. After changing a spoken line, run Tools/voices.py.
+  "environment": "Mountain pass, light snowfall",
+  "headquarters": {
+    "people": [
+      {
+        "modelId": "characters_hale",
+        "position": [0, -1.9],
+        "yawDegrees": 4
+      },
+      {
+        "modelId": "characters_tanya",
+        "position": [-1.95, -0.75],
+        "yawDegrees": 62
+      },
+      {
+        "modelId": "characters_david",
+        "position": [1.95, -0.6],
+        "yawDegrees": -62
+      },
+      {
+        "modelId": "characters_kestrel",
+        "position": [0.25, 0.95],
+        "yawDegrees": 184
+      }
+    ],
+    "entersFrom": [0.9, 4.35],
+    "shots": [
+      {
+        "from": [4.9, 2.35, 4.1],
+        "to": [-0.5, 1.15, -1.4],
+        "slide": [-0.22, -0.03, -0.14],
+        "seconds": 4.7,
+        "viewDegrees": 46,
+        "speaker": 0,
+        "hasGesture": false,
+        "line": {
+          "voice": "brief5_0",
+          "speaker": "COLONEL HALE / OVERWATCH",
+          "words": "Black Meridian takes the equipment over the northern border this morning.",
+          "seconds": 4.2
+        }
+      },
+      {
+        "from": [-0.2, 1.6, 0.4],
+        "to": [-1.95, 1.5, -0.75],
+        "slide": [-0.03, 0, -0.02],
+        "seconds": 3.4,
+        "viewDegrees": 30,
+        "speaker": 1,
+        "hasGesture": true,
+        "line": {
+          "voice": "brief5_1",
+          "speaker": "TANYA VOLKOV / ECHO",
+          "words": "One road, one gate, and snow on both sides.",
+          "seconds": 2.9
+        }
+      },
+      {
+        "from": [1.15, 1.6, 1.5],
+        "to": [0.1, 1.42, -1.9],
+        "slide": [-0.02, 0, -0.05],
+        "seconds": 3.7,
+        "viewDegrees": 32,
+        "speaker": 0,
+        "hasGesture": false,
+        "line": {
+          "voice": "brief5_2",
+          "speaker": "COLONEL HALE / OVERWATCH",
+          "words": "Close the gate, stop the convoy, and bring me the case.",
+          "seconds": 3.2
+        }
+      },
+      {
+        "from": [0.2, 1.6, 0.2],
+        "to": [1.95, 1.57, -0.6],
+        "slide": [0.03, 0, -0.01],
+        "seconds": 2.7,
+        "viewDegrees": 30,
+        "speaker": 2,
+        "hasGesture": true,
+        "line": {
+          "voice": "brief5_3",
+          "speaker": "DAVID MERCER / SPECTER",
+          "words": "Dress warm. It's fourteen below.",
+          "seconds": 2.2
+        }
+      },
+      {
+        "from": [0.95, 1.58, -0.85],
+        "to": [0.3, 1.56, 0.95],
+        "slide": [-0.02, 0, 0.03],
+        "seconds": 2.0,
+        "viewDegrees": 30,
+        "speaker": 3,
+        "hasGesture": false,
+        "line": {
+          "voice": "brief5_4",
+          "speaker": "ADRIAN COLE / KESTREL",
+          "words": "I'll keep moving.",
+          "seconds": 1.5
+        }
+      }
+    ]
+  },
+  "radio": [
+    {
+      "voice": "radio5_0",
+      "speaker": "TANYA VOLKOV / ECHO",
+      "words": "The crossing is north of you. Follow the road through the pass.",
+      "seconds": 3.4
+    }
+  ],
+  "closingLine": {
+    "voice": "talk5_9_0",
+    "speaker": "NOAH REED / FALCON TWO",
+    "words": "Next time you request an extraction, try somewhere without half an army waiting for us.",
+    "seconds": 5.2
+  },
+  "name": "NORTHGATE",
+  "line": "Convoy interception",
+  "level": "north",
+  "start": [-8, 94, 0],
+  "location": "Northern Karsovia",
+  "briefing": [
+    "Black Meridian is transporting classified Horizon",
+    "equipment across the northern border.",
+    "",
+    "Intercept the convoy before it leaves Karsovian",
+    "territory and recover the transport case."
+  ],
+  "outcome": [
+    "The recovered case is empty.",
+    "",
+    "Inside lies a photograph of Adrian's former squad,",
+    "taken five years earlier.",
+    "",
+    "Written on the back are two words.",
+    "",
+    "ASK HALE."
+  ],
+  "arrival": [
+    [-15, 126],
+    [-12, 116],
+    [-10, 108],
+    [-9, 101]
+  ],
+  "trucks": [
+    [3.5, -111, 8],
+    [5.4, -133, 8]
+  ],
+  "cameras": [
+    [-6, -96, 0],
+    [6, -102, 34.4],
+    [-14, -112, 91.7],
+    [10, -121, 149.0]
+  ],
+  "computers": [
+    [-2.5, -95, 0]
+  ],
+  "opening": [
+    {
+      "from": [16, 24, -66],
+      "to": [0, 8, -110],
+      "slide": [-0.6, -0.2, -0.6],
+      "seconds": 3.8,
+      "viewDegrees": 50
+    },
+    {
+      "from": [-22, 9, -98],
+      "to": [3, 6, -111],
+      "slide": [0.4, 0, -0.3],
+      "seconds": 2.8,
+      "viewDegrees": 46
+    },
+    {
+      "from": [-22, 8, -130],
+      "to": [-36, 5, -118],
+      "slide": [-0.4, 0, 0.3],
+      "seconds": 2.8,
+      "viewDegrees": 46
+    }
+  ],
+  "closingFrom": [-24, 6.2, -107],
+  "steps": [
+    {
+      "goal": "Reach",
+      "text": "APPROACH THE BORDER CROSSING",
+      "position": [5, -76],
+      "radiusMeters": 8
+    },
+    {
+      "goal": "Computer",
+      "text": "DROP THE BORDER GATE",
+      "position": [-2.5, -95],
+      "radiusMeters": 2.4,
+      "prompt": "PRESS E TO DROP THE GATE",
+      "seconds": 2.8,
+      "radio": [
+        {
+          "voice": "radio5_1",
+          "speaker": "TANYA VOLKOV / ECHO",
+          "words": "The gate is down. They're not going anywhere.",
+          "seconds": 2.7
+        }
+      ]
+    },
+    {
+      "goal": "Photograph",
+      "text": "LOCATE THE CONVOY COMMANDER",
+      "position": [-4, -115],
+      "radiusMeters": 22,
+      "prompt": "PRESS E TO IDENTIFY THE COMMANDER"
+    },
+    {
+      "goal": "Destroy",
+      "text": "DESTROY THE LEAD TRUCK",
+      "position": [3.5, -111],
+      "radiusMeters": 5.2,
+      "prompt": "PRESS E TO PLANT THE CHARGE",
+      "note": "CHARGE SET. GET CLEAR",
+      "seconds": 7
+    },
+    {
+      "goal": "Destroy",
+      "text": "DESTROY THE LAST TRUCK",
+      "position": [5.4, -133],
+      "radiusMeters": 5.2,
+      "prompt": "PRESS E TO PLANT THE CHARGE",
+      "note": "CHARGE SET. GET CLEAR",
+      "seconds": 7,
+      "radio": [
+        {
+          "voice": "radio5_2",
+          "speaker": "COLONEL HALE / OVERWATCH",
+          "words": "Take the case and get out. They know where you are.",
+          "seconds": 3.2
+        }
+      ]
+    },
+    {
+      "goal": "Take",
+      "text": "RECOVER THE CLASSIFIED TRANSPORT CASE",
+      "position": [-10, -119],
+      "radiusMeters": 2.8,
+      "prompt": "PRESS E TO TAKE THE CASE",
+      "radio": [
+        {
+          "voice": "talk5_11_0",
+          "speaker": "DAVID MERCER / SPECTER",
+          "words": "Where did you get that?",
+          "seconds": 1.5
+        },
+        {
+          "voice": "talk5_11_1",
+          "speaker": "ADRIAN COLE / KESTREL",
+          "words": "Apparently, someone wants us to remember.",
+          "seconds": 3.2
+        },
+        {
+          "voice": "talk5_11_2",
+          "speaker": "DAVID MERCER / SPECTER",
+          "words": "There are things about that night you were never told.",
+          "seconds": 3.1
+        }
+      ]
+    },
+    {
+      "goal": "Hold",
+      "text": "SURVIVE THE ENEMY COUNTERATTACK",
+      "position": [-36, -118],
+      "radiusMeters": 17,
+      "seconds": 55
+    },
+    {
+      "goal": "Board",
+      "text": "WITHDRAW THROUGH THE FOREST",
+      "position": [-36, -118],
+      "radiusMeters": 6.5,
+      "prompt": "PRESS E TO CLIMB ABOARD"
+    }
+  ]
+}

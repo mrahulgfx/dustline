@@ -41,7 +41,7 @@ public sealed class SoundCues
         for (int i = 0; i < Rooms.Count; i++)
         {
             var room = Rooms[i];
-            if (at.X > room.Min[0] && at.X < room.Max[0] && at.Y > room.Min[1] && at.Y < room.Max[1]
+            if (!room.IsOutdoors && at.X > room.Min[0] && at.X < room.Max[0] && at.Y > room.Min[1] && at.Y < room.Max[1]
                 && at.Z > room.Min[2] && at.Z < room.Max[2])
             {
                 return true;
@@ -50,6 +50,9 @@ public sealed class SoundCues
 
         return false;
     }
+
+    /// <summary>What steps in the open sound like here.</summary>
+    internal string[] StepOutside { get; set; } = Takes.StepSand;
 
     internal bool HasIndoorRifle { get; set; }
     internal bool HasGoshawkReports { get; set; }

@@ -1,8 +1,5 @@
 using Dustline.Engine.Graphics.DirectX12;
 using Dustline.Engine.Rendering;
-using Dustline.Engine.Resources.Models;
-using Dustline.Engine.Scene;
-using Dustline.Game.Combat;
 using Dustline.Game.Configuration;
 using Dustline.Game.Diagnostics;
 using Dustline.Game.Platform;
@@ -34,24 +31,10 @@ internal static class Program
         bool requestDebugLayer = args.Contains("--dx12-debug", StringComparer.OrdinalIgnoreCase);
 
         GameConfiguration configuration = GameConfiguration.LoadFromDirectory(configDirectory);
-        LevelData outpostLevel = OutpostAssets.LoadLevel();
-        OutpostCharacters characters = OutpostCharacters.Load(OutpostAssets.Root);
-        var targets = new ShotTargets(characters.Soldiers);
-        PlayerCombat combat = PlayerCombat.LoadRack(OutpostAssets.Root, characters.Models, targets);
-        SetPieces pieces = SetPieces.Load(OutpostAssets.Root, outpostLevel, characters.Models);
-        RaidCast cast = RaidCast.Load(OutpostAssets.Root, outpostLevel, characters, pieces);
-        var session = new OutpostSession(
-            outpostLevel,
-            playerSettings: Characters.Player.PlayerMovementSettings.Default with
-            {
-                CrouchSpeed = configuration.Input.CrouchSpeed,
-                SlideSeconds = configuration.Input.SlideSeconds
-            },
-            horizontalFocalScale: configuration.Graphics.HorizontalFocalScale,
-            soldiers: characters.Soldiers,
-            combat: combat,
-            pieces: pieces,
-            cast: cast);
+        int missionArgument = Array.IndexOf(args, "--mission");
+        string first = missionArgument >= 0 && missionArgument + 1 < args.Length ? args[missionArgument + 1] : RaidPlan.Missions[0];
+        LoadedMission mission = LoadedMission.Load(first, configuration, hasScenery: !forceSoftware);
+        OutpostSession session = mission.Session;
 
         int liveArgument = Array.IndexOf(args, "--live");
         LiveRefresh? live = liveArgument >= 0 && liveArgument + 1 < args.Length ? new LiveRefresh(args[liveArgument + 1]) : null;
@@ -71,7 +54,7 @@ internal static class Program
         {
             int height = isFullscreen ? Screen.PrimaryScreen!.Bounds.Height : configuration.Graphics.WindowHeight;
             float scale = Canvas.ScaleFor(height);
-            sheet = UiSheet.Draw(OutpostAssets.Root, scale, Silhouettes.DrawAll(characters, combat, scale));
+            sheet = UiSheet.Draw(OutpostAssets.Root, scale, Silhouettes.DrawAll(mission.Characters, mission.Combat, scale));
             ui = new GameUi(session, sheet, settings, isCheck ? null : PlayerSettings.DefaultPath) { HasMotion = GameWindow.ShowsAnimations };
             if (live is not null)
             {
@@ -89,10 +72,7 @@ internal static class Program
                 width,
                 height,
                 shaderPath,
-                outpostLevel,
-                characters.Models,
-                targets,
-                pieces,
+                mission,
                 sheet,
                 configuration.Graphics.VerticalSync,
                 forceSoftware,
@@ -100,7 +80,11 @@ internal static class Program
             live,
             ui,
             settings,
-            staysOutOfTheWay: isCheck) { Audio = audio };
+            staysOutOfTheWay: isCheck)
+        {
+            Audio = audio,
+            ReadMission = id => LoadedMission.Load(id, configuration, hasScenery: true)
+        };
 
         if (isCheck)
         {
@@ -118,31 +102,12 @@ internal static class Program
         Application.Run(window);
     }
 
-    /// <summary>Hands every model on to the renderer and lets bullets meet the same triangles.</summary>
-    private static IEnumerable<ModelInstances> Scenery(string root, LevelData level, ShotTargets targets, SetPieces pieces)
-    {
-        targets.AddScenery(pieces.Truck);
-        targets.AddScenery(pieces.CameraHeads);
-        foreach (ModelInstances instances in OutpostAssets.Load(root, level, pieces.HelicopterAsset))
-        {
-            targets.AddScenery(instances);
-            // The helicopter flies away at the end, so it is drawn with what moves.
-            if (instances.Model != pieces.HelicopterAsset)
-            {
-                yield return instances;
-            }
-        }
-    }
-
     private static (IRenderer Renderer, Action<Graphics>? PresentToSurface) CreateRenderer(
         nint windowHandle,
         int width,
         int height,
         string shaderPath,
-        LevelData level,
-        IReadOnlyList<LoadedModelAsset> movingModels,
-        ShotTargets targets,
-        SetPieces pieces,
+        LoadedMission mission,
         UiSheet? sheet,
         bool verticalSync,
         bool forceSoftware,
@@ -161,19 +126,7 @@ internal static class Program
                     verticalSync,
                     requestDebugLayer);
 
-                string root = OutpostAssets.Root;
-                dx12Renderer.LoadScene(Path.Combine(AppContext.BaseDirectory, "Shaders", "Materials", "TexturedEnvironment.hlsl"),
-                    root, Scenery(root, level, targets, pieces), level.Environment, movingModels);
-                foreach (LoadedModelAsset model in movingModels)
-                {
-                    model.ReleaseTextures();
-                }
-
-                pieces.HelicopterAsset.ReleaseTextures();
-
-                // Loading leaves over a gigabyte behind. Hand it back now, or it stays until a collection halts a fight.
-                GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
-
+                mission.Show(dx12Renderer);
                 if (sheet is not null)
                 {
                     dx12Renderer.LoadOverlay(Path.Combine(AppContext.BaseDirectory, "Shaders", "Overlay", "Overlay.hlsl"), sheet.Picture);
@@ -191,12 +144,6 @@ internal static class Program
                 Console.Error.WriteLine(
                     $"DirectX 12 initialization failed ({exception.Message}). Falling back to software geometry preview.");
             }
-        }
-
-        // The software preview draws no props, so bullets only meet the buildings and the ground.
-        foreach (ModelInstances instances in level.StaticGeometry)
-        {
-            targets.AddScenery(instances);
         }
 
         var softwareRenderer = new SoftwarePreviewRenderer();

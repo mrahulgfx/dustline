@@ -245,10 +245,18 @@ float3 LampLight(Surface surface, float3 position, float3 toEye, out bool indoor
     for (uint i = 0; i < LampCount.x; ++i)
     {
         if (any(position < Lamps[i].RoomMin.xyz) || any(position > Lamps[i].RoomMax.xyz)) continue;
-        indoors = true;
-        warmth = Lamps[i].Position.w;
         float3 toLamp = Lamps[i].Position.xyz - position;
         float squared = dot(toLamp, toLamp);
+        if (Lamps[i].Position.w > 1.5f)
+        {
+            // A lamp on a mast lights a pool of the night that ends before the edge of its box.
+            float window = saturate(1 - squared / 200.0f);
+            light += Shade(surface, toEye, toLamp / sqrt(squared)) * (5.5f * window * window / (squared + 9.0f));
+            continue;
+        }
+
+        indoors = true;
+        warmth = Lamps[i].Position.w;
         light += Shade(surface, toEye, toLamp / sqrt(squared)) / (squared + 0.6f);
     }
     return light * lerp(float3(0.86f, 0.93f, 1.0f), float3(1.0f, 0.90f, 0.76f), warmth) * 12.0f;
@@ -414,7 +422,7 @@ float4 PSMain(PSInput input, bool isFrontFace : SV_IsFrontFace) : SV_TARGET
     bool roofed = false;
     for (uint r = 0; r < LampCount.x; ++r)
     {
-        roofed = roofed || (all(input.WorldPosition > Lamps[r].RoomMin.xyz) && all(input.WorldPosition < Lamps[r].RoomMax.xyz));
+        roofed = roofed || (Lamps[r].Position.w < 1.5f && all(input.WorldPosition > Lamps[r].RoomMin.xyz) && all(input.WorldPosition < Lamps[r].RoomMax.xyz));
     }
     if (WETNESS + SNOW > 0 && !roofed)
     {

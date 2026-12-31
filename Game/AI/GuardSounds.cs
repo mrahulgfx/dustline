@@ -94,7 +94,7 @@ internal sealed class GuardSounds
         else if (Vector3.Distance(body.Feet, squad.PlayerEye) < 25f)
         {
             float volume = guard.Alert == GuardAlert.Fight ? 0.13f * body.Velocity.Length() : 0.2f;
-            sounds.PlayAt(sounds.Take(sounds.Indoors(body.Eye) ? Takes.Step : Takes.StepSand), body.Feet, volume, 5f);
+            sounds.PlayAt(sounds.Take(sounds.Indoors(body.Eye) ? Takes.Step : sounds.StepOutside), body.Feet, volume, 5f);
         }
     }
 

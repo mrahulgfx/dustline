@@ -9,7 +9,7 @@ namespace Dustline.Game.UI;
 /// <summary>Joins the HUD and the menus with the level: which page is up, what is lit, and what a choice does.</summary>
 public sealed class GameUi
 {
-    private readonly OutpostSession _session;
+    private OutpostSession _session;
     private readonly PlayerSettings _settings;
     private readonly string? _settingsPath;
     private readonly Canvas _canvas;
@@ -34,6 +34,20 @@ public sealed class GameUi
         _settingsPath = settingsPath;
         _canvas = new Canvas(sheet);
         _menu = new GameMenu(session, settings);
+        Follow(session);
+    }
+
+    /// <summary>The mission that should be loaded, by the name of its folder.</summary>
+    public string WantedMission { get; private set; } = RaidPlan.Missions[0];
+
+    /// <summary>Goes on with another session, whose level has just been loaded.</summary>
+    public void Follow(OutpostSession session)
+    {
+        _session = session;
+        _menu.Session = session;
+        WantedMission = _menu.IsFresh ? session.Level.Name : WantedMission;
+        _menu.IsFresh = false;
+        _menu.IsReady = WantedMission == session.Level.Name;
         session.EndsWithDeath = true;
         session.ShowsScenes = true;
         if (session.Combat is not null)
@@ -196,7 +210,10 @@ public sealed class GameUi
                 break;
             case GameScreen.Result:
                 break;
-            case GameScreen.Difficulty or GameScreen.Briefing or GameScreen.Orders:
+            case GameScreen.Orders:
+                Show(GameScreen.Missions);
+                break;
+            case GameScreen.Difficulty or GameScreen.Briefing or GameScreen.Missions:
                 Show(GameScreen.Title);
                 break;
             default:
@@ -214,10 +231,16 @@ public sealed class GameUi
         _sound = command == MenuCommand.None ? _sound : Leads(command);
         switch (command)
         {
+            case MenuCommand.Missions:
+                Show(GameScreen.Missions);
+                break;
             case MenuCommand.Raid:
+                Want(RaidPlan.Missions[number]);
                 Show(GameScreen.Orders);
                 break;
             case MenuCommand.Waves:
+                // They are fought at the outpost.
+                Want(RaidPlan.Missions[0]);
                 // Asked once and then remembered. The step at the top of the page leads back to it.
                 Show(_settings.HasChosenLevel ? GameScreen.Briefing : GameScreen.Difficulty);
                 break;
@@ -302,6 +325,13 @@ public sealed class GameUi
         }
 
         return frame with { Overlay = _canvas.Quads };
+    }
+
+    private void Want(string mission)
+    {
+        WantedMission = mission;
+        _menu.Plan = RaidPlan.Load(OutpostAssets.Root, mission);
+        _menu.IsReady = mission == _session.Level.Name;
     }
 
     private const string Moves = "menu_move";

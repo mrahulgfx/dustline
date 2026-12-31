@@ -104,7 +104,7 @@ internal static class Hud
             float left = canvas.Width * 0.05f;
             float foot = canvas.Height * 0.86f - canvas.LineHeight(TextStyle.Body);
             canvas.Text(left, foot, TextStyle.Body, session.RaidPlan.Location, Palette.Pale.Faded(opacity), spacing: 0f, hasShadow: true);
-            canvas.Text(left, foot - canvas.LineHeight(TextStyle.Large), TextStyle.Large, "OUTPOST 07", Palette.White.Faded(opacity), spacing: 0.75f, hasShadow: true);
+            canvas.Text(left, foot - canvas.LineHeight(TextStyle.Large), TextStyle.Large, session.RaidPlan.Name, Palette.White.Faded(opacity), spacing: 0.75f, hasShadow: true);
         }
     }
 

@@ -51,6 +51,8 @@ public sealed class OutpostSession
         {
             Squad = new GuardSquad(Soldiers, CollisionWorld, combat.Targets, combat.Effects, Health, combat.Sounds);
             Sightings = new Sightings(Squad);
+            combat.Sounds.StepOutside = level.Environment.SnowCover > 0.5f ? Audio.Takes.StepSnow : Audio.Takes.StepSand;
+            combat.Effects.WeatherHere = Weather.Falls(level.Environment) ? new Weather(level.Environment, CollisionWorld) : null;
         }
 
         RefreshModels();

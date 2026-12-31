@@ -1,0 +1,77 @@
+{
+  // See Engine/Scene/LevelEnvironment.cs. The last room is the headquarters, deep under every level.
+  "sunAzimuthDegrees": 240,
+  "sunElevationDegrees": 46,
+  "hazeDistanceMeters": 125,
+  "playableHalfExtentMeters": 120,
+  "terrainHalfExtentMeters": 168,
+  "terrainCellMeters": 1.15,
+  "groundColor": [0.98, 0.84, 0.72],
+  "rain": 0.9,
+  "clouds": 0.95,
+  "brightness": 0.66,
+  "sunStrength": 0.1,
+  "shadowCentre": [-20, 20],
+  "shadowWidthMeters": 260,
+  "roads": [
+    {
+      "halfWidthMeters": 1.9,
+      "points": [
+        [84, -27],
+        [70, -24],
+        [40, 2],
+        [8, 20],
+        [-30, 16],
+        [-58, 12]
+      ]
+    },
+    {
+      "halfWidthMeters": 1.9,
+      "points": [
+        [-68, 31],
+        [-44, 59],
+        [-20, 86],
+        [-6, 78]
+      ]
+    },
+    {
+      "halfWidthMeters": 1.7,
+      "points": [
+        [8, 20],
+        [16, 46],
+        [4, 62]
+      ]
+    }
+  ],
+  "props": [
+    {
+      "modelId": "uh60",
+      "x": -2,
+      "z": 66,
+      "scale": 1,
+      "yawDegrees": -35
+    },
+    {
+      "modelId": "jeep",
+      "x": -80,
+      "z": 31,
+      "scale": 1,
+      "yawDegrees": 92
+    }
+  ],
+  "rooms": [
+    {
+      "min": [-6.6, -14.1, -5.1],
+      "max": [6.6, -10.4, 5.1],
+      "lamps": [
+        [0, -11.75, -0.6],
+        [-4.6, -11.4, -2.4],
+        [4.6, -11.4, -2.4],
+        [-4.6, -11.4, 2.5],
+        [4.6, -11.4, 2.5],
+        [0.7, -11.4, 3.1]
+      ],
+      "hasWhiteLight": true
+    }
+  ]
+}

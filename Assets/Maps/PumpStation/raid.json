@@ -1,0 +1,279 @@
+{
+  // Mission 4. Words, places and endings are those of GameInRust/native/src/story.rs. The lines at the headquarters and those called radio4_*
+  // were written on 1 January 2027 while the owner slept, and need their yes. Places are [x, z]. After changing a spoken line, run Tools/voices.py.
+  "environment": "Industrial pumps, containers and coastal facilities",
+  "headquarters": {
+    "people": [
+      {
+        "modelId": "characters_hale",
+        "position": [0, -1.9],
+        "yawDegrees": 4
+      },
+      {
+        "modelId": "characters_tanya",
+        "position": [-1.95, -0.75],
+        "yawDegrees": 62
+      },
+      {
+        "modelId": "characters_david",
+        "position": [1.95, -0.6],
+        "yawDegrees": -62
+      },
+      {
+        "modelId": "characters_kestrel",
+        "position": [0.25, 0.95],
+        "yawDegrees": 184
+      }
+    ],
+    "entersFrom": [0.9, 4.35],
+    "shots": [
+      {
+        "from": [4.9, 2.35, 4.1],
+        "to": [-0.5, 1.15, -1.4],
+        "slide": [-0.22, -0.03, -0.14],
+        "seconds": 4.3,
+        "viewDegrees": 46,
+        "speaker": 1,
+        "hasGesture": false,
+        "line": {
+          "voice": "brief4_0",
+          "speaker": "TANYA VOLKOV / ECHO",
+          "words": "Doctor Markovic was taken to the coast. Pump Station Nine.",
+          "seconds": 3.8
+        }
+      },
+      {
+        "from": [1.15, 1.6, 1.5],
+        "to": [0.1, 1.42, -1.9],
+        "slide": [-0.02, 0, -0.05],
+        "seconds": 4.1,
+        "viewDegrees": 32,
+        "speaker": 0,
+        "hasGesture": true,
+        "line": {
+          "voice": "brief4_1",
+          "speaker": "COLONEL HALE / OVERWATCH",
+          "words": "Somebody there gives the Saltmen their orders. Find out who.",
+          "seconds": 3.6
+        }
+      },
+      {
+        "from": [-0.2, 1.6, 0.4],
+        "to": [-1.95, 1.5, -0.75],
+        "slide": [-0.03, 0, -0.02],
+        "seconds": 4.5,
+        "viewDegrees": 30,
+        "speaker": 1,
+        "hasGesture": false,
+        "line": {
+          "voice": "brief4_2",
+          "speaker": "TANYA VOLKOV / ECHO",
+          "words": "The records are in the administration building. The cameras come first.",
+          "seconds": 4.0
+        }
+      },
+      {
+        "from": [0.6, 1.6, -1.4],
+        "to": [1.95, 1.57, -0.6],
+        "slide": [0, 0, 0.02],
+        "seconds": 4.4,
+        "viewDegrees": 32,
+        "speaker": 2,
+        "hasGesture": true,
+        "line": {
+          "voice": "brief4_3",
+          "speaker": "DAVID MERCER / SPECTER",
+          "words": "And since you're there, two fuel tanks would look better without fuel.",
+          "seconds": 3.9
+        }
+      },
+      {
+        "from": [-0.5, 1.58, -1.0],
+        "to": [0.25, 1.55, 0.95],
+        "slide": [0.02, 0, 0.03],
+        "seconds": 2.7,
+        "viewDegrees": 30,
+        "speaker": 3,
+        "hasGesture": false,
+        "line": {
+          "voice": "brief4_4",
+          "speaker": "ADRIAN COLE / KESTREL",
+          "words": "You're starting to sound like me.",
+          "seconds": 2.2
+        }
+      }
+    ]
+  },
+  "radio": [
+    {
+      "voice": "radio4_0",
+      "speaker": "TANYA VOLKOV / ECHO",
+      "words": "Cold and quiet. Let's keep it that way.",
+      "seconds": 2.9
+    }
+  ],
+  "closingLine": {
+    "voice": "talk4_13_0",
+    "speaker": "GENERAL SOREN",
+    "words": "The desert operation has served its purpose. Move everything north. Leave nothing behind.",
+    "seconds": 6.4
+  },
+  "name": "PUMP STATION NINE",
+  "line": "Night infiltration",
+  "level": "pump",
+  "start": [6, 62, 100],
+  "location": "Western industrial coastline",
+  "briefing": [
+    "The aircraft was forced to land following an emergency",
+    "instruction from a recognised coalition command channel.",
+    "The attackers knew exactly what it was carrying.",
+    "",
+    "Dr. Elena Markovic survived and was transported",
+    "to the coast."
+  ],
+  "outcome": [
+    "The Saltmen are receiving orders from professional",
+    "soldiers belonging to Black Meridian.",
+    "",
+    "The Horizon equipment is being moved through a",
+    "mountain border crossing called Northgate."
+  ],
+  "arrival": [
+    [-30, 26],
+    [-20, 42],
+    [-10, 53],
+    [1, 59]
+  ],
+  "cameras": [
+    [93, 42, 212.0],
+    [72, 26, 34.4],
+    [88, 28, 11.5],
+    [66, 34, 68.8],
+    [92, 18, -28.6]
+  ],
+  "computers": [
+    [70, 20, 0],
+    [78, 22, 0],
+    [79, 74, 180]
+  ],
+  "opening": [
+    {
+      "from": [46, 17, 70],
+      "to": [84, 6, 34],
+      "slide": [0.6, -0.1, -0.5],
+      "seconds": 3.8,
+      "viewDegrees": 50
+    },
+    {
+      "from": [98, 9, 8],
+      "to": [80, 6, 30],
+      "slide": [-0.4, 0, 0.3],
+      "seconds": 2.8,
+      "viewDegrees": 46
+    },
+    {
+      "from": [112, 5, 60],
+      "to": [100, 4, 50],
+      "slide": [-0.4, 0, -0.3],
+      "seconds": 2.8,
+      "viewDegrees": 46
+    }
+  ],
+  "closingFrom": [89, 4.2, 60],
+  "steps": [
+    {
+      "goal": "Reach",
+      "text": "REACH THE PUMPING STATION PERIMETER",
+      "position": [46, 52],
+      "radiusMeters": 8
+    },
+    {
+      "goal": "Computer",
+      "text": "CUT POWER TO THE CAMERAS",
+      "position": [70, 20],
+      "radiusMeters": 2.4,
+      "prompt": "PRESS E TO CUT THE CAMERAS",
+      "seconds": 3.2
+    },
+    {
+      "goal": "Computer",
+      "text": "SHUT DOWN THE TRANSFER LINE",
+      "position": [78, 22],
+      "radiusMeters": 2.4,
+      "prompt": "PRESS E TO SHUT DOWN THE LINE",
+      "seconds": 2.6
+    },
+    {
+      "goal": "Computer",
+      "text": "LOCATE THE SHIPPING RECORDS",
+      "position": [79, 74],
+      "radiusMeters": 2.4,
+      "prompt": "PRESS E TO READ THE RECORDS",
+      "seconds": 4,
+      "cutsCameras": false,
+      "radio": [
+        {
+          "voice": "talk4_8_0",
+          "speaker": "GENERAL SOREN",
+          "words": "Power belongs to whoever controls what the world believes.",
+          "seconds": 4.4
+        }
+      ]
+    },
+    {
+      "goal": "Take",
+      "text": "RECOVER THE TRANSPORT SCHEDULE",
+      "position": [80, 58],
+      "radiusMeters": 2.8,
+      "prompt": "PRESS E TO TAKE THE SCHEDULE",
+      "radio": [
+        {
+          "voice": "radio4_1",
+          "speaker": "TANYA VOLKOV / ECHO",
+          "words": "That's the schedule. Now the tanks.",
+          "seconds": 2.3
+        }
+      ]
+    },
+    {
+      "goal": "Destroy",
+      "text": "SET A CHARGE ON THE FIRST TANK",
+      "position": [79.5, 28],
+      "radiusMeters": 5.2,
+      "prompt": "PRESS E TO PLANT THE CHARGE",
+      "note": "CHARGE SET. GET CLEAR",
+      "seconds": 7
+    },
+    {
+      "goal": "Destroy",
+      "text": "SET A CHARGE ON THE SECOND TANK",
+      "position": [78, 40],
+      "radiusMeters": 5.2,
+      "prompt": "PRESS E TO PLANT THE CHARGE",
+      "note": "CHARGE SET. GET CLEAR",
+      "seconds": 7,
+      "radio": [
+        {
+          "voice": "radio4_2",
+          "speaker": "COLONEL HALE / OVERWATCH",
+          "words": "The whole coast saw that. Get to the docks.",
+          "seconds": 2.8
+        }
+      ]
+    },
+    {
+      "goal": "Hold",
+      "text": "ESCAPE THROUGH THE MAINTENANCE DOCKS",
+      "position": [100, 50],
+      "radiusMeters": 17,
+      "seconds": 45
+    },
+    {
+      "goal": "Board",
+      "text": "BOARD THE HELICOPTER",
+      "position": [100, 50],
+      "radiusMeters": 6.5,
+      "prompt": "PRESS E TO CLIMB ABOARD"
+    }
+  ]
+}

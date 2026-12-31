@@ -15,7 +15,7 @@ namespace Dustline.Game.Platform;
 /// </summary>
 public sealed class GameWindow : Form
 {
-    private readonly OutpostSession _session;
+    private OutpostSession _session;
     private readonly WinFormsInputCollector _inputCollector;
     private readonly FixedTimestepLoop _timestepLoop;
     private readonly IRenderer _renderer;
@@ -319,12 +319,44 @@ public sealed class GameWindow : Form
         base.Dispose(disposing);
     }
 
+    /// <summary>Reads a mission by the name of its folder, beside the game.</summary>
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal Func<string, LoadedMission>? ReadMission { get; init; }
+
+    private Task<LoadedMission>? _reading;
+
+    /// <summary>Reads the mission the menu asks for in the background, and shows it once it is there.</summary>
+    private void FollowMission()
+    {
+        if (_ui is null || ReadMission is null || _renderer is not Engine.Graphics.DirectX12.DirectX12SceneRenderer renderer)
+        {
+            return;
+        }
+
+        if (_reading is null)
+        {
+            string wanted = _ui.WantedMission;
+            _reading = wanted == _session.Level.Name ? null : Task.Run(() => ReadMission(wanted));
+        }
+        else if (_reading.IsCompleted)
+        {
+            LoadedMission mission = _reading.GetAwaiter().GetResult();
+            _reading = null;
+            mission.Show(renderer);
+            _session = mission.Session;
+            _ui.Follow(_session);
+            Audio?.Follow(_session);
+            _frameClock.Restart();
+        }
+    }
+
     private void OnApplicationIdle(object? sender, EventArgs e)
     {
         // Drive DirectX 12 frames continuously while no Windows messages are queued;
         // DXGI SwapChain.Present paces the loop cleanly when VSync is enabled.
         while (_loopActive && !IsDisposed && !HasPendingWindowsMessages())
         {
+            FollowMission();
             AdvanceSimulation();
             if (!_loopActive)
             {
