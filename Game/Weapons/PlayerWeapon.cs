@@ -1,5 +1,6 @@
 using System.Numerics;
 using Dustline.Engine.Input;
+using Dustline.Game.Audio;
 using static Dustline.Game.Weapons.WeaponMath;
 
 namespace Dustline.Game.Weapons;
@@ -26,6 +27,8 @@ public sealed class PlayerWeapon
     private Vector3 _punchSpeed;
     private Vector2 _push;
     private bool _pressed;
+
+    internal SoundCues? Sounds { get; set; }
 
     public PlayerWeapon(WeaponDefinition definition, int seed = 7)
     {
@@ -128,6 +131,12 @@ public sealed class PlayerWeapon
         bool isEmpty = Magazine == 0;
         if (!IsReloading && (input.ReloadPressed || (trigger && isEmpty)) && Magazine < Definition.MagazineCapacity && Reserve > 0)
         {
+            if (trigger && isEmpty && _cooldown <= 0f)
+            {
+                Sounds?.Play("empty", 0.6f);
+            }
+
+            Sounds?.Play("mag_release", 0.5f);
             IsDry = isEmpty;
             _reloadLeft = ReloadSeconds;
             _pressed = false;
@@ -144,6 +153,7 @@ public sealed class PlayerWeapon
         _pressed = false;
         if (isEmpty)
         {
+            Sounds?.Play("empty", 0.6f);
             _cooldown = DryFireSeconds;
             return false;
         }
@@ -222,6 +232,23 @@ public sealed class PlayerWeapon
         if (!IsReloading)
         {
             return;
+        }
+
+        // The recordings lead hand contact by 60 ms (game.rs).
+        void At(float part, string name)
+        {
+            float left = ((1f - part) * ReloadSeconds) + 0.06f;
+            if (_reloadLeft > left && _reloadLeft - deltaSeconds <= left)
+            {
+                Sounds?.Play(name, 0.6f, 1.07f);
+            }
+        }
+
+        At(IsDry ? 0.075f : 0.235f, "mag_out");
+        At(IsDry ? 0.66f : 0.7f, "mag_in");
+        if (IsDry)
+        {
+            At(0.82f, "bolt");
         }
 
         _reloadLeft -= deltaSeconds;

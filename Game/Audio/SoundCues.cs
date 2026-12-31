@@ -1,4 +1,5 @@
 using System.Numerics;
+using Dustline.Game.Combat;
 
 namespace Dustline.Game.Audio;
 
@@ -7,21 +8,86 @@ public sealed class SoundCues
 {
     internal readonly record struct Cue(string Name, float Volume, float Speed, Vector3 At, float Reach, bool Radio);
 
+    internal const float Effects = 0.7f;
+    private readonly Dictionary<string, float> _last = new(10);
+    private float _quietUntil;
     private readonly Random _random = new();
     internal List<Cue> Pending { get; } = new(256);
     internal int Generation { get; private set; }
 
     public void Play(string name, float volume = 1f, float speed = 1f) =>
-        Pending.Add(new(name, volume, speed, default, 0f, false));
+        Add(new(name, volume, speed, default, 0f, false));
 
     public void PlayAt(string name, Vector3 at, float volume, float reach) =>
-        Pending.Add(new(name, volume, 0.95f + _random.NextSingle() * 0.1f, at, reach, false));
+        Add(new(name, volume, 0.95f + _random.NextSingle() * 0.1f, at, reach, false));
 
-    public void Speak(string name) => Pending.Add(new(name, 1.05f, 1f, default, 0f, true));
+    public void Speak(string name) => Add(new(name, 1.05f, 1f, default, 0f, true));
+
+    private void Add(Cue cue)
+    {
+        // A headless or minimized session can step indefinitely without a draw.
+        if (Pending.Count < Pending.Capacity)
+        {
+            Pending.Add(cue);
+        }
+    }
+
+    internal float Roll() => _random.NextSingle();
+
+    internal string Take(string[] takes) => takes[_random.Next(takes.Length)];
+
+    internal void Say(string name, Vector3 at, int number, float now)
+    {
+        float pause = name switch
+        {
+            "say_hurt0" => 3.5f,
+            "say_death0" => 1.2f,
+            "say_body0" => 10f,
+            "say_what0" => 14f,
+            _ => 24f
+        };
+        if ((_last.TryGetValue(name, out float last) && now - last < pause) || (pause >= 14f && now < _quietUntil))
+        {
+            return;
+        }
+
+        _last[name] = now;
+        if (name is not ("say_hurt0" or "say_death0"))
+        {
+            _quietUntil = now + 5f;
+        }
+
+        float voice = 0.9f + (0.17f * ((number * 0.618f) % 1f));
+        Add(new(name, 0.55f / Effects, voice, at, 12f, false));
+    }
+
+    internal void Impact(ShotTargets.Hit hit)
+    {
+        if (hit.Soldier is not null)
+        {
+            PlayAt(Take(hit.IsHead ? Takes.Head : Takes.Body), hit.Point, 0.95f, 22f);
+            return;
+        }
+
+        string[] takes = hit.Surface switch
+        {
+            SurfaceKind.Metal => Takes.Metal,
+            SurfaceKind.Glass => Takes.Glass,
+            SurfaceKind.Earth => Takes.Earth,
+            _ => Takes.Stone
+        };
+        PlayAt(Take(takes), hit.Point, 0.7f, 10f);
+        if (hit.Surface is SurfaceKind.Metal or SurfaceKind.Stone && Roll() < 0.08f)
+        {
+            PlayAt(Take(Takes.Ricochet), hit.Point, 0.45f, 10f);
+        }
+    }
 
     internal void Reset()
     {
         Pending.Clear();
+        _last.Clear();
+        _quietUntil = 0f;
         Generation++;
     }
 }

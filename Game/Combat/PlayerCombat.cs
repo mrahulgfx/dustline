@@ -31,10 +31,12 @@ public sealed class PlayerCombat
 
     private readonly FirstPersonWeapon _view;
     private readonly ShellCasings _casings;
+    private bool _sliding;
 
     public PlayerCombat(PlayerWeapon weapon, FirstPersonWeapon view, ShellCasings casings, ShotTargets targets)
     {
         Weapon = weapon;
+        Weapon.Sounds = Sounds;
         _view = view;
         _casings = casings;
         Targets = targets;
@@ -89,7 +91,8 @@ public sealed class PlayerCombat
     /// <summary>A full gun and nothing left of the last fight.</summary>
     public void Reset()
     {
-        Weapon = new PlayerWeapon(Weapon.Definition);
+        Weapon = new PlayerWeapon(Weapon.Definition) { Sounds = Sounds };
+        _sliding = false;
         Effects.Clear();
         Sounds.Reset();
         LastHit = null;
@@ -102,7 +105,7 @@ public sealed class PlayerCombat
     {
         LastShot = null;
         Effects.Update(deltaSeconds);
-        _casings.Update(deltaSeconds, world);
+        _casings.Update(deltaSeconds, world, Sounds);
 
         Weapon.CounterClimb(-input.PitchDeltaRadians);
         Vector3 eye = Eye(player, world);
@@ -110,12 +113,26 @@ public sealed class PlayerCombat
         float pace = player.IsSliding ? 0f : player.Speed / player.Settings.MovementSpeedMetersPerSecond;
         bool ready = input.Aim || input.Fire || input.FirePressed || input.ReloadPressed || Weapon.IsReloading;
         float carry = ready ? 0f : player.IsSliding ? 0.65f : player.Sprint;
+        float bob = Weapon.Bob;
         bool fires = Weapon.Update(input, deltaSeconds, isBlocked, pace, carry);
+
+        if (player.IsSliding && !_sliding)
+        {
+            Sounds.Play("slide", 0.6f);
+        }
+
+        _sliding = player.IsSliding;
+        if (!_sliding && (int)(Weapon.Bob / MathF.PI) != (int)(bob / MathF.PI))
+        {
+            Sounds.Play(Sounds.Take(Targets.UnderRoof(eye) ? Takes.Step : Takes.StepSand),
+                0.22f + (player.Sprint * 0.14f), 0.9f + (player.Sprint * 0.1f));
+        }
 
         // The shot goes where the sights stood, and only then does the recoil move them.
         Quaternion facing = Facing(player);
         if (fires)
         {
+            Sounds.Play(Sounds.Take(Takes.Rifle), 0.55f, 0.96f + (Sounds.Roll() * 0.08f));
             Fire(eye, facing, world, focalScale);
         }
 
@@ -171,13 +188,14 @@ public sealed class PlayerCombat
         Effects.MuzzleFlash(muzzle, direction);
         Effects.Tracer(muzzle, LastHit?.Point ?? eye + (direction * RangeMeters));
         Vector3 port = _view.GunFromEye.Apply(EjectionPort) * WeaponDefinition.MetersPerUnit;
-        _casings.Eject(InWorld(port), Vector3.Transform(EjectionVelocity, facing));
+        _casings.Eject(InWorld(port), Vector3.Transform(EjectionVelocity, facing), Sounds.Generation);
 
         if (LastHit is not ShotTargets.Hit hit)
         {
             return;
         }
 
+        Sounds.Impact(hit);
         if (hit.Soldier is null)
         {
             Effects.Impact(hit.Point, hit.Normal, hit.Surface);
