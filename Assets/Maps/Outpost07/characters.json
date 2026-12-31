@@ -12,11 +12,12 @@
     { "modelId": "characters_guard", "position": [-22, -1], "yawDegrees": 180, "hostile": true,
       "route": [[-23, -8, 3], [-14, -7.6], [-6, -8.2, 4], [-14, -7.6], [-22, -1.5, 2]] },
 
-    // At the hangar door, by the radio mast, in the northern house and behind the crates in the south-west.
+    // At the hangar door, by the radio mast, in the northern house and in the south-western one. Inside they stand before
+    // the open back door, where whoever comes in sees them against the light.
     { "modelId": "characters_guard", "position": [16.5, -15.3], "yawDegrees": -20, "hostile": true },
     { "modelId": "characters_guard", "position": [6.5, -11.5], "yawDegrees": 0, "hostile": true },
-    { "modelId": "characters_guard", "position": [-10, -12.5], "yawDegrees": 30, "hostile": true },
-    { "modelId": "characters_guard", "position": [-9, 6.5], "yawDegrees": 20, "hostile": true },
+    { "modelId": "characters_guard", "position": [-13, -17], "yawDegrees": 15, "hostile": true },
+    { "modelId": "characters_guard", "position": [-13.5, 2], "yawDegrees": 10, "hostile": true },
 
     // Only the waves call on these two: up to nine attack at once.
     { "modelId": "characters_guard", "position": [16, 3], "yawDegrees": 0, "hostile": true, "reserve": true },

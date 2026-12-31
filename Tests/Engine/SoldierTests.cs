@@ -25,6 +25,7 @@ internal static class SoldierTests
         runner.Run("Soldiers: hands stay on the rifle and it points where they aim, in every stance", HandsStayOn);
         runner.Run("Soldiers: feet do not slide while turning and kneeling", FeetDoNotSlide);
         runner.Run("Soldiers: no joint jumps between movements", NothingSnaps);
+        runner.Run("Soldiers: reeling from a hit bends them over without a jump, a loose hand or dragging feet", ReelingIsSound);
         runner.Run("Soldiers: every death ends on the ground with the rifle in the hand", DeathsEndOnTheGround);
         runner.Run("Soldiers: standing with level sights keeps the gaze level", LevelGaze);
         runner.Run("Soldiers: lowering the rifle returns to a balanced stance", BalancedStance);
@@ -287,6 +288,58 @@ internal static class SoldierTests
         Run("back and down", 90, _ => Go(Vector3.UnitZ * -1.8f) with { Crouch = true });
         Run("stand", 90, _ => Go(Vector3.Zero) with { AimPitchRadians = 0f });
         Run("die aiming", 150, i => new SoldierMotion(place, yaw) { Fall = new SoldierFall(SoldierDeath.Front, i * Step) });
+    }
+
+    private static void ReelingIsSound()
+    {
+        Skeleton skeleton = Characters.Value.Models[2].Skeleton!;
+        int[] bones = RecordedBones(skeleton);
+        foreach (bool kneels in new[] { false, true })
+        {
+            foreach (Vector2 push in new Vector2[] { new(0f, -1f), new(0f, 1f), new(1f, 0f), new(-1f, 0f) })
+            {
+                SoldierRig rig = NewRig();
+                SoldierMotion ready = Still with { AimPitchRadians = 0f, Crouch = kneels };
+                for (int i = 0; i < 120; i++)
+                {
+                    rig.Update(ready, Step, Flat);
+                }
+
+                string name = $"Pushed {push}{(kneels ? ", kneeling" : "")}";
+                float height = rig.Global[rig.HeadBone].Translation.Y;
+                float lowest = height;
+                Vector3 place = Vector3.Zero;
+                // A second hit in the middle must not make them jump either.
+                for (int i = 0; i < 260; i++)
+                {
+                    float seconds = (i < 40 ? i : i - 40) * Step;
+                    BoneTransform[] was = rig.Global.ToArray();
+                    float speed = kneels ? 0f : MathF.Max(0f, 1f - (seconds / 0.6f));
+                    place += new Vector3(push.X, 0f, push.Y) * (speed * Step);
+                    rig.Update(ready with
+                    {
+                        Position = place,
+                        AimPitchRadians = seconds < 2f ? null : 0f,
+                        Stagger = seconds < 2f ? new SoldierStagger(push, seconds) : null
+                    }, Step, Flat);
+                    foreach (int bone in bones)
+                    {
+                        float far = Vector3.Distance(rig.Global[bone].Translation, was[bone].Translation);
+                        float turned = 2f * MathF.Acos(MathF.Min(1f, MathF.Abs(Quaternion.Dot(rig.Global[bone].Rotation, was[bone].Rotation)))) * 180f / MathF.PI;
+                        TestRunner.AssertTrue(far < 0.12f && turned < 20f, $"{name}, step {i}: {skeleton.Names[bone]} jumped {far:F3} m and {turned:F0} degrees.");
+                    }
+
+                    (float left, float right) = rig.GripErrors;
+                    TestRunner.AssertTrue(MathF.Max(left, right) < 0.01f, $"{name}, step {i}: a hand is {MathF.Max(left, right)} m off the rifle.");
+                    float ankle = MathF.Min(rig.Ankles.Left.Y, rig.Ankles.Right.Y);
+                    TestRunner.AssertTrue(ankle > 0.08f, $"{name}, step {i}: a foot is in the ground, its ankle at {ankle} m.");
+                    lowest = MathF.Min(lowest, rig.Global[rig.HeadBone].Translation.Y);
+                }
+
+                TestRunner.AssertTrue(height - lowest > (kneels ? 0.1f : 0.2f), $"{name}: the head comes down by {height - lowest} m only.");
+                TestRunner.AssertNear(rig.Global[rig.HeadBone].Translation.Y, height, 0.03f, $"{name}: upright again");
+            }
+        }
     }
 
     private static void DeathsEndOnTheGround()

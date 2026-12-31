@@ -32,6 +32,11 @@ public sealed class Soldier
     // After this the body lies still and need not be posed any more.
     private const float FallSeconds = 4.5f;
     private const float FlinchPerSecond = 4f;
+    // Whoever is hit takes this long to come round, and stumbles on for the first part of it. Never faster than they
+    // sidestep in a fight.
+    private const float StaggerSeconds = 2f;
+    private const float StumbleSeconds = 0.75f;
+    private const float StumbleMetersPerSecond = 1.1f;
 
     private readonly SoldierRig _rig;
     private readonly Skeleton _skeleton;
@@ -52,6 +57,9 @@ public sealed class Soldier
     private float _looked;
     private int _next;
     private float _flinch;
+    private float _staggered = StaggerSeconds;
+    private Vector2 _push;
+    private bool _reelsLow;
     private SoldierFall? _fall;
 
     /// <param name="rig">Poses the skeleton.</param>
@@ -127,6 +135,7 @@ public sealed class Soldier
         _fall = null;
         CriesOnDeath = false;
         _flinch = _spin = _pause = _looked = 0f;
+        _staggered = StaggerSeconds;
         _next = 0;
         _way.Reset();
         _rig.Reset();
@@ -261,6 +270,20 @@ public sealed class Soldier
         Pose(motion with { Position = OnGround(Position, world), YawRadians = YawRadians, Flinch = _flinch }, deltaSeconds, world);
     }
 
+    /// <summary>Whether they still reel from a hit.</summary>
+    public bool IsStaggering => IsAlive && _staggered < StaggerSeconds;
+
+    /// <summary>One step of reeling: a few steps away from the shot, doubled over, and up again.</summary>
+    public void Stagger(float deltaSeconds, CollisionWorld world)
+    {
+        _staggered += deltaSeconds;
+        float stumble = _reelsLow ? 0f : 1f - SoldierMovement.Smooth(_staggered, 0.25f, StumbleSeconds);
+        Move(_push * (StumbleMetersPerSecond * stumble), deltaSeconds, world);
+        (float sin, float cos) = MathF.SinCos(YawRadians);
+        var push = new Vector2((cos * _push.X) - (sin * _push.Y), (sin * _push.X) + (cos * _push.Y));
+        Act(new SoldierMotion { Crouch = _reelsLow, Stagger = new SoldierStagger(push, _staggered) }, deltaSeconds, world);
+    }
+
     /// <summary>Makes them duck, as from a bullet close by.</summary>
     public void Startle(float amount) => _flinch = MathF.Max(_flinch, amount);
 
@@ -289,9 +312,12 @@ public sealed class Soldier
         }
 
         Health = MathF.Max(0f, Health - damage);
-        _flinch = 1f;
         if (IsAlive)
         {
+            var away = Position - new Vector2(from.X, from.Z);
+            _push = away.LengthSquared() > 1e-6f ? Vector2.Normalize(away) : -Facing;
+            _staggered = 0f;
+            _reelsLow = _rig.IsKneeling;
             return false;
         }
 

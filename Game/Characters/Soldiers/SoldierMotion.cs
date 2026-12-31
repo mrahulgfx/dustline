@@ -25,9 +25,17 @@ public readonly record struct SoldierMotion(Vector3 Position, float YawRadians)
     /// <summary>Seconds until the rifle is loaded again, from <see cref="SoldierRig.ReloadSeconds"/> down to 0.</summary>
     public float ReloadLeft { get; init; }
 
+    /// <summary>Set while they reel from a hit they survive. Nobody aims or loads meanwhile.</summary>
+    public SoldierStagger? Stagger { get; init; }
+
     /// <summary>Set once the soldier is hit for good. Everything else but the place is then ignored.</summary>
     public SoldierFall? Fall { get; init; }
 }
+
+/// <summary>Reeling from a hit.</summary>
+/// <param name="Push">Unit direction the hit pushes in the soldier's own space: to the left, and forwards.</param>
+/// <param name="Seconds">Time since the hit.</param>
+public readonly record struct SoldierStagger(Vector2 Push, float Seconds);
 
 /// <summary>A fall under way.</summary>
 /// <param name="Death">Which way they go down.</param>

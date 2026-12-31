@@ -86,6 +86,10 @@ The run is modelled on measurements of an older tactical shooter: 2.86 steps a s
 
 The shot, modelled on the same game: only 30 percent of the climb settles by itself, the player brings down the rest. The flame of a pistol fills about a quarter of the picture's width, that of an automatic gun less. A hit shoves the player about 14 cm away from the shooter and jolts the view by up to three degrees, but leaves the aim alone. `Tests/Engine/ShotTests.cs` holds the figures.
 
+A guard who survives a hit reels for two seconds: thrown along by the shot, doubled over with giving knees, a few steps away at no more than 1.1 m/s, and up again. Nobody aims, fires or loads meanwhile. The rig bends the recorded stance (`SoldierRig.Reel`); there is no recorded reaction in the movement pack. A near miss still only makes them duck.
+
+Guards stand where they can be seen: the mean colour difference between a guard and what is behind them, over up to nine places the player can come from, is 40 to 53 of 255 outside. The two inside houses had 18 and 19 and now stand before the open back door, with 52 and 36.
+
 ### Character movement review
 
 - The rig supports a rifle or empty hands. A non-hostile character entry may set `"unarmed": true`. Existing level files have not changed. No weapon or magazine mesh is submitted in this mode.

@@ -42,6 +42,10 @@ public sealed class SoldierRig
     // How far the magazine comes out of the rifle, in the rifle's own units.
     private const float MagazineDrop = 0.38f;
     private const float ReloadBlendPerSecond = 7f;
+    // A hit: how far it throws the upper body, how far they then double over, and how far the knees give.
+    private const float ThrowRadians = 0.38f;
+    private const float BendRadians = 0.72f;
+    private const float KneesGiveMeters = 0.15f;
     private const float LeftPalmThickness = 0.089f;
     private const float RightPalmThickness = 0.067f;
 
@@ -92,6 +96,9 @@ public sealed class SoldierRig
     private Vector3 _rootOffset;
     private float _pitch;
     private float _flinch;
+    private float _thrown;
+    private float _bent;
+    private Vector2 _push;
     private float _kick;
     private float _lower;
     private float _grab;
@@ -218,6 +225,8 @@ public sealed class SoldierRig
     /// <summary>The way the rifle points in the soldier's own space.</summary>
     public Vector3 Barrel => Vector3.Transform(-Vector3.UnitZ, Rifle.Rotation);
 
+    internal int HeadBone => _places[SoldierPose.Head];
+
     /// <summary>Whether they are at least half way down on a knee.</summary>
     public bool IsKneeling => _movement.Low > 0.5f;
 
@@ -282,6 +291,7 @@ public sealed class SoldierRig
         _pitch = _fresh ? pitch : _pitch + ((pitch - _pitch) * MathF.Min(1f, deltaSeconds * 9f));
 
         _flinch = _fresh ? 0f : _flinch + Math.Clamp(motion.Flinch - _flinch, -deltaSeconds * 14f, deltaSeconds * 14f);
+        Reel(motion.Stagger, deltaSeconds);
         _kick = action.Kick;
         if (!Unarmed) FollowReload(action.ReloadLeft, deltaSeconds);
         float swing = Unarmed ? MathF.Cos(_movement.Cycle * MathF.Tau) * ((0.16f * _movement.Pace) + (0.14f * _movement.Running)) : 0f;
@@ -304,6 +314,22 @@ public sealed class SoldierRig
         _fresh = false;
     }
 
+    /// <summary>The hit throws the upper body along, then they double over it and straighten up again.</summary>
+    private void Reel(SoldierStagger? stagger, float deltaSeconds)
+    {
+        float seconds = stagger?.Seconds ?? float.MaxValue;
+        float thrown = SoldierMovement.Smooth(seconds, 0f, 0.1f) * (1f - SoldierMovement.Smooth(seconds, 0.12f, 0.6f));
+        float bent = SoldierMovement.Smooth(seconds, 0.15f, 0.6f) * (1f - SoldierMovement.Smooth(seconds, 1.3f, 2f));
+        // A second hit starts over, but no body does.
+        float Near(float now, float to, float rate) => _fresh ? to : now + Math.Clamp(to - now, -deltaSeconds * rate, deltaSeconds * rate);
+        _thrown = Near(_thrown, thrown, 9f);
+        _bent = Near(_bent, bent, 3.5f);
+        if (stagger is SoldierStagger hit)
+        {
+            _push = _fresh ? hit.Push : Vector2.Lerp(_push, hit.Push, MathF.Min(1f, deltaSeconds * 14f));
+        }
+    }
+
     // The hips stay with the feet, the waist takes up the rest of the turn, and the back bends to the target.
     private void TurnUpperBody(float yaw, float swing)
     {
@@ -314,7 +340,9 @@ public sealed class SoldierRig
         // The run take folds the chest over the rifle. Keep the forward drive at the hips.
         float upright = (standing * 0.06f) - (0.145f * _movement.Running);
         // A hit throws the upper body back for a moment.
-        float nod = (_pitch * raise) - (0.05f * _kick) - (0.42f * _flinch * _flinch);
+        float nod = (_pitch * raise) - (0.05f * _kick) - (0.42f * _flinch * _flinch)
+            + (ThrowRadians * _thrown * _push.Y) + (BendRadians * _bent);
+        float lean = -ThrowRadians * _thrown * _push.X;
         _pose.Hips = Vector3.Transform(_pose.Hips, Quaternion.CreateFromAxisAngle(Vector3.UnitY, hip));
         for (int i = 0; i < _pose.Turns.Length; i++)
         {
@@ -327,6 +355,7 @@ public sealed class SoldierRig
             };
             float back = i is >= SoldierPose.Spine and < SoldierPose.Neck ? upright : 0f;
             _pose.Turns[i] = Quaternion.CreateFromAxisAngle(Vector3.UnitY, hip * turn)
+                * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, lean * tilt)
                 * Quaternion.CreateFromAxisAngle(Vector3.UnitX, (nod * tilt) + back) * _pose.Turns[i];
         }
 
@@ -547,7 +576,7 @@ public sealed class SoldierRig
 
         float spare = MathF.Max(0f, highest - body);
         body += Uprightness * _movement.Pace * (1f - _movement.Low) * spare * spare / (spare + KneeBendMeters);
-        body = MathF.Min(body, highest);
+        body = MathF.Min(body, highest) - (KneesGiveMeters * _bent * (1f - _movement.Low));
 
         // The knee somebody kneels on lies on the ground, not in it. Lifting one moves the other, so go round twice.
         for (int i = 0; i < 4; i++)

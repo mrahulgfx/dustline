@@ -89,9 +89,11 @@ public sealed class GuardFight
         _untilShot = MathF.Max(_untilShot, 0.6f);
     }
 
+    /// <summary>The body reels for a while. After it they need a moment more.</summary>
     internal void OnHurt(GuardSquad squad)
     {
-        _untilShot += 0.4f;
+        IsFiring = false;
+        _untilShot = MathF.Max(_untilShot, 0f) + 0.4f;
         _wantsCover |= squad.Roll() < 0.7f;
         if (Body.Health < WeakHealth && !_hasPulledBack)
         {

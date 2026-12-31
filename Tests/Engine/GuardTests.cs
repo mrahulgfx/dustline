@@ -25,6 +25,7 @@ internal static class GuardTests
         runner.Run("Guards see ahead, not behind them or through walls", SightHasLimits);
         runner.Run("A shot in the distance brings guards to look, one close by starts a fight", GuardsHear);
         runner.Run("Guards fight, keep the approved speeds, stay out of walls and allocate nothing", FightIsSound);
+        runner.Run("A guard who is hit reels for two seconds, stumbles away from the shot, cannot fire, and then fights on", HitGuardsReel);
         runner.Run("A guard who loses the player searches and goes back to the post", GuardsGiveUp);
         runner.Run("Walls stop their bullets, wounds heal, and death starts the level over", PlayerIsMortal);
         runner.Run("A soldier's reload keeps the right hand on the rifle and brings the left one back", ReloadIsSound);
@@ -191,6 +192,58 @@ internal static class GuardTests
         TestRunner.AssertTrue(session.Squad.ShotsFired > 40, $"They fired only {session.Squad.ShotsFired} shots in a minute.");
         TestRunner.AssertTrue(hasRun && hasKnelt && hasReloaded, $"Ran {hasRun}, knelt behind cover {hasKnelt}, reloaded {hasReloaded}.");
         TestRunner.AssertTrue(allocated == 0, $"A minute of fighting allocated {allocated} bytes.");
+    }
+
+    private static void HitGuardsReel()
+    {
+        // Two guards in the open, in the middle of the fight. One is hit, from the front and from the side.
+        foreach (Vector3 shooter in new Vector3[] { new(0f, 1.6f, 0f), new(12f, 1.6f, -9f) })
+        {
+            OutpostSession session = NewScene([new(0f, -9f), new(4f, -9f)], 0f);
+            Guard hit = session.Squad!.Guards[0];
+            for (int i = 0; i < 1200 && !hit.Fight.IsFiring; i++)
+            {
+                session.Health.Reset();
+                session.StepSimulation(MovementInputState.Zero, Step);
+            }
+
+            TestRunner.AssertTrue(hit.Fight.IsFiring, "The guard never fired.");
+            Soldier body = hit.Body;
+            Vector2 from = body.Position;
+            Vector2 away = Vector2.Normalize(from - new Vector2(shooter.X, shooter.Z));
+            body.TakeHit(36f, isHead: false, shooter, session.CollisionWorld);
+            float reeled = 0f, fastest = 0f, lowest = float.MaxValue;
+            for (int i = 0; i < 180 && (i < 5 || body.IsStaggering); i++)
+            {
+                session.Health.Reset();
+                Vector2 before = body.Position;
+                session.StepSimulation(MovementInputState.Zero, Step);
+                reeled += Step;
+                fastest = MathF.Max(fastest, Vector2.Distance(before, body.Position) / Step);
+                lowest = MathF.Min(lowest, body.Rig.Global[body.Rig.HeadBone].Translation.Y);
+                (float left, float right) = body.Rig.GripErrors;
+                TestRunner.AssertTrue(!body.IsStaggering || !hit.Fight.IsFiring, "They fired while they reeled.");
+                TestRunner.AssertTrue(left < 0.01f && right < 0.01f, $"A hand left the rifle by {MathF.Max(left, right)} m.");
+            }
+
+            Vector2 stumbled = body.Position - from;
+            TestRunner.AssertTrue(reeled is > 1.9f and < 2.2f, $"They reeled for {reeled} s.");
+            TestRunner.AssertTrue(Vector2.Dot(stumbled, away) is > 0.25f and < 0.7f, $"They stumbled by {stumbled}, away is {away}.");
+            // As fast as they ever sidestep in a fight, and room made for others.
+            TestRunner.AssertTrue(fastest < 1.16f, $"They stumbled at {fastest} m/s.");
+            TestRunner.AssertTrue(lowest < 1.42f, $"The head only came down to {lowest} m.");
+
+            int shots = session.Squad.ShotsFired;
+            bool fights = false;
+            for (int i = 0; i < 900 && !fights; i++)
+            {
+                session.Health.Reset();
+                session.StepSimulation(MovementInputState.Zero, Step);
+                fights = hit.Fight.IsFiring;
+            }
+
+            TestRunner.AssertTrue(fights, "They never fought again.");
+        }
     }
 
     private static void GuardsGiveUp()

@@ -303,9 +303,11 @@ internal static class CombatTests
     private static void ShootingDoesNotAllocate()
     {
         (OutpostSession session, PlayerCombat combat, _, _) = NewFight();
-        for (int i = 0; i < 60; i++)
+        // The first seconds also load code that has not run before, such as a guard's search for a way.
+        for (int i = 0; i < 600; i++)
         {
             session.StepSimulation(Hold, Step);
+            session.Health.Reset();
         }
 
         long before = GC.GetAllocatedBytesForCurrentThread();

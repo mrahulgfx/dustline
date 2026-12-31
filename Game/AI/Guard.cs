@@ -142,6 +142,12 @@ public sealed class Guard
             _fight.OnHurt(squad);
         }
 
+        if (Body.IsStaggering)
+        {
+            Body.Stagger(deltaSeconds, squad.World);
+            return;
+        }
+
         if (squad.IsPlayerDown)
         {
             // It is over. They stand where they are and lower their rifles.
