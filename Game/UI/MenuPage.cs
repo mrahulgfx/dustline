@@ -6,7 +6,7 @@ namespace Dustline.Game.UI;
 public enum MenuCommand
 {
     None,
-    Patrol,
+    Raid,
     Waves,
     Settings,
     AskExit,

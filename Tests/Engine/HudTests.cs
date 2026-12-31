@@ -206,8 +206,26 @@ internal static class HudTests
         Pick(ui, MenuCommand.AskQuit);
         Pick(ui, MenuCommand.ToTitle);
         At(GameScreen.Title);
-        Pick(ui, MenuCommand.Patrol);
-        TestRunner.AssertTrue(ui.IsPlaying && session.Waves is null, "OUTPOST 07 has patrols instead of waves.");
+        Pick(ui, MenuCommand.Raid);
+        At(GameScreen.Orders);
+        ui.Back();
+        At(GameScreen.Title);
+        Pick(ui, MenuCommand.Raid);
+        TestRunner.AssertTrue(ui.Current == MenuCommand.Deploy && ui.HasMusic, "The briefing of the raid starts at DEPLOY.");
+        Pick(ui, MenuCommand.Deploy);
+        TestRunner.AssertTrue(ui.IsPlaying && session.Waves is null && session.Raid is not null, "OUTPOST 07 is a raid without waves.");
+        for (int i = 0; i < 60; i++)
+        {
+            session.StepSimulation(MovementInputState.Zero, Step);
+        }
+
+        ui.Back();
+        session.StepSimulation(MovementInputState.Zero, Step);
+        TestRunner.AssertTrue(ui.IsPlaying && session.Scene is null, "Going back ends the film first.");
+        ui.Back();
+        Pick(ui, MenuCommand.AskRestart);
+        Pick(ui, MenuCommand.Deploy);
+        TestRunner.AssertTrue(ui.IsPlaying && session.Raid is { StepNumber: 0 } && session.Waves is null, "A restart begins the raid again.");
         ui.Back();
         Pick(ui, MenuCommand.Resume);
         TestRunner.AssertTrue(ui.IsPlaying, "RESUME goes on.");
@@ -288,6 +306,56 @@ internal static class HudTests
                 Check();
             }
 
+            void PlayFilm()
+            {
+                TestRunner.AssertTrue(session.Scene is not null, "A film has to run here.");
+                for (int i = 0; session.Scene is not null && i < 60 * 20; i++)
+                {
+                    session.StepSimulation(MovementInputState.Zero, Step);
+                    if (i % 40 == 0)
+                    {
+                        Check();
+                    }
+                }
+
+                TestRunner.AssertTrue(session.Scene is null, "A film has to end by itself.");
+            }
+
+            // Every step of the raid with its longest words, the radio, the marker on either side, and both endings.
+            void CheckRaid()
+            {
+                Visit(MenuCommand.Raid);
+                Visit(MenuCommand.Deploy);
+                PlayFilm();
+                RaidMode raid = session.Raid!;
+                for (int number = 0; number < raid.StepCount; number++)
+                {
+                    foreach (float yaw in (ReadOnlySpan<float>)[0f, 1.6f, 3.1f, -1.6f])
+                    {
+                        session.Player.TryStandAt(new Vector2(0f, 26f), yaw, 0.3f, session.CollisionWorld);
+                        session.Health.Reset();
+                        session.StepSimulation(MovementInputState.Zero, Step);
+                        Check();
+                    }
+
+                    raid.Skip();
+                    for (int i = 0; i < 70; i++)
+                    {
+                        session.Health.Reset();
+                        session.StepSimulation(MovementInputState.Zero, Step);
+                        if (i % 23 == 0)
+                        {
+                            Check();
+                        }
+                    }
+                }
+
+                PlayFilm();
+                Check();
+                TestRunner.AssertTrue(ui.Screen == GameScreen.Result && session.Outcome == true, "The end of the raid has to be checked as well.");
+                Visit(MenuCommand.ToTitle);
+            }
+
             Check();
             Visit(MenuCommand.AskExit);
             ui.Back();
@@ -322,6 +390,7 @@ internal static class HudTests
             Check();
             TestRunner.AssertTrue(ui.Screen == GameScreen.Result, "The result has to be checked as well.");
             Visit(MenuCommand.ToTitle);
+            CheckRaid();
         }
     }
 
@@ -411,8 +480,21 @@ internal static class HudTests
         ui.BuildFrame(window.ClientSize.Width, window.ClientSize.Height);
 
         Press(Keys.Enter);
+        TestRunner.AssertTrue(ui.Screen == GameScreen.Orders, "Enter leads to the briefing.");
+        ui.BuildFrame(window.ClientSize.Width, window.ClientSize.Height);
+        Press(Keys.Enter);
+        before = Clock();
         PassTime();
-        TestRunner.AssertTrue(ui.IsPlaying && Clock() > before, "Enter starts the game.");
+        TestRunner.AssertTrue(ui.IsPlaying && Clock() > before, "Enter again starts the game.");
+        PassTime();
+        for (int i = 0; i < 10; i++)
+        {
+            PassTime();
+        }
+
+        Press(Keys.Escape);
+        PassTime();
+        TestRunner.AssertTrue(ui.IsPlaying && session.Scene is null, "Esc first ends the film.");
         Press(Keys.Escape);
         before = Clock();
         PassTime();
@@ -494,9 +576,11 @@ internal static class HudTests
             ui.BuildFrame(1920, 1080);
         }
 
-        for (int i = 0; i < 120; i++)
+        // Code that is still being optimised boxes a number here and there, so it gets time to settle.
+        for (int i = 0; i < 480; i++)
         {
             Frame();
+            Thread.Sleep(i % 120 == 0 ? 150 : 0);
         }
 
         long before = GC.GetAllocatedBytesForCurrentThread();

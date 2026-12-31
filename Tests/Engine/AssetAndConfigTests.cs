@@ -12,7 +12,7 @@ internal static class AssetAndConfigTests
 {
     public static void Register(TestRunner runner)
     {
-        runner.Run("Assets: Outpost 07 level loads 216 boxes and unobstructed spawn", OutpostLevelLoadsCleanly);
+        runner.Run("Assets: Outpost 07 level loads 216 boxes, the truck and the table, and unobstructed spawn", OutpostLevelLoadsCleanly);
         runner.Run("Assets: malformed box line reports file path and line number", MalformedBoxReportsDiagnostics);
         runner.Run("Config: shipped Config/*.json files load and validate", ShippedConfigFilesValidate);
         runner.Run("Config: invalid field throws ConfigurationValidationException with filename and field", InvalidConfigReportsDiagnostics);
@@ -22,7 +22,7 @@ internal static class AssetAndConfigTests
     {
         LevelData level = OutpostAssets.LoadLevel();
 
-        TestRunner.AssertTrue(level.CollisionBoxes.Count == 216, $"Expected 216 boxes, got {level.CollisionBoxes.Count}.");
+        TestRunner.AssertTrue(level.CollisionBoxes.Count == 218, $"Expected 218 boxes, got {level.CollisionBoxes.Count}.");
         TestRunner.AssertTrue(level.PropRecordCount == 899, $"Expected 899 prop records, got {level.PropRecordCount}.");
         TestRunner.AssertTrue(level.SignRecordCount == 7, $"Expected 7 sign records, got {level.SignRecordCount}.");
 

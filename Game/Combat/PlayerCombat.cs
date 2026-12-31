@@ -154,6 +154,9 @@ public sealed class PlayerCombat
     /// <summary>What the last shot met, for checks and later the sound of it.</summary>
     public ShotTargets.Hit? LastHit { get; private set; }
 
+    /// <summary>A bullet of the player met something other than a soldier.</summary>
+    public event Action<Vector3>? HitScenery;
+
     /// <summary>What the mark over the crosshair tells about a hit.</summary>
     public enum HitMark
     {
@@ -393,6 +396,7 @@ public sealed class PlayerCombat
 
             if (hit.Soldier is null)
             {
+                HitScenery?.Invoke(hit.Point);
                 Sounds.Impact(hit);
                 Effects.Impact(hit.Point, hit.Normal, hit.Surface);
                 continue;

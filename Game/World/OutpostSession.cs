@@ -25,7 +25,8 @@ public sealed class OutpostSession
         float horizontalFocalScale = FirstPersonCamera.DefaultHorizontalFocalScale,
         Vector2? spawnPosition = null,
         IReadOnlyList<Soldier>? soldiers = null,
-        PlayerCombat? combat = null)
+        PlayerCombat? combat = null,
+        SetPieces? pieces = null)
     {
         Level = level ?? throw new ArgumentNullException(nameof(level));
         bool hasGround = level.StaticGeometry.Count > 0;
@@ -36,6 +37,12 @@ public sealed class OutpostSession
         HorizontalFocalScale = horizontalFocalScale;
         Soldiers = soldiers ?? [];
         Combat = combat;
+        _pieces = pieces;
+        if (combat is not null && pieces is not null)
+        {
+            combat.HitScenery += pieces.OnHit;
+        }
+
         if (combat is not null)
         {
             Squad = new GuardSquad(Soldiers, CollisionWorld, combat.Targets, combat.Effects, Health, combat.Sounds);
@@ -80,7 +87,19 @@ public sealed class OutpostSession
     /// <summary>The waves that attack, or null while the guards go about their day.</summary>
     public WaveMode? Waves { get; private set; }
 
-    /// <summary>Null while it is undecided, true once the outpost held, false once the player fell.</summary>
+    /// <summary>The raid under way, or null.</summary>
+    public RaidMode? Raid { get; private set; }
+
+    /// <summary>The film that is running, or null while the player plays.</summary>
+    public RaidScene? Scene { get; private set; }
+
+    /// <summary>Whether a raid ends, and may begin, with a film.</summary>
+    public bool ShowsScenes { get; set; }
+
+    /// <summary>What the raid asks for.</summary>
+    public RaidPlan RaidPlan => _raidPlan ??= RaidPlan.Load(OutpostAssets.Root);
+
+    /// <summary>Null while it is undecided, true once the raid is done or the outpost held, false once the player fell.</summary>
     public bool? Outcome { get; private set; }
 
     /// <summary>Whether a death decides the game. Otherwise the level starts over by itself.</summary>
@@ -89,6 +108,9 @@ public sealed class OutpostSession
     /// <summary>Seconds since the start.</summary>
     public float PlayedSeconds { get; private set; }
 
+    private readonly SetPieces? _pieces;
+    private RaidPlan? _raidPlan;
+    private bool _hasLeft;
     private DynamicModel[] _soldierModels = [];
     private DynamicModel[] _dynamicModels = [];
     private DynamicModel[] _modelsBehindScope = [];
@@ -106,7 +128,20 @@ public sealed class OutpostSession
             return;
         }
 
-        PlayedSeconds += deltaSeconds;
+        bool isInFilm = Scene is not null;
+        if (Scene is RaidScene film)
+        {
+            // The outpost goes on, but the player neither acts nor gets hurt.
+            film.Update(deltaSeconds, input.AnyPressed);
+            input = MovementInputState.Zero;
+            Health.Reset();
+            if (film.IsOver)
+            {
+                EndScene();
+            }
+        }
+
+        PlayedSeconds += isInFilm ? 0f : deltaSeconds;
         if (!Health.IsAlive)
         {
             input = MovementInputState.Zero;
@@ -136,9 +171,21 @@ public sealed class OutpostSession
         if (Health.IsAlive)
         {
             Waves?.Update(deltaSeconds);
+            if (!isInFilm)
+            {
+                Raid?.Update(input, deltaSeconds);
+            }
         }
 
-        Outcome = Waves is { IsWon: true } ? true : null;
+        _pieces?.Update(deltaSeconds, this);
+        if (Raid is { IsWon: true } && ShowsScenes && !_hasLeft)
+        {
+            _hasLeft = true;
+            Scene = RaidScene.Closing(RaidPlan);
+            _pieces?.TakeOff();
+        }
+
+        Outcome = Waves is { IsWon: true } || (Raid is { IsWon: true } && Scene is null) ? true : null;
         if (Health.IsAlive && Waves is null && Squad.TryTakeRounds())
         {
             Combat.Weapon.AddReserve(Math.Min(MostRoundsFound, Combat.Weapon.Definition.MagazineCapacity));
@@ -149,6 +196,12 @@ public sealed class OutpostSession
         if (Combat.Models != _gunModels)
         {
             RefreshModels();
+        }
+
+        if (Scene is not null)
+        {
+            // Smoke and dust have to face the camera they are seen through.
+            Combat.Effects.Build(SceneCamera(), 0f, 0f, darkness: Scene.Darkness);
         }
 
         Sightings!.Update(Combat.CreateCamera(Player, CollisionWorld, HorizontalFocalScale), CollisionWorld, deltaSeconds);
@@ -163,8 +216,22 @@ public sealed class OutpostSession
     {
         Squad!.Difficulty = difficulty;
         Waves = null;
+        Raid = null;
         Combat!.Equip(hasWholeRack: false);
         Restart();
+    }
+
+    /// <summary>The raid: the guards at their posts, and goals from the gate to the helicopter.</summary>
+    /// <param name="difficulty">How well the guards see and shoot.</param>
+    /// <param name="hasOpening">Whether it begins with a flight over the place.</param>
+    public void StartRaid(Difficulty difficulty, bool hasOpening = false)
+    {
+        Squad!.Difficulty = difficulty;
+        Waves = null;
+        Raid = new RaidMode(this, Squad, RaidPlan, _pieces);
+        Combat!.Equip(hasWholeRack: false);
+        Restart();
+        Scene = hasOpening && ShowsScenes ? RaidScene.Opening(RaidPlan) : null;
     }
 
     /// <summary>An empty outpost that is attacked in waves.</summary>
@@ -172,6 +239,7 @@ public sealed class OutpostSession
     {
         Squad!.Difficulty = difficulty;
         Waves = new WaveMode(this, Squad, difficulty.Waves);
+        Raid = null;
         Combat!.Equip(hasWholeRack: true);
         Restart();
     }
@@ -186,7 +254,24 @@ public sealed class OutpostSession
         Squad?.Reset();
         Sightings?.Reset();
         Combat?.Reset();
+        _pieces?.Reset();
+        Scene = null;
+        _hasLeft = false;
         _brightens = BrightensForSeconds;
+        if (Raid is not null)
+        {
+            // The player is Kestrel, so nobody waits at the gate.
+            foreach (Soldier soldier in Soldiers)
+            {
+                if (!soldier.IsHostile)
+                {
+                    soldier.Leave();
+                }
+            }
+
+            Raid = new RaidMode(this, Squad!, RaidPlan, _pieces);
+        }
+
         if (Waves is not null)
         {
             Squad!.Dismiss();
@@ -201,8 +286,60 @@ public sealed class OutpostSession
     {
         _soldierModels = [.. Soldiers.Where(soldier => soldier.IsPresent).SelectMany(soldier => soldier.Models)];
         _gunModels = Combat?.Models;
+        if (_pieces is not null)
+        {
+            _soldierModels = [.. _soldierModels, .. _pieces.Models];
+        }
+
         _dynamicModels = [.. _soldierModels, .. _gunModels ?? []];
         _modelsBehindScope = [.. _soldierModels, .. Combat?.ModelsBehindScope ?? []];
+    }
+
+    /// <summary>How strong an explosion is.</summary>
+    /// <param name="ReachMeters">Beyond this it does no harm.</param>
+    /// <param name="ToPlayer">Damage to the player at its middle.</param>
+    /// <param name="ToGuards">Damage to guards at its middle.</param>
+    /// <param name="HeardMeters">How far away guards come to look.</param>
+    /// <param name="Loudness">Of its sound.</param>
+    internal readonly record struct Blast(float ReachMeters, float ToPlayer, float ToGuards, float HeardMeters, float Loudness);
+
+    // The charge at the truck has 1.6 times the strength of the old game's grenade, a drum a little less than one.
+    internal static readonly Blast TruckBlast = new(8.2f, 96f, 272f, 80f, 1f);
+    internal static readonly Blast DrumBlast = new(5.5f, 55f, 170f, 60f, 0.7f);
+    private const float BlastFeltMeters = 22f;
+
+    /// <summary>An explosion: it hurts whoever stands in the open near it, is heard, sets off drums and shakes the player.</summary>
+    internal void BlowUp(Vector3 at, Blast blast)
+    {
+        float reachMeters = blast.ReachMeters;
+        Vector3 middle = at + new Vector3(0f, 0.7f, 0f);
+        bool Reaches(Vector3 place) => Vector3.Distance(middle, place) < reachMeters && CollisionWorld.IsLineClear(middle, place);
+        Combat!.Effects.Blast(at);
+        _pieces?.OnBlast(at, reachMeters * 0.7f);
+        Combat.Sounds.PlayAt(Combat.Sounds.Roll() < 0.5f ? "boom0" : "boom1", at, blast.Loudness, 32f);
+        Squad!.Hear(at, blast.HeardMeters);
+        foreach (Guard guard in Squad.Guards)
+        {
+            Vector3 chest = guard.Body.Feet + new Vector3(0f, 1.1f, 0f);
+            if (guard.Body.IsAlive && Reaches(chest))
+            {
+                guard.Body.TakeHit(blast.ToGuards * (1f - (Vector3.Distance(middle, chest) / reachMeters)), false, at, CollisionWorld);
+            }
+        }
+
+        Vector3 eye = Squad.PlayerEye;
+        float distance = Vector3.Distance(middle, eye);
+        if (Reaches(eye))
+        {
+            Health.Hurt(blast.ToPlayer * (1f - (distance / reachMeters)), at);
+        }
+
+        if (distance < BlastFeltMeters)
+        {
+            var away = Vector2.Normalize(Player.Position - new Vector2(at.X, at.Z) + new Vector2(0f, 0.001f));
+            Combat.Jolt(new Vector2(Vector2.Dot(away, Engine.Mathematics.PlanarOrientation.GetRight(Player.YawRadians)), Vector2.Dot(away, Player.Forward))
+                * (1f - (distance / BlastFeltMeters)));
+        }
     }
 
     /// <summary>Whatever has just hit the player shoves them and jolts their view.</summary>
@@ -250,10 +387,10 @@ public sealed class OutpostSession
     /// <param name="seconds">Time that moves the view.</param>
     public RenderFrameState BuildMenuFrame(bool isOverview, float seconds)
     {
-        // Places and headings of the Rust game's menus, seen through its 60 degrees.
+        // Seen through the 60 degrees of the Rust game's menus. From its place behind the title the fuel truck would fill the picture.
         const float focalScale = 0.487f;
-        Vector2 place = isOverview ? new Vector2(-7f, 41f) : new Vector2(7.5f, 24f);
-        float yaw = isOverview ? 0.14f - (MathF.Sin(seconds * 0.1f) * 0.05f) : -0.42f;
+        Vector2 place = isOverview ? new Vector2(-7f, 41f) : new Vector2(1.6f, 28.5f);
+        float yaw = isOverview ? 0.14f - (MathF.Sin(seconds * 0.1f) * 0.05f) : 0.02f;
         var camera = new FirstPersonCamera(place, isOverview ? 7.5f : CollisionWorld.GroundHeight(place) + 3.1f, yaw, focalScale, pitchRadians: isOverview ? -0.17f : -0.04f);
         return new RenderFrameState(camera, CollisionWorld.Boxes, _soldierModels);
     }
@@ -266,7 +403,7 @@ public sealed class OutpostSession
     public RenderFrameState BuildRenderFrame(float part = 1f, Vector2 look = default)
     {
         RenderFrameState now = BuildStepFrame();
-        if (!Health.IsAlive)
+        if (!Health.IsAlive || Scene is not null)
         {
             look = Vector2.Zero;
         }
@@ -276,8 +413,29 @@ public sealed class OutpostSession
         return part >= 1f && look == Vector2.Zero ? now : _between.Blend(now, part, _turned, look);
     }
 
+    /// <summary>Cuts the film short.</summary>
+    public void SkipScene() => Scene?.Update(0f, isSkipped: true);
+
+    private void EndScene()
+    {
+        if (Scene!.IsOpening)
+        {
+            Combat!.Sounds.Play("draw", 0.5f);
+        }
+
+        Scene = null;
+    }
+
+    private FirstPersonCamera SceneCamera() => Scene!.CreateCamera(Combat!.CreateCamera(Player, CollisionWorld, HorizontalFocalScale),
+        _pieces?.HelicopterMiddle ?? default, CollisionWorld.RayDistance);
+
     private RenderFrameState BuildStepFrame()
     {
+        if (Scene is not null)
+        {
+            return new RenderFrameState(SceneCamera(), CollisionWorld.Boxes, _soldierModels) { Sprites = Combat!.Effects.Sprites };
+        }
+
         if (Combat is not null)
         {
             return new RenderFrameState(

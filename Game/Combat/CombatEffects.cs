@@ -12,7 +12,8 @@ namespace Dustline.Game.Combat;
 /// <remarks>Sizes, colours and lifetimes follow <c>GameInRust/native/src/fx.rs</c>.</remarks>
 public sealed class CombatEffects
 {
-    private const int MaxParticles = 256;
+    // Enough for several drums that burst at once.
+    private const int MaxParticles = 640;
     private const int MaxHoles = 96;
     private const int CrosshairBars = 4;
     // Three marks for where hits came from, the red edges and the dark.
@@ -131,6 +132,66 @@ public sealed class CombatEffects
 
         AddHole(point, normal);
     }
+
+    /// <summary>An explosion on the ground: a flash, fire, black smoke, dust that runs out along the ground, and sparks.</summary>
+    public void Blast(Vector3 ground)
+    {
+        Vector3 at = ground + new Vector3(0f, 0.5f, 0f);
+        Add(new Particle { Kind = EffectKind.Glow, Position = at + Vector3.UnitY, Color = new(3f, 1.8f, 0.7f, 1f), Size = 3f, Growth = 7f, Span = 0.25f });
+        for (int i = 0; i < 16; i++)
+        {
+            Add(new Particle
+            {
+                Kind = EffectKind.Glow, Position = at, Velocity = (Scatter() * 7f) + (Vector3.UnitY * 2.6f),
+                Color = i % 2 == 0 ? new(2.6f, 0.75f, 0.14f, 1f) : new(3f, 1.4f, 0.32f, 1f), Size = 0.8f, Growth = 2.5f, Span = 0.45f + (Roll() * 0.3f)
+            });
+        }
+
+        for (int i = 0; i < 18; i++)
+        {
+            float tone = i % 3 == 0 ? 0.17f : 0.07f;
+            Add(new Particle
+            {
+                Kind = EffectKind.Smoke, Position = at, Velocity = (Scatter() * 3.4f) + (Vector3.UnitY * 1.6f),
+                Color = new(tone, tone * 0.88f, tone * 0.75f, 0.85f), Size = 0.95f, Growth = 1.1f, Span = 2.4f + (Roll() * 1.4f)
+            });
+        }
+
+        for (int i = 0; i < 14; i++)
+        {
+            Vector3 way = Scatter() * 13f;
+            way.Y = 0.4f;
+            Add(new Particle { Kind = EffectKind.Smoke, Position = at, Velocity = way, Color = new(0.42f, 0.31f, 0.2f, 0.6f), Size = 0.3f, Growth = 1.7f, Span = 0.9f });
+        }
+
+        for (int i = 0; i < 26; i++)
+        {
+            Add(new Particle
+            {
+                Kind = EffectKind.Streak, Position = at, Velocity = (Scatter() * 14f) + (Vector3.UnitY * 7f), Gravity = 9.8f,
+                Color = new(3f, 1.7f, 0.6f, 1f), Size = 0.012f, Length = 0.12f, Span = 0.4f + (Roll() * 0.7f)
+            });
+        }
+    }
+
+    /// <summary>One puff of a steady column of smoke.</summary>
+    public void Plume(Vector3 at, Vector4 color, float rise, float size) => Add(new Particle
+    {
+        Kind = EffectKind.Smoke, Position = at, Velocity = (Scatter() * 0.35f) + new Vector3(0.25f, rise, 0.1f), Color = color, Size = size, Growth = 0.6f, Span = 2.6f
+    });
+
+    /// <summary>A flicker of fire.</summary>
+    public void Flame(Vector3 at, float size) => Add(new Particle
+    {
+        Kind = EffectKind.Glow, Position = at + (Scatter() * size), Velocity = Vector3.UnitY * 0.9f, Color = new(2.4f, 0.85f, 0.18f, 1f),
+        Size = size * (0.7f + (Roll() * 0.6f)), Growth = -size, Span = 0.35f
+    });
+
+    /// <summary>Dust driven along the ground.</summary>
+    public void Dust(Vector3 at, Vector3 velocity, float opacity) => Add(new Particle
+    {
+        Kind = EffectKind.Smoke, Position = at, Velocity = velocity, Color = new(0.5f, 0.4f, 0.28f, opacity), Size = 0.35f, Growth = 0.9f, Span = 1.3f
+    });
 
     public void Blood(Vector3 point)
     {

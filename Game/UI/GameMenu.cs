@@ -11,6 +11,9 @@ public enum GameScreen
     Title,
     Exit,
     Difficulty,
+    /// <summary>The briefing of the raid.</summary>
+    Orders,
+    /// <summary>The briefing of the waves.</summary>
     Briefing,
     Settings,
     Playing,
@@ -46,6 +49,7 @@ internal sealed class GameMenu(OutpostSession session, PlayerSettings settings)
         "People: jeandiz (soldiers), Renderpeople (Eric, Carla, Claudia, Nathan, Sophia, Manuel)."
     ];
 
+    private const string RaidLine = "Stealth and reconnaissance";
     private static readonly string[] LevelNames = [.. Difficulty.All.Select(level => level.Name.ToUpperInvariant())];
 
     /// <summary>The page as it was drawn last.</summary>
@@ -66,7 +70,7 @@ internal sealed class GameMenu(OutpostSession session, PlayerSettings settings)
     {
         Page.Begin(canvas);
         float left = canvas.Width * 0.05f;
-        if (screen != GameScreen.Briefing)
+        if (screen is not (GameScreen.Briefing or GameScreen.Orders))
         {
             // The first page of the menu lets the place breathe on the right. The others are dark all over.
             Shade(canvas, 0f, canvas.Height, 0f, canvas.Width, StopsOf(screen));
@@ -92,6 +96,9 @@ internal sealed class GameMenu(OutpostSession session, PlayerSettings settings)
                 break;
             case GameScreen.Difficulty:
                 DrawDifficulty(canvas, left);
+                break;
+            case GameScreen.Orders:
+                DrawOrders(canvas, left);
                 break;
             case GameScreen.Briefing:
                 DrawBriefing(canvas, left);
@@ -142,7 +149,7 @@ internal sealed class GameMenu(OutpostSession session, PlayerSettings settings)
         float left = canvas.Width * 0.084f;
         (Icon Icon, string Label, MenuCommand Command)[] rows =
         [
-            (Icon.Compass, "OUTPOST 07", MenuCommand.Patrol), (Icon.Target, "WAVE MODE", MenuCommand.Waves),
+            (Icon.Compass, "OUTPOST 07", MenuCommand.Raid), (Icon.Target, "WAVE MODE", MenuCommand.Waves),
             (Icon.Gear, "SETTINGS", MenuCommand.Settings), (Icon.Exit, "QUIT TO DESKTOP", MenuCommand.AskExit)
         ];
         float height = 169f + (rows.Length * (MenuPage.ItemHeight + ItemGap)) - ItemGap;
@@ -195,11 +202,26 @@ internal sealed class GameMenu(OutpostSession session, PlayerSettings settings)
 
     private void DrawBriefing(Canvas canvas, float left)
     {
+        DrawPlan(canvas, left, ["1  WAVE MODE", $"2  {LevelNames[settings.Level]}", "3  MISSION"], "OPERATION  /  LAST STAND", BriefOf(settings.Difficulty.Waves), "LAST STAND", $"{settings.Difficulty.Waves} WAVES",
+            ("LOCATION", "Outpost 07", Palette.White), ("WAVES", settings.Difficulty.Waves.ToString(CultureInfo.InvariantCulture), Palette.White),
+            ("DIFFICULTY", settings.Difficulty.Name, Palette.Amber));
+    }
+
+    private void DrawOrders(Canvas canvas, float left)
+    {
+        RaidPlan plan = session.RaidPlan;
+        DrawPlan(canvas, left, [], "OPERATION SILENT HORIZON", plan.Briefing, "OUTPOST 07", RaidLine,
+            ("LOCATION", plan.Location, Palette.White), ("ENVIRONMENT", plan.Environment, Palette.White), ("DIFFICULTY", settings.Difficulty.Name, Palette.Amber));
+    }
+
+    /// <summary>What a briefing says on the left, and the place itself in a frame on the right.</summary>
+    private void DrawPlan(Canvas canvas, float left, string[] steps, string operation, string[] brief, string name, string line,
+        params ReadOnlySpan<(string Label, string Value, Vector4 Color)> facts)
+    {
         const float inner = 440f;
         const float pair = 32f;
-        string[] brief = BriefOf(settings.Difficulty.Waves);
         float body = brief.Length * canvas.LineHeight(TextStyle.Body) * 1.1f;
-        float height = 28f + canvas.LineHeight(TextStyle.Strong) + 24f + body + 10f + (3f * pair) + 24f + MenuPage.ButtonHeight + 28f;
+        float height = 28f + canvas.LineHeight(TextStyle.Strong) + 24f + body + 10f + (facts.Length * pair) + 24f + MenuPage.ButtonHeight + 28f;
         float pictureHeight = canvas.Height * 0.56f;
         float y = (canvas.Height - pictureHeight) / 2f;
         float frame = left + inner + (2f * MenuPage.PanelPad) + 28f;
@@ -213,23 +235,29 @@ internal sealed class GameMenu(OutpostSession session, PlayerSettings settings)
         Shade(canvas, y + 4f, y + pictureHeight - 4f, right - 4f, canvas.Width, stops);
         canvas.Gradient(frame + 4f, y + (pictureHeight * 0.6f), right - frame - 8f, (pictureHeight * 0.4f) - 4f, Palette.Night, 0f, 0.92f, falls: true);
         canvas.Stretched(Icon.OpenFrame, 48f, frame, y, right - frame, pictureHeight, Vector4.One);
-        string waves = $"{settings.Difficulty.Waves} WAVES";
         float foot = y + pictureHeight - 16f - canvas.LineHeight(TextStyle.Body);
-        canvas.Text(frame + 26f, foot, TextStyle.Body, waves, Palette.Pale, spacing: 0f);
+        canvas.Text(frame + 26f, foot, TextStyle.Body, line, Palette.Pale, spacing: 0f);
         foot -= canvas.LineHeight(TextStyle.Large);
-        canvas.Text(frame + 26f, foot, TextStyle.Large, "LAST STAND", Palette.White, spacing: 0.75f);
+        canvas.Text(frame + 26f, foot, TextStyle.Large, name, Palette.White, spacing: 0.75f);
         canvas.Text(frame + 26f, foot - canvas.LineHeight(TextStyle.Label), TextStyle.Label, "OPERATION", Palette.Amber, spacing: 2.25f);
 
         Page.Header("BRIEFING");
-        Page.Steps(2, ["1  WAVE MODE", $"2  {LevelNames[settings.Level]}", "3  MISSION"]);
+        if (steps.Length > 0)
+        {
+            Page.Steps(2, steps);
+        }
+
         Page.Panel(left, y, inner + (2f * MenuPage.PanelPad), height);
         float x = left + MenuPage.PanelPad;
-        float at = Page.Section(x, y + 28f, inner, "OPERATION  /  LAST STAND");
+        float at = Page.Section(x, y + 28f, inner, operation);
         at = Page.Body(x, at, brief) + 10f;
-        Page.Pair(x, at, inner, pair, "LOCATION", "Outpost 07", Palette.White);
-        Page.Pair(x, at + pair, inner, pair, "WAVES", settings.Difficulty.Waves.ToString(CultureInfo.InvariantCulture), Palette.White);
-        Page.Pair(x, at + (2f * pair), inner, pair, "DIFFICULTY", settings.Difficulty.Name, Palette.Amber);
-        Page.Buttons(x, at + (3f * pair) + 24f, ("DEPLOY", MenuCommand.Deploy), ("BACK", MenuCommand.ToTitle));
+        foreach ((string label, string value, Vector4 color) in facts)
+        {
+            Page.Pair(x, at, inner, pair, label, value, color);
+            at += pair;
+        }
+
+        Page.Buttons(x, at + 24f, ("DEPLOY", MenuCommand.Deploy), ("BACK", MenuCommand.ToTitle));
     }
 
     private static string[] BriefOf(int waves) =>
@@ -301,7 +329,7 @@ internal sealed class GameMenu(OutpostSession session, PlayerSettings settings)
     private void DrawPause(Canvas canvas, float left)
     {
         Page.Header("PAUSED");
-        string[] body = session.Waves is WaveMode waves ? BriefOf(waves.Waves) : ["Stealth and reconnaissance"];
+        string[] body = session.Waves is WaveMode waves ? BriefOf(waves.Waves) : [RaidLine];
         (Icon Icon, string Label, MenuCommand Command)[] rows =
         [
             (Icon.Play, "RESUME", MenuCommand.Resume), (Icon.Restart, "RESTART", MenuCommand.AskRestart),
@@ -342,9 +370,16 @@ internal sealed class GameMenu(OutpostSession session, PlayerSettings settings)
             ("TIME", time), ("KILLS", kills.ToString(CultureInfo.InvariantCulture)),
             ("ACCURACY", $"{(session.Combat.ShotsFired == 0 ? 0 : session.Combat.ShotsHit * 100 / session.Combat.ShotsFired)}%")
         ];
-        string tag = session.Waves is null ? "MISSION FAILED" : isWon ? "OUTPOST SECURED" : "OUTPOST LOST";
+        if (session.Raid is RaidMode raid)
+        {
+            rows = [.. rows, ("OBJECTIVES", $"{raid.StepNumber} / {raid.StepCount}")];
+        }
+
+        string[] outcome = isWon && session.Raid is not null ? session.RaidPlan.Outcome : [];
+        float story = outcome.Length == 0 ? 0f : 14f + (outcome.Length * canvas.LineHeight(TextStyle.Body) * 1.1f);
+        string tag = session.Waves is null ? isWon ? "MISSION COMPLETE" : "MISSION FAILED" : isWon ? "OUTPOST SECURED" : "OUTPOST LOST";
         string line = session.Waves is WaveMode waves ? $"Wave {waves.Wave} / {waves.Waves}  •  {kills} eliminations" : "OUTPOST 07";
-        float height = 24f + canvas.LineHeight(TextStyle.Button) + 8f + canvas.LineHeight(TextStyle.Title) + 14f + (rows.Length * pair) + 24f + MenuPage.ButtonHeight + 28f;
+        float height = 24f + canvas.LineHeight(TextStyle.Button) + 8f + canvas.LineHeight(TextStyle.Title) + 14f + (rows.Length * pair) + story + 24f + MenuPage.ButtonHeight + 28f;
         float y = (canvas.Height - height) / 2f;
         Page.Panel(left, y, inner + (2f * MenuPage.PanelPad), height);
         float x = left + MenuPage.PanelPad;
@@ -357,6 +392,11 @@ internal sealed class GameMenu(OutpostSession session, PlayerSettings settings)
         {
             Page.Pair(x, at, inner, pair, label, value, Palette.White);
             at += pair;
+        }
+
+        if (outcome.Length > 0)
+        {
+            at = Page.Body(x, at + 14f, outcome);
         }
 
         Page.Buttons(x, at + 24f, (session.Waves is null ? "RESTART MISSION" : "PLAY AGAIN", MenuCommand.Deploy), ("QUIT TO TITLE", MenuCommand.ToTitle));

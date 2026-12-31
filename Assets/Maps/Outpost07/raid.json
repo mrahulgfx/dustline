@@ -1,0 +1,52 @@
+{
+  // The raid on Outpost 07. Every word here is on the screen and was approved by the owner on 1 January 2027.
+  // Places are [x, z]. Speaking times are the lengths of the recordings, with a breath after each.
+  "briefing": [
+    "Satellite imagery has identified coalition equipment",
+    "inside an abandoned border checkpoint occupied by",
+    "the Saltmen.",
+    "",
+    "Kestrel is deployed outside the perimeter."
+  ],
+  "location": "Southern Karsovia",
+  "environment": "Desert military checkpoint",
+  "outcome": [
+    "The manifest reveals that the missing aircraft was",
+    "transporting a classified device designated HORIZON-01.",
+    "",
+    "Several containers bear Directorate Seven",
+    "identification numbers.",
+    "",
+    "An intercepted radio transmission identifies a second",
+    "facility in the salt flats."
+  ],
+
+  // In the yard before the garage door, well away from the helicopter. Try the way there with the raid tests before moving it.
+  "truck": [9, 21],
+  "truckYawDegrees": 90,
+  "table": [-17.6, 2.2],
+
+  // The way in, skipped with any key. Each picture: where the camera stands [x, y, z], where it looks, how it moves in a
+  // second, how long it lasts, and how wide it sees. The last one drops into the player's own eyes by itself.
+  "opening": [
+    { "from": [-7, 7.6, 40.5], "to": [1.5, 2.5, 0], "slide": [0.4, 0.05, -1.3], "seconds": 3.6, "viewDegrees": 48 },
+    { "from": [-10.6, 3.2, 19.8], "to": [-14, 1.5, 8], "slide": [-0.3, -0.08, -0.4], "seconds": 2.8, "viewDegrees": 46 },
+    { "from": [2, 2.3, 22.9], "to": [9.4, 1.5, 19.6], "slide": [0.35, 0, -0.25], "seconds": 2.6, "viewDegrees": 44 }
+  ],
+  // The way out: from here the camera follows the helicopter.
+  "closingFrom": [6.4, 2.3, 5],
+
+  "steps": [
+    { "goal": "Reach", "text": "INFILTRATE OUTPOST 07", "position": [0, 15], "radiusMeters": 5.5 },
+    { "goal": "Take", "text": "RECOVER THE AIRCRAFT'S CARGO MANIFEST", "position": [-17.6, 2.2], "radiusMeters": 2.8, "prompt": "PRESS E TO TAKE THE MANIFEST" },
+    { "goal": "Photograph", "text": "PHOTOGRAPH THE UNIDENTIFIED MILITARY EQUIPMENT", "position": [6, -10], "radiusMeters": 45, "prompt": "PRESS E TO TAKE THE PHOTOGRAPH",
+      "radio": [
+        { "voice": "talk1_7_0", "speaker": "ADRIAN COLE / KESTREL", "words": "These containers are ours.", "seconds": 2.7 },
+        { "voice": "talk1_7_1", "speaker": "TANYA VOLKOV / ECHO", "words": "That's impossible. According to the records, they were destroyed six months ago.", "seconds": 4.6 },
+        { "voice": "talk1_7_2", "speaker": "DAVID MERCER / SPECTER", "words": "Well, somebody forgot to tell the containers.", "seconds": 2.8 }
+      ] },
+    { "goal": "Destroy", "text": "DESTROY THE FUEL TRUCK", "position": [9, 21], "radiusMeters": 4.8, "prompt": "PRESS E TO PLANT THE CHARGE", "note": "CHARGE SET. GET CLEAR", "seconds": 7 },
+    { "goal": "Hold", "text": "REACH THE EXTRACTION POINT", "position": [13, -5], "radiusMeters": 17, "seconds": 50 },
+    { "goal": "Board", "text": "BOARD THE HELICOPTER", "position": [13, -5], "radiusMeters": 6.5, "prompt": "PRESS E TO CLIMB ABOARD" }
+  ]
+}

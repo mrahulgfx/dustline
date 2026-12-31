@@ -1,5 +1,6 @@
 using System.Numerics;
 using Dustline.Engine.Rendering;
+using Dustline.Engine.Rendering.Cameras;
 using Dustline.Game.AI;
 using Dustline.Game.Characters.Player;
 using Dustline.Game.Combat;
@@ -23,13 +24,23 @@ internal static class Hud
     private const int MostNotices = 4;
     private const float NoticeWidth = 260f;
     private static readonly Vector4 NoteColor = new(0.027f, 0.067f, 0.094f, 0.65f);
+    private static readonly Vector4 Black = new(0f, 0f, 0f, 1f);
     private static readonly Vector4 Shade = new(0f, 0f, 0f, 0.55f);
     private static readonly Vector4 HeadMark = new(1f, 0.745f, 0.208f, 1f);
     private static readonly Vector4 KillMark = new(1f, 0.333f, 0.2f, 1f);
     private static readonly Vector4 SightRed = new(1f, 0.204f, 0.125f, 1f);
 
-    public static void Draw(Canvas canvas, OutpostSession session)
+    /// <param name="canvas">Where to draw.</param>
+    /// <param name="session">What is going on.</param>
+    /// <param name="camera">What this frame is seen through, for marks that hang over a place.</param>
+    public static void Draw(Canvas canvas, OutpostSession session, in FirstPersonCamera camera)
     {
+        if (session.Scene is RaidScene film)
+        {
+            DrawFilm(canvas, session, film);
+            return;
+        }
+
         if (session.Combat is not PlayerCombat combat || !session.Health.IsAlive)
         {
             return;
@@ -46,11 +57,39 @@ internal static class Hud
         DrawCarried(canvas, combat);
         DrawNotices(canvas, session);
         DrawCrosshair(canvas, session.Player, combat);
-        DrawNote(canvas, session.Waves, combat.Weapon);
+        DrawNote(canvas, session, combat.Weapon);
         if (session.Waves is WaveMode waves)
         {
             DrawWave(canvas, waves);
-            DrawBanner(canvas, waves);
+            DrawBanner(canvas, waves.Banner);
+        }
+
+        if (session.Raid is RaidMode raid)
+        {
+            DrawGoal(canvas, raid);
+            if (raid.IsAway && !combat.Weapon.IsScoped)
+            {
+                DrawMarker(canvas, session, raid.Current!, camera);
+            }
+
+            DrawRadio(canvas, raid);
+            DrawBanner(canvas, raid.Banner);
+        }
+    }
+
+    /// <summary>Black bars above and below, and over the first picture the name of the place.</summary>
+    private static void DrawFilm(Canvas canvas, OutpostSession session, RaidScene film)
+    {
+        float bar = canvas.Height * 0.11f * film.Bars;
+        canvas.Box(0f, 0f, canvas.Width, bar, Black);
+        canvas.Box(0f, canvas.Height - bar, canvas.Width, bar, Black);
+        if (film.ShowsPlace)
+        {
+            float opacity = Math.Clamp((film.Seconds - 0.6f) * 2f, 0f, 1f);
+            float left = canvas.Width * 0.05f;
+            float foot = canvas.Height * 0.86f - canvas.LineHeight(TextStyle.Body);
+            canvas.Text(left, foot, TextStyle.Body, session.RaidPlan.Location, Palette.Pale.Faded(opacity), spacing: 0f, hasShadow: true);
+            canvas.Text(left, foot - canvas.LineHeight(TextStyle.Large), TextStyle.Large, "OUTPOST 07", Palette.White.Faded(opacity), spacing: 0.75f, hasShadow: true);
         }
     }
 
@@ -72,6 +111,77 @@ internal static class Hud
         float width = canvas.Text(right, Edge, TextStyle.Small, line[..length], Palette.White, TextAlign.Right, hasShadow: true);
         line.TryWrite($"WAVE {Math.Max(1, waves.Wave):00} / {waves.Waves:00}", out length);
         canvas.Text(right - width - 16f, Edge, TextStyle.Small, line[..length], Palette.Gold, TextAlign.Right, hasShadow: true);
+    }
+
+    /// <summary>Which step is due and what it asks for, where the waves show how many are left.</summary>
+    private static void DrawGoal(Canvas canvas, RaidMode raid)
+    {
+        if (raid.Current is not RaidPlan.Step step)
+        {
+            return;
+        }
+
+        Span<char> line = stackalloc char[32];
+        float right = canvas.Width - Edge;
+        int length;
+        if (raid.SecondsLeft > 0)
+        {
+            line.TryWrite($"{raid.StepNumber + 1:00} / {raid.StepCount:00}   {raid.SecondsLeft} S", out length);
+        }
+        else
+        {
+            line.TryWrite($"{raid.StepNumber + 1:00} / {raid.StepCount:00}", out length);
+        }
+
+        // On a strip of its own, or it would be lost against the sky.
+        float count = canvas.LineHeight(TextStyle.Small);
+        float goal = canvas.LineHeight(TextStyle.Button);
+        float width = MathF.Max(canvas.Measure(TextStyle.Button, step.Text), canvas.Measure(TextStyle.Small, line[..length])) + 28f;
+        canvas.Box(right - width, Edge - 8f, width, count + goal + 20f, NoteColor);
+        canvas.Text(right - 14f, Edge, TextStyle.Small, line[..length], Palette.Gold, TextAlign.Right);
+        canvas.Text(right - 14f, Edge + count + 4f, TextStyle.Button, step.Text, Palette.White, TextAlign.Right);
+    }
+
+    /// <summary>A diamond over the place of the step with the distance. Out of view it waits at the edge on that side.</summary>
+    private static void DrawMarker(Canvas canvas, OutpostSession session, RaidPlan.Step step, in FirstPersonCamera camera)
+    {
+        const float height = 1.8f;
+        var place = new Vector3(step.Place.X, session.CollisionWorld.GroundHeight(step.Place) + height, step.Place.Y);
+        Vector3 seen = Vector3.Transform(place, camera.CreateViewMatrix());
+        float ahead = MathF.Max(MathF.Abs(seen.Z), 0.05f);
+        Vector2 at = new Vector2(seen.X, -seen.Y) * (camera.HorizontalFocalScale * canvas.Width / ahead);
+        // It stays clear of the goal, the body and the gun in the corners.
+        var room = new Vector2((canvas.Width / 2f) - 60f, canvas.Height * 0.22f);
+        float over = MathF.Max(MathF.Abs(at.X) / room.X, MathF.Abs(at.Y) / room.Y);
+        if (seen.Z > 0f || over > 1f)
+        {
+            at /= MathF.Max(over, 1e-4f);
+        }
+
+        at += new Vector2(canvas.Width, canvas.Height) / 2f;
+        canvas.Turned(OverlayKind.Shape, at, new Vector2(6.5f), MathF.PI / 4f, Shade);
+        canvas.Turned(OverlayKind.Shape, at, new Vector2(4.8f), MathF.PI / 4f, Palette.Gold);
+        Span<char> meters = stackalloc char[16];
+        meters.TryWrite($"{(int)MathF.Round(Vector2.Distance(session.Player.Position, step.Place))} M", out int length);
+        canvas.Text(at.X, at.Y + 10f, TextStyle.Label, meters[..length], Palette.White, TextAlign.Middle, hasShadow: true);
+    }
+
+    /// <summary>Who speaks over the radio and what they say, on a dark strip.</summary>
+    private static void DrawRadio(Canvas canvas, RaidMode raid)
+    {
+        if (raid.Speaking is not RaidPlan.RadioLine line)
+        {
+            return;
+        }
+
+        float middle = canvas.Width / 2f;
+        float label = canvas.LineHeight(TextStyle.Label);
+        float words = canvas.LineHeight(TextStyle.Body);
+        float top = canvas.Height * 0.76f;
+        float width = MathF.Max(canvas.Measure(TextStyle.Body, line.Words, 0f), canvas.Measure(TextStyle.Label, line.Speaker, 1.1f)) + 32f;
+        canvas.Box(middle - (width / 2f), top - 8f, width, label + words + 18f, NoteColor);
+        canvas.Text(middle, top, TextStyle.Label, line.Speaker, Palette.Gold, TextAlign.Middle, 1.1f);
+        canvas.Text(middle, top + label + 2f, TextStyle.Body, line.Words, Palette.White, TextAlign.Middle, 0f);
     }
 
     /// <summary>A body that empties from the head down, standing or kneeling like the player, and the exact number.</summary>
@@ -259,8 +369,8 @@ internal static class Hud
         }
     }
 
-    /// <summary>One short line about the gun or the next wave.</summary>
-    private static void DrawNote(Canvas canvas, WaveMode? waves, PlayerWeapon weapon)
+    /// <summary>One short line about the gun, what can be done here, or the next wave.</summary>
+    private static void DrawNote(Canvas canvas, OutpostSession session, PlayerWeapon weapon)
     {
         Span<char> buffer = stackalloc char[32];
         scoped ReadOnlySpan<char> note = "";
@@ -268,7 +378,15 @@ internal static class Hud
         {
             note = "RELOADING";
         }
-        else if (waves is { UntilNext: > 0f, Wave: > 0 })
+        else if (session.Raid is { Note.Length: > 0 } burning)
+        {
+            note = burning.Note;
+        }
+        else if (session.Raid is { Prompt.Length: > 0 } raid)
+        {
+            note = raid.Prompt;
+        }
+        else if (session.Waves is { UntilNext: > 0f, Wave: > 0 } waves)
         {
             buffer.TryWrite($"WAVE {waves.Wave + 1} IN {(int)MathF.Ceiling(waves.UntilNext)}", out int length);
             note = buffer[..length];
@@ -290,9 +408,9 @@ internal static class Hud
         canvas.Text(canvas.Width / 2f, top, TextStyle.Small, note, Palette.White, TextAlign.Middle);
     }
 
-    private static void DrawBanner(Canvas canvas, WaveMode waves)
+    private static void DrawBanner(Canvas canvas, (string Title, string Line, float SecondsLeft) banner)
     {
-        (string title, string line, float left) = waves.Banner;
+        (string title, string line, float left) = banner;
         float opacity = Math.Clamp(MathF.Min(left * 3f, (WaveMode.BannerSeconds - left) * 6f), 0f, 1f);
         if (opacity <= 0f)
         {

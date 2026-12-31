@@ -181,6 +181,18 @@ public sealed class GuardSquad
         }
     }
 
+    /// <summary>A loud noise that nobody fired at them: whoever hears it goes to look.</summary>
+    internal void Hear(Vector3 at, float meters)
+    {
+        foreach (Guard guard in Guards)
+        {
+            if (guard.Body.IsAlive && guard.Alert != GuardAlert.Fight && Vector3.Distance(at, guard.Body.Feet) < meters)
+            {
+                guard.Investigate(at, 0.5f);
+            }
+        }
+    }
+
     /// <summary>Whether the player stands over a fallen guard whose rounds nobody has taken yet, and takes them.</summary>
     public bool TryTakeRounds()
     {

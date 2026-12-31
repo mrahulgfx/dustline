@@ -17,6 +17,7 @@ public sealed class WaveMode
     private const int MostAtOnce = 9;
     private const float NearestMeters = 13f;
     private const float NearMeters = 17f;
+    private const float RoomMeters = 1.5f;
 
     private static readonly Vector2[] Places =
     [
@@ -106,7 +107,7 @@ public sealed class WaveMode
 
         Wave++;
         Alive = 0;
-        foreach (Vector2 place in ChoosePlaces(Math.Min(CountFor(Wave), _squad.Guards.Length)))
+        foreach (Vector2 place in ChoosePlaces(_squad, _session.Player.Position, Math.Min(CountFor(Wave), _squad.Guards.Length)))
         {
             _squad.Guards[Alive].Hunt(_squad, place, _squad.Roll() * MathF.Tau);
             Alive++;
@@ -117,15 +118,19 @@ public sealed class WaveMode
     }
 
     /// <summary>They come from out of sight and not from close by, as long as there are such places.</summary>
-    private Vector2[] ChoosePlaces(int count)
+    /// <param name="squad">Who comes.</param>
+    /// <param name="player">Where the player stands.</param>
+    /// <param name="count">How many places are needed.</param>
+    /// <param name="isTaken">Whether some of them may already stand in the outpost and need room.</param>
+    internal static Vector2[] ChoosePlaces(GuardSquad squad, Vector2 player, int count, bool isTaken = false)
     {
-        Vector2 player = _session.Player.Position;
         bool IsSeen(Vector2 place)
         {
-            var head = new Vector3(place.X, _squad.World.GroundHeight(place) + 1.5f, place.Y);
-            return Vector2.Distance(place, player) < NearMeters || _squad.World.IsLineClear(head, _squad.PlayerEye);
+            var head = new Vector3(place.X, squad.World.GroundHeight(place) + 1.5f, place.Y);
+            return Vector2.Distance(place, player) < NearMeters || squad.World.IsLineClear(head, squad.PlayerEye);
         }
 
-        return [.. Places.Select(_squad.Grid.FindFree).Where(place => Vector2.Distance(place, player) > NearestMeters).OrderBy(IsSeen).Take(count)];
+        bool IsFree(Vector2 place) => !isTaken || !squad.Guards.Any(guard => guard.Body.IsAlive && Vector2.Distance(guard.Body.Position, place) < RoomMeters);
+        return [.. Places.Select(squad.Grid.FindFree).Where(place => Vector2.Distance(place, player) > NearestMeters && IsFree(place)).OrderBy(IsSeen).Take(count)];
     }
 }

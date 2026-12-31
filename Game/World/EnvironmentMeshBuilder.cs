@@ -3,6 +3,7 @@ using Dustline.Engine.Graphics.Resources;
 using Dustline.Engine.Physics;
 using Dustline.Engine.Resources.Materials;
 using Dustline.Engine.Resources.Models;
+using Dustline.Engine.Resources.Textures;
 using Dustline.Engine.Scene;
 
 namespace Dustline.Game.World;
@@ -181,6 +182,66 @@ public static class EnvironmentMeshBuilder
             new Vector3(p2.X, p2.Y, center.Z + 0.05f));
 
         return new ModelPrimitivePart($"Sign_{sign.SignIndex}", vertices, indices, material, bounds);
+    }
+
+    /// <summary>Height of the table top over the floor.</summary>
+    public const float TableHeightMeters = 0.89f;
+
+    /// <summary>The wooden table on which the manifest lies.</summary>
+    /// <param name="floor">Middle of the table on the floor.</param>
+    public static ModelPrimitivePart CreateTable(Vector3 floor)
+    {
+        const float top = 0.06f;
+        AxisAlignedBox Part(float x, float y, float z, Vector3 size) => new(
+            floor + new Vector3(x, y, z) - new Vector3(size.X / 2f, 0f, size.Z / 2f), floor + new Vector3(x, y + size.Y, z) + new Vector3(size.X / 2f, 0f, size.Z / 2f));
+        var leg = new Vector3(0.07f, TableHeightMeters - top, 0.07f);
+        return CreateBoxes("ManifestTable", DustlineMaterialCatalog.TryResolveSharedFinish("wood")!,
+            Part(0f, TableHeightMeters - top, 0f, new Vector3(1.4f, top, 0.8f)),
+            Part(-0.62f, 0f, -0.34f, leg), Part(0.62f, 0f, -0.34f, leg), Part(-0.62f, 0f, 0.34f, leg), Part(0.62f, 0f, 0.34f, leg));
+    }
+
+    /// <summary>The manifest: a bound book with its pages, resting on the origin.</summary>
+    public static LoadedModelAsset CreateManifest()
+    {
+        ModelPrimitivePart cover = CreateBoxes("manifest_cover", new SurfaceMaterialDefinition { Name = "manifest_cover", BaseColorFactor = new Vector4(0.05f, 0.09f, 0.06f, 1f), RoughnessFactor = 0.6f },
+            new AxisAlignedBox(new(-0.16f, 0f, -0.12f), new(0.16f, 0.008f, 0.12f)), new AxisAlignedBox(new(-0.16f, 0.042f, -0.12f), new(0.16f, 0.05f, 0.12f)),
+            new AxisAlignedBox(new(-0.166f, 0f, -0.12f), new(-0.158f, 0.05f, 0.12f)));
+        ModelPrimitivePart pages = CreateBoxes("manifest_pages", new SurfaceMaterialDefinition { Name = "manifest_pages", BaseColorFactor = new Vector4(0.62f, 0.57f, 0.45f, 1f), RoughnessFactor = 0.9f },
+            new AxisAlignedBox(new(-0.157f, 0.008f, -0.114f), new(0.152f, 0.042f, 0.114f)));
+        return new LoadedModelAsset("manifest", [new ModelLodLevel(0, [cover, pages])], cover.LocalBounds, new Dictionary<string, DecodedTextureData>());
+    }
+
+    /// <summary>Boxes with a flat picture on every side, one meter to a repeat.</summary>
+    private static ModelPrimitivePart CreateBoxes(string name, SurfaceMaterialDefinition material, params ReadOnlySpan<AxisAlignedBox> boxes)
+    {
+        var vertices = new List<TexturedVertex>(boxes.Length * 24);
+        var indices = new List<uint>(boxes.Length * 36);
+        Vector3 min = new(float.PositiveInfinity), max = new(float.NegativeInfinity);
+        ReadOnlySpan<(Vector3 Normal, Vector3 Along)> sides =
+        [
+            (Vector3.UnitX, -Vector3.UnitZ), (-Vector3.UnitX, Vector3.UnitZ), (Vector3.UnitY, Vector3.UnitX),
+            (-Vector3.UnitY, Vector3.UnitX), (Vector3.UnitZ, Vector3.UnitX), (-Vector3.UnitZ, -Vector3.UnitX)
+        ];
+        foreach (AxisAlignedBox box in boxes)
+        {
+            Vector3 middle = (box.Min + box.Max) / 2f;
+            Vector3 half = (box.Max - box.Min) / 2f;
+            (min, max) = (Vector3.Min(min, box.Min), Vector3.Max(max, box.Max));
+            foreach ((Vector3 normal, Vector3 along) in sides)
+            {
+                Vector3 up = Vector3.Cross(normal, along);
+                uint first = (uint)vertices.Count;
+                foreach ((float u, float v) in (ReadOnlySpan<(float, float)>)[(-1f, -1f), (1f, -1f), (1f, 1f), (-1f, 1f)])
+                {
+                    Vector3 at = middle + ((normal + (along * u) + (up * v)) * half);
+                    vertices.Add(new TexturedVertex(at, normal, new Vector4(along, 1f), new Vector2(Vector3.Dot(at, along), -Vector3.Dot(at, up)), Vector4.One));
+                }
+
+                indices.AddRange([first, first + 1, first + 2, first, first + 2, first + 3]);
+            }
+        }
+
+        return new ModelPrimitivePart(name, [.. vertices], [.. indices], material, new AxisAlignedBox(min, max));
     }
 
     internal static float SmoothStep(float value, float edge0, float edge1)

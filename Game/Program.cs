@@ -32,6 +32,7 @@ internal static class Program
         OutpostCharacters characters = OutpostCharacters.Load(OutpostAssets.Root);
         var targets = new ShotTargets(characters.Soldiers);
         PlayerCombat combat = PlayerCombat.LoadRack(OutpostAssets.Root, characters.Models, targets);
+        SetPieces pieces = SetPieces.Load(OutpostAssets.Root, outpostLevel, characters.Models);
         var session = new OutpostSession(
             outpostLevel,
             playerSettings: Characters.Player.PlayerMovementSettings.Default with
@@ -41,11 +42,17 @@ internal static class Program
             },
             horizontalFocalScale: configuration.Graphics.HorizontalFocalScale,
             soldiers: characters.Soldiers,
-            combat: combat);
+            combat: combat,
+            pieces: pieces);
 
         int liveArgument = Array.IndexOf(args, "--live");
         LiveRefresh? live = liveArgument >= 0 && liveArgument + 1 < args.Length ? new LiveRefresh(args[liveArgument + 1]) : null;
-        live?.ReturnToPlace(session);
+        if (live is not null)
+        {
+            session.StartRaid(Difficulty.Normal);
+            live.ReturnToPlace(session);
+        }
+
 
         bool isFullscreen = configuration.Graphics.Fullscreen && !isCheck && live is null && !args.Contains("--window", StringComparer.OrdinalIgnoreCase);
         UiSheet? sheet = null;
@@ -77,6 +84,7 @@ internal static class Program
                 outpostLevel,
                 characters.Models,
                 targets,
+                pieces,
                 sheet,
                 configuration.Graphics.VerticalSync,
                 forceSoftware,
@@ -102,12 +110,17 @@ internal static class Program
     }
 
     /// <summary>Hands every model on to the renderer and lets bullets meet the same triangles.</summary>
-    private static IEnumerable<ModelInstances> Scenery(string root, LevelData level, ShotTargets targets)
+    private static IEnumerable<ModelInstances> Scenery(string root, LevelData level, ShotTargets targets, SetPieces pieces)
     {
-        foreach (ModelInstances instances in OutpostAssets.Load(root, level))
+        targets.AddScenery(pieces.Truck);
+        foreach (ModelInstances instances in OutpostAssets.Load(root, level, pieces.HelicopterAsset))
         {
             targets.AddScenery(instances);
-            yield return instances;
+            // The helicopter flies away at the end, so it is drawn with what moves.
+            if (instances.Model != pieces.HelicopterAsset)
+            {
+                yield return instances;
+            }
         }
     }
 
@@ -119,6 +132,7 @@ internal static class Program
         LevelData level,
         IReadOnlyList<LoadedModelAsset> movingModels,
         ShotTargets targets,
+        SetPieces pieces,
         UiSheet? sheet,
         bool verticalSync,
         bool forceSoftware,
@@ -139,11 +153,13 @@ internal static class Program
 
                 string root = OutpostAssets.Root;
                 dx12Renderer.LoadScene(Path.Combine(AppContext.BaseDirectory, "Shaders", "Materials", "TexturedEnvironment.hlsl"),
-                    root, Scenery(root, level, targets), level.Environment, movingModels);
+                    root, Scenery(root, level, targets, pieces), level.Environment, movingModels);
                 foreach (LoadedModelAsset model in movingModels)
                 {
                     model.ReleaseTextures();
                 }
+
+                pieces.HelicopterAsset.ReleaseTextures();
 
                 // Loading leaves over a gigabyte behind. Hand it back now, or it stays until a collection halts a fight.
                 GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);

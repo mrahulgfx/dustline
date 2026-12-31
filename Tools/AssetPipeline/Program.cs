@@ -32,6 +32,7 @@ internal static class Program
         "talk6_8_0", "talk6_8_1", "talk6_8_2", "talk6_8_3", "talk7_9_0", "talk7_9_1",
         "talk7_9_2", "talk8_3_0", "talk8_3_1", "talk8_3_2", "talk9_8_0", "talk9_8_1",
         "talk9_8_2", "talk9_8_3", "talk9_8_4", "talk9_8_5", "music_menu",
+        "boom0", "boom1", "beep", "rotor", "camera_off",
         "cover", "belt", "ak0", "ak1", "ak2", "eagle0", "eagle1", "eagle2", "lmg0", "lmg1", "lmg2"
     ];
 
@@ -101,6 +102,7 @@ internal static class Program
         new("models/security_light.glb", "Models/Props/security_light.glb", "Prop", "Approved wall security floodlight (LOD0..2)"),
         new("models/exterior_aircon_unit.glb", "Models/Props/exterior_aircon_unit.glb", "Prop", "Approved industrial HVAC unit (LOD0..2)"),
         new("models/utility_box_01.glb", "Models/Props/utility_box_01.glb", "Prop", "Approved electrical utility cabinet (LOD0..2)"),
+        new("models/charge.glb", "Models/Props/charge.glb", "Prop", "Original Dustline demolition charge"),
         new("models/cctv.glb", "Models/Props/cctv.glb", "Prop", "Original Dustline security camera"),
         new("models/crate.glb", "Models/Props/crate.glb", "Prop", "Original Dustline tactical weapon case"),
         new("models/terminal.glb", "Models/Props/terminal.glb", "Prop", "Original Dustline command terminal"),

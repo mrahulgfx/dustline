@@ -17,6 +17,9 @@ public static class OutpostAssets
     private const float FootingReachMeters = 1.2f;
     private const float GrassDistanceMeters = 60f;
     private const float ShrubDistanceMeters = 110f;
+    private const float TruckHalfWidthMeters = 1.2f;
+    private const float TruckHalfLengthMeters = 3.75f;
+    private const float TruckHeightMeters = 3.1f;
 
     public static string Root => Path.Combine(AppContext.BaseDirectory, "Assets");
 
@@ -30,11 +33,30 @@ public static class OutpostAssets
         LevelEnvironment.Road? passRoad = environment.Roads.Count > 0 ? environment.Roads[0] : null;
         var ground = compound.LodLevels[0].Parts
             .Select(part => Single(IsMountain(part) ? MountainRingBuilder.Fit(part, passRoad) : part));
-        return LevelGeometryLoader.LoadFromFile(Path.Combine(directory, "outpost.txt")) with
+        RaidPlan plan = RaidPlan.Load(root ?? Root);
+        LevelData level = LevelGeometryLoader.LoadFromFile(Path.Combine(directory, "outpost.txt"));
+        level = new LevelData(level.Name, [.. level.CollisionBoxes, .. RaidBoxes(plan)], level.Props, level.Signs)
         {
             Environment = environment,
             StaticGeometry = [.. ground, Single(EnvironmentMeshBuilder.CreateOutpostDesertTerrain(environment))]
         };
+        var table = new Vector2(plan.Table[0], plan.Table[1]);
+        return level with
+        {
+            StaticGeometry = [.. level.StaticGeometry, Single(EnvironmentMeshBuilder.CreateTable(new Vector3(table.X, IndexGround(level).HeightAt(table), table.Y)))]
+        };
+    }
+
+    /// <summary>What people cannot walk through where the raid has put something: the fuel truck and the table.</summary>
+    private static AxisAlignedBox[] RaidBoxes(RaidPlan plan)
+    {
+        static AxisAlignedBox Around(float[] place, Vector3 half) =>
+            new(new Vector3(place[0] - half.X, 0f, place[1] - half.Z), new Vector3(place[0] + half.X, half.Y * 2f, place[1] + half.Z));
+        // Boxes stand square to the world, and so does the truck.
+        (float sin, float cos) = MathF.SinCos(float.DegreesToRadians(plan.TruckYawDegrees));
+        var truck = new Vector3((TruckHalfWidthMeters * MathF.Abs(cos)) + (TruckHalfLengthMeters * MathF.Abs(sin)), TruckHeightMeters / 2f,
+            (TruckHalfWidthMeters * MathF.Abs(sin)) + (TruckHalfLengthMeters * MathF.Abs(cos)));
+        return [Around(plan.Truck, truck), Around(plan.Table, new Vector3(0.7f, EnvironmentMeshBuilder.TableHeightMeters / 2f, 0.4f))];
     }
 
     /// <summary>Indexes the walkable desert ground.</summary>
@@ -43,7 +65,11 @@ public static class OutpostAssets
     /// <summary>Indexes the mountains, which stand in the way instead of being walked on.</summary>
     public static TerrainSurface IndexMountains(LevelData level) => Index(level, IsMountain);
 
-    public static IEnumerable<ModelInstances> Load(string root, LevelData level)
+    /// <summary>Everything that stands still, with drums painted red because they burst when shot.</summary>
+    /// <param name="root">The assets directory.</param>
+    /// <param name="level">The level.</param>
+    /// <param name="helicopter">The helicopter if it is loaded already. Its pictures take a while to unpack.</param>
+    public static IEnumerable<ModelInstances> Load(string root, LevelData level, LoadedModelAsset? helicopter = null)
     {
         foreach (var model in level.StaticGeometry)
         {
@@ -62,7 +88,14 @@ public static class OutpostAssets
             {
                 throw new FileNotFoundException($"Outpost prop '{group.Key}' missing under {root}/Models.");
             }
-            yield return new(GlbModelLoader.LoadFromFile(path, group.Key, DustlineMaterialCatalog.TryResolvePropFinish),
+            LoadedModelAsset loaded = helicopter is not null && group.Key == SetPieces.HelicopterModel ? helicopter
+                : GlbModelLoader.LoadFromFile(path, group.Key, DustlineMaterialCatalog.TryResolvePropFinish);
+            if (group.Key == SetPieces.DrumModel)
+            {
+                PaintRed(loaded);
+            }
+
+            yield return new(loaded,
                 group.Select(prop => prop.CreateWorldMatrix()).ToArray())
             {
                 MaxDistanceMeters = group.Key switch
@@ -72,6 +105,29 @@ public static class OutpostAssets
                     _ => ModelInstances.DefaultMaxDistanceMeters
                 }
             };
+        }
+    }
+
+    /// <summary>Turns the blue paint of the drums red and leaves bare metal and rubber as they are.</summary>
+    private static void PaintRed(LoadedModelAsset drum)
+    {
+        string? paint = drum.LodLevels[0].Parts[0].Material.BaseColorTextureKey;
+        if (paint is null || !drum.EmbeddedTextures.TryGetValue(paint, out DecodedTextureData? picture))
+        {
+            return;
+        }
+
+        foreach (TextureMipLevel level in picture.MipLevels)
+        {
+            byte[] bytes = level.Bytes;
+            for (int i = 0; i < bytes.Length; i += 4)
+            {
+                float share = Math.Clamp((bytes[i + 2] - bytes[i]) / 28f, 0f, 1f);
+                float tone = (0.3f * bytes[i]) + (0.55f * bytes[i + 1]) + (0.15f * bytes[i + 2]);
+                bytes[i] = (byte)float.Lerp(bytes[i], MathF.Min(255f, (tone * 1.75f) + 18f), share);
+                bytes[i + 1] = (byte)float.Lerp(bytes[i + 1], (tone * 0.42f) + 6f, share);
+                bytes[i + 2] = (byte)float.Lerp(bytes[i + 2], (tone * 0.3f) + 4f, share);
+            }
         }
     }
 

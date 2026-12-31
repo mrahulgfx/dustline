@@ -27,6 +27,8 @@ public sealed class WinFormsInputCollector
     private bool _firePressed;
     private bool _aimHeld;
     private bool _reloadPressed;
+    private bool _usePressed;
+    private bool _anyPressed;
     private int _weaponNumber;
     private int _wheel;
 
@@ -45,6 +47,9 @@ public sealed class WinFormsInputCollector
             _reloadPressed = true;
         }
 
+        _usePressed |= key == Keys.E;
+        _anyPressed = true;
+
         if (key is >= Keys.D1 and <= Keys.D9)
         {
             _weaponNumber = key - Keys.D0;
@@ -55,6 +60,7 @@ public sealed class WinFormsInputCollector
 
     public void OnMouseButton(MouseButtons button, bool isDown)
     {
+        _anyPressed |= isDown;
         if (button == MouseButtons.Left)
         {
             _fireHeld = isDown;
@@ -84,7 +90,7 @@ public sealed class WinFormsInputCollector
         _heldKeys.Clear();
         _crouchPressed = false;
         _pendingMousePixels = Vector2.Zero;
-        _fireHeld = _firePressed = _aimHeld = _reloadPressed = false;
+        _fireHeld = _firePressed = _aimHeld = _reloadPressed = _usePressed = _anyPressed = false;
         _weaponNumber = _wheel = 0;
     }
 
@@ -112,6 +118,8 @@ public sealed class WinFormsInputCollector
             Crouch = _heldKeys.Contains(Keys.C),
             CrouchPressed = _crouchPressed,
             ReloadPressed = _reloadPressed,
+            UsePressed = _usePressed,
+            AnyPressed = _anyPressed,
             WeaponNumber = _weaponNumber,
             // Fine wheels send parts of a notch, which add up.
             WeaponSteps = _wheel / WheelNotch
@@ -119,7 +127,7 @@ public sealed class WinFormsInputCollector
         _weaponNumber = 0;
         _wheel %= WheelNotch;
         _pendingMousePixels = Vector2.Zero;
-        _firePressed = _reloadPressed = _crouchPressed = false;
+        _firePressed = _reloadPressed = _crouchPressed = _usePressed = _anyPressed = false;
         return input;
     }
 

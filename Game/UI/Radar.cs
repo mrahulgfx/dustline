@@ -72,6 +72,14 @@ internal static class Radar
             }
         }
 
+        if (session.Raid?.Current is RaidPlan.Step step)
+        {
+            Vector2 at = OnRadar(step.Place);
+            float most = Radius - 6f;
+            at = at.Length() > most ? Vector2.Normalize(at) * most : at;
+            canvas.Turned(OverlayKind.Shape, middle + at, new Vector2(3.4f), MathF.PI / 4f, Palette.Gold);
+        }
+
         canvas.Disc(middle, Radius, Rim, border: 1f);
         canvas.Turned(OverlayKind.Triangle, middle, new Vector2(3.4f, 5f), 0f, Palette.Gold);
     }

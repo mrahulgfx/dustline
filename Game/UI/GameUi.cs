@@ -32,6 +32,7 @@ public sealed class GameUi
         _canvas = new Canvas(sheet);
         _menu = new GameMenu(session, settings);
         session.EndsWithDeath = true;
+        session.ShowsScenes = true;
         if (session.Combat is not null)
         {
             // The HUD has a crosshair of its own.
@@ -53,7 +54,7 @@ public sealed class GameUi
 
     private MenuPage.Entry Lit => _menu.Page.Entries[Math.Min(_menu.Page.Focus, _menu.Page.Entries.Count - 1)];
 
-    /// <summary>Goes straight into the patrolled outpost.</summary>
+    /// <summary>Goes straight into the outpost.</summary>
     public void Play()
     {
         _home = GameScreen.Paused;
@@ -140,6 +141,9 @@ public sealed class GameUi
     {
         switch (Screen)
         {
+            case GameScreen.Playing when _session.Scene is not null:
+                _session.SkipScene();
+                break;
             case GameScreen.Playing:
                 Pause();
                 break;
@@ -151,7 +155,7 @@ public sealed class GameUi
                 break;
             case GameScreen.Result:
                 break;
-            case GameScreen.Difficulty or GameScreen.Briefing:
+            case GameScreen.Difficulty or GameScreen.Briefing or GameScreen.Orders:
                 Show(GameScreen.Title);
                 break;
             default:
@@ -168,9 +172,8 @@ public sealed class GameUi
         int number = command == MenuCommand.None ? 0 : Lit.Number;
         switch (command)
         {
-            case MenuCommand.Patrol:
-                _session.StartPatrols(_settings.Difficulty);
-                Play();
+            case MenuCommand.Raid:
+                Show(GameScreen.Orders);
                 break;
             case MenuCommand.Waves:
                 // Asked once and then remembered. The step at the top of the page leads back to it.
@@ -187,13 +190,14 @@ public sealed class GameUi
                 SetLevel(number);
                 break;
             case MenuCommand.Deploy:
-                if (Screen == GameScreen.Briefing || _session.Waves is not null)
+                if (Screen == GameScreen.Briefing || (Screen != GameScreen.Orders && _session.Waves is not null))
                 {
                     _session.StartWaves(_settings.Difficulty);
                 }
                 else
                 {
-                    _session.StartPatrols(_settings.Difficulty);
+                    // Whoever starts again has seen the place.
+                    _session.StartRaid(_settings.Difficulty, hasOpening: Screen == GameScreen.Orders);
                 }
 
                 Play();
@@ -234,19 +238,19 @@ public sealed class GameUi
             Show(GameScreen.Result);
         }
 
+        RenderFrameState frame = HasMusic
+            ? _session.BuildMenuFrame(isOverview: Screen is GameScreen.Briefing or GameScreen.Orders, (float)_clock.Elapsed.TotalSeconds)
+            : _session.BuildRenderFrame(part, look);
         _canvas.Begin(pixelWidth, pixelHeight, isMenu: !IsPlaying);
         if (IsPlaying)
         {
-            Hud.Draw(_canvas, _session);
+            Hud.Draw(_canvas, _session, frame.Camera);
         }
         else
         {
             _menu.Draw(_canvas, Screen);
         }
 
-        RenderFrameState frame = HasMusic
-            ? _session.BuildMenuFrame(isOverview: Screen == GameScreen.Briefing, (float)_clock.Elapsed.TotalSeconds)
-            : _session.BuildRenderFrame(part, look);
         return frame with { Overlay = _canvas.Quads };
     }
 

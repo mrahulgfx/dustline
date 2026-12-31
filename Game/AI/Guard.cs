@@ -95,6 +95,13 @@ public sealed class Guard
         BeginFight(squad.PlayerEye);
     }
 
+    /// <summary>Leaves the post for good and goes for the player.</summary>
+    internal void Pursue(Vector3 player)
+    {
+        Hunts = true;
+        BeginFight(player);
+    }
+
     /// <summary>Goes to look at a place.</summary>
     /// <param name="place">Where, in world meters.</param>
     /// <param name="awareness">How sure they are by now, at least.</param>
