@@ -191,7 +191,10 @@ internal static class AudioTests
             && cues[2].Name == "goshawk_indoor" && cues[3].Name == "flow_indoor"
             && Takes.GoshawkFar.Contains(cues[4].Name) && cues[5].Name == "flow_indoor"
             && Takes.Rifle.Contains(cues[6].Name), "Wrong rifle report.");
-        AssertNear(cues[0].Volume, 0.34f, 1e-6f, "Close guard level");
+        AssertNear(cues[0].Volume, 0.39f, 1e-6f, "Close guard level");
+        AssertNear(cues[1].Volume, 0.45f, 1e-6f, "Distant guard level");
+        AssertNear(cues[4].Volume, 0.33f, 1e-6f, "Fallback guard level");
+        AssertNear(cues[0].Reach, 26f, 1e-6f, "Guard half-volume distance");
         AssertTrue(cues.Where(cue => cue.Reach > 0f).All(cue => cue.Speed is >= 1f and <= 1.04f),
             "Guard shots must play at natural speed or slightly faster.");
         AssertTrue(cues[1].Volume > cues[0].Volume && cues[1].Volume < cues[3].Volume,

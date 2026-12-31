@@ -64,13 +64,14 @@ public sealed class SoundCues
 
     internal void GuardShot(Vector3 muzzle, float distance)
     {
-        const float reach = 15f;
+        // Keep the recorded perspective change independent of the half-volume distance.
+        const float reach = 26f;
+        bool distant = distance > 15f;
         bool isRoom = Indoors(muzzle);
         string report = !HasGoshawkReports ? Take(Takes.GoshawkFar)
-            : distance > reach ? "goshawk_distant"
+            : distant ? "goshawk_distant"
             : isRoom ? "goshawk_indoor" : "goshawk_close";
-        // The distant take starts beyond half volume. The two fallback recordings are hotter.
-        float volume = !HasGoshawkReports ? 0.29f : distance > reach ? 0.43f : 0.34f;
+        float volume = !HasGoshawkReports ? 0.33f : distant ? 0.45f : 0.39f;
         Add(new(report, volume, 1f + (Roll() * 0.04f), muzzle, reach, false, isRoom ? 0f : 1f));
     }
 

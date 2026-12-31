@@ -68,7 +68,7 @@ the sound alone. AI hearing still uses each weapon's noise radius.
 | SHIKRA | 1.00 | 1.00-1.08 | No |
 | ALTAI | 0.65 | 1.00-1.08 | No |
 | SAKER | 0.60 | 1.00-1.08 | No |
-| GOSHAWK nearby / beyond 15 m / fallback | 0.34 / 0.43 / 0.29 | 1.00-1.04 | Yes |
+| GOSHAWK nearby / beyond 15 m / fallback | 0.39 / 0.45 / 0.33 | 1.00-1.04 | Yes |
 
 `shotVolume` in the weapon definition controls local gain. The quiet guns play a little
 faster to keep the attack distinct. SAKER combines local .30-06 and Blackout recordings
@@ -78,11 +78,11 @@ and the closing click at 0.45 to 0.50 s, well before the next shot at 0.92 s. ME
 In rooms there is no reverb send. LANNER uses `flow_indoor` there when available.
 GOSHAWK uses `goshawk_distant` beyond 15 m and `goshawk_close` or `goshawk_indoor`
 at closer ranges. If any of those are absent it uses `goshawk_far0` and `goshawk_far1`.
-The distant recording starts beyond half volume. The fallback recordings need less gain.
+Guard shots reach half volume at 26 m. The fallback recordings need less gain.
 
 GOSHAWK now plays at natural speed or slightly faster. The guard firing interval
 remains 0.115 s. All six player weapons led individual guard shots by at least
-2.6 dB in the loudest sliding 10 ms, including SHIKRA. The offline check sampled
+1.4 dB in the loudest sliding 10 ms, including SHIKRA. The offline check sampled
 speeds at 0.01 intervals with centred sources, the Windows reverb impulse and
 no radio. Multiple guards firing together can be louder.
 
