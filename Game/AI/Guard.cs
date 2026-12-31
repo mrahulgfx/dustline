@@ -46,6 +46,8 @@ public sealed class Guard
         Reset();
     }
 
+    internal GuardSounds Audio { get; } = new();
+
     public Soldier Body { get; }
 
     public int Number { get; }
@@ -70,6 +72,7 @@ public sealed class Guard
     public void Reset()
     {
         Body.Reset();
+        Audio.Reset();
         _health = Body.Health;
         Alert = GuardAlert.Calm;
         Awareness = 0f;
@@ -241,6 +244,7 @@ public sealed class Guard
             if (!other.Body.IsAlive && !other.IsFound && distance < BodySightMeters && Vector2.Dot(Body.Facing, to) > 0.6f * distance
                 && squad.World.IsLineClear(Body.Eye, other.Body.Feet + new Vector3(0f, 0.6f, 0f)))
             {
+                Audio.Queue("say_body0", 0.4f);
                 other.IsFound = true;
                 squad.Shout(this);
                 Investigate(other.Body.Feet, 0.7f, sweeps: 3);
