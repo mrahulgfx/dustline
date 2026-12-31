@@ -55,7 +55,8 @@ internal static class Program
         if (!forceSoftware)
         {
             int height = isFullscreen ? Screen.PrimaryScreen!.Bounds.Height : configuration.Graphics.WindowHeight;
-            sheet = UiSheet.Draw(OutpostAssets.Root, Canvas.ScaleFor(height));
+            float scale = Canvas.ScaleFor(height);
+            sheet = UiSheet.Draw(OutpostAssets.Root, scale, Silhouettes.DrawAll(characters, combat, scale));
             ui = new GameUi(session, sheet, settings, isCheck ? null : PlayerSettings.DefaultPath);
             if (live is not null)
             {

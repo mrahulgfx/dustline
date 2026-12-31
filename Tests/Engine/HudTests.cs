@@ -3,9 +3,12 @@ using System.Reflection;
 using Dustline.Engine.Input;
 using Dustline.Engine.Physics;
 using Dustline.Engine.Rendering;
+using Dustline.Game.Characters.Player;
+using Dustline.Game.Combat;
 using Dustline.Game.Configuration;
 using Dustline.Game.Platform;
 using Dustline.Game.UI;
+using Dustline.Game.Weapons;
 using Dustline.Game.World;
 
 namespace Dustline.Tests.Engine;
@@ -21,12 +24,105 @@ internal static class HudTests
         runner.Run("HUD: everything stays inside the picture on narrow, usual and wide screens", FitsEveryScreen);
         runner.Run("HUD: a guard counts as seen in view, not behind the player or a wall, and is forgotten on restart", SeesOnlyWhatIsInView);
         runner.Run("HUD: an arc points at whoever is about to notice the player, and goes once the fight begins", ArcPointsAtWatcher);
+        runner.Run("HUD: the body and every gun have an outline of their own, drawn from the game's models", OutlinesComeFromModels);
+        runner.Run("HUD: the figure empties with the wounds and kneels with the player", FigureShowsHealthAndStance);
+        runner.Run("HUD: the held gun is shown, and the carried ones for a moment after a change", ShowsHeldAndCarriedGuns);
         runner.Run("HUD: drawing it allocates nothing", AllocatesNothing);
         runner.Run("HUD: the window hands keys, mouse and focus to the menus, and the game stands still behind them", WindowObeysMenus);
         runner.Run("Mouse: a raw packet gives the hand's own movement, and other devices and absolute places give none", RawMouseReadsMovement);
     }
 
     internal static readonly Lazy<UiSheet> Sheet = new(() => UiSheet.Draw(OutpostAssets.Root, Canvas.ScaleFor(1080)));
+
+    // The whole game as it starts: every soldier, every gun, and the sheet with their outlines.
+    private static readonly Lazy<(OutpostSession Session, UiSheet Sheet)> Game = new(() =>
+    {
+        OutpostCharacters characters = OutpostCharacters.Load(OutpostAssets.Root);
+        PlayerCombat combat = PlayerCombat.LoadRack(OutpostAssets.Root, characters.Models, new ShotTargets(characters.Soldiers));
+        float scale = Canvas.ScaleFor(1080);
+        return (new OutpostSession(OutpostAssets.LoadLevel(), soldiers: characters.Soldiers, combat: combat),
+            UiSheet.Draw(OutpostAssets.Root, scale, Silhouettes.DrawAll(characters, combat, scale)));
+    });
+
+    private static OverlayQuad[] PicturesOf(GameUi ui, UiSheet sheet, int outline) =>
+        [.. ui.BuildFrame(1920, 1080).Overlay.Where(quad => quad.Kind == OverlayKind.Picture
+            && quad.Picture.X == sheet.Outline(outline).Place.X && quad.Picture.Z == sheet.Outline(outline).Place.Z
+            && quad.Picture.Y >= sheet.Outline(outline).Place.Y && quad.Picture.W <= sheet.Outline(outline).Place.W)];
+
+    private static void OutlinesComeFromModels()
+    {
+        (OutpostSession session, UiSheet sheet) = Game.Value;
+        TestRunner.AssertTrue(sheet.OutlineCount == Silhouettes.FirstGun + session.Combat!.GunCount, "Two stances and every gun need an outline.");
+        float Shape(int outline) => sheet.Outline(outline).Size.X / sheet.Outline(outline).Size.Y;
+        TestRunner.AssertTrue(Shape(Silhouettes.Standing) < 0.5f, $"A standing body is narrow, not {Shape(Silhouettes.Standing):F2}.");
+        TestRunner.AssertTrue(sheet.Outline(Silhouettes.Kneeling).Size.Y < 0.85f * sheet.Outline(Silhouettes.Standing).Size.Y, "Whoever kneels is lower.");
+        for (int i = 0; i < session.Combat.GunCount; i++)
+        {
+            WeaponDefinition gun = session.Combat.GunAt(i).Definition;
+            float shape = Shape(Silhouettes.FirstGun + i);
+            TestRunner.AssertTrue(gun.Feed == WeaponFeed.Pistol ? shape is > 1f and < 2.2f : shape is > 1.8f and < 6f, $"{gun.Label} has the shape {shape:F2}.");
+        }
+    }
+
+    private static void FigureShowsHealthAndStance()
+    {
+        (OutpostSession session, UiSheet sheet) = Game.Value;
+        var ui = new GameUi(session, sheet, new PlayerSettings());
+        ui.Play();
+        session.StartPatrols(Difficulty.Normal);
+        void Run(MovementInputState input)
+        {
+            for (int i = 0; i < 40; i++)
+            {
+                session.StepSimulation(input, Step);
+            }
+        }
+
+        Run(MovementInputState.Zero);
+        TestRunner.AssertTrue(PicturesOf(ui, sheet, Silhouettes.Standing).Length == 1, "An unhurt body is one full figure.");
+        session.Health.Hurt(60f, session.Squad!.PlayerEye + Vector3.UnitX);
+        OverlayQuad[] parts = PicturesOf(ui, sheet, Silhouettes.Standing);
+        TestRunner.AssertTrue(parts.Length == 2, "A hurt one is lost above and left below.");
+        OverlayQuad lost = parts.MinBy(part => part.Middle.Y);
+        OverlayQuad left = parts.MaxBy(part => part.Middle.Y);
+        TestRunner.AssertNear(left.Half.Y / (left.Half.Y + lost.Half.Y), session.Health.Health / PlayerHealth.Full, 0.01f, "Part of the figure that is left");
+        TestRunner.AssertTrue(lost.Color.W < 0.5f * left.Color.W, "What is lost has to be fainter.");
+        Run(MovementInputState.Zero with { Crouch = true });
+        TestRunner.AssertTrue(session.Player.IsCrouched && PicturesOf(ui, sheet, Silhouettes.Standing).Length == 0
+            && PicturesOf(ui, sheet, Silhouettes.Kneeling).Length > 0, "The figure kneels with the player.");
+    }
+
+    private static void ShowsHeldAndCarriedGuns()
+    {
+        (OutpostSession session, UiSheet sheet) = Game.Value;
+        var ui = new GameUi(session, sheet, new PlayerSettings());
+        ui.Play();
+        session.StartPatrols(Difficulty.Normal);
+        PlayerCombat combat = session.Combat!;
+        void Run(MovementInputState input, float seconds)
+        {
+            for (int i = 0; i < seconds / Step; i++)
+            {
+                session.StepSimulation(input, Step);
+            }
+        }
+
+        int Shown(int gun) => PicturesOf(ui, sheet, Silhouettes.FirstGun + gun).Length;
+        Run(MovementInputState.Zero, 1f);
+        for (int i = 0; i < combat.GunCount; i++)
+        {
+            int expected = (combat.Owns(i) ? 1 : 0) + (i == 0 ? 1 : 0);
+            TestRunner.AssertTrue(Shown(i) == expected, $"At the start gun {i} is shown {Shown(i)} times instead of {expected}.");
+        }
+
+        Run(MovementInputState.Zero, PlayerCombat.GunsShownSeconds);
+        TestRunner.AssertTrue(Shown(0) == 1 && Shown(1) == 0, "After a moment only the held gun is left.");
+        Run(MovementInputState.Zero with { WeaponNumber = 2 }, Step);
+        Run(MovementInputState.Zero, 1f);
+        TestRunner.AssertTrue(combat.Slot == 1 && Shown(1) == 2 && Shown(0) == 1, "A change shows the new gun and what else is carried.");
+        Run(MovementInputState.Zero, PlayerCombat.GunsShownSeconds);
+        TestRunner.AssertTrue(Shown(1) == 1 && Shown(0) == 0, "Then only the new gun is left.");
+    }
 
     private static GameUi NewUi(out OutpostSession session, params AxisAlignedBox[] boxes) => NewUi(out session, new PlayerSettings(), null, boxes);
 
@@ -159,7 +255,16 @@ internal static class HudTests
 
     private static void FitsEveryScreen()
     {
-        GameUi ui = NewUi(out OutpostSession session);
+        FitsEveryScreen(NewUi(out OutpostSession scene), scene);
+        // With the whole rack in the hands, as the waves have it.
+        (OutpostSession session, UiSheet sheet) = Game.Value;
+        var ui = new GameUi(session, sheet, new PlayerSettings());
+        ui.BuildFrame(1920, 1080);
+        FitsEveryScreen(ui, session);
+    }
+
+    private static void FitsEveryScreen(GameUi ui, OutpostSession session)
+    {
         foreach ((int width, int height) in new[] { (640, 480), (1152, 648), (1280, 1024), (1920, 1080), (2560, 1080), (3840, 2160) })
         {
             void Check()
@@ -379,7 +484,9 @@ internal static class HudTests
 
     private static void AllocatesNothing()
     {
-        GameUi ui = NewUi(out OutpostSession session);
+        // The strip of guns shows and goes again meanwhile.
+        OutpostSession session = GuardTests.NewScene([new Vector2(0f, -30f), new Vector2(0f, 30f)], 180f);
+        var ui = new GameUi(session, Game.Value.Sheet, new PlayerSettings());
         ui.Play();
         void Frame()
         {

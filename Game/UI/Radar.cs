@@ -8,17 +8,17 @@ using Dustline.Game.World;
 namespace Dustline.Game.UI;
 
 /// <summary>The round view from above: walls, the guards the player has seen, and everybody of a wave. Ahead is up.</summary>
-/// <remarks>Reach and colours follow <c>GameInRust/native/src/hud.rs</c>.</remarks>
+/// <remarks>Its reach follows <c>GameInRust/native/src/hud.rs</c>. Smaller and fainter since the owner asked for a calm screen.</remarks>
 internal static class Radar
 {
-    public const float Radius = 73f;
+    public const float Radius = 48f;
     private const float ReachMeters = 30f;
     // What is lower than this can be stepped over or looked across, and what starts higher is a roof.
     private const float LowMeters = 0.6f;
     private const float HighMeters = 1.6f;
-    private static readonly Vector4 Ground = new(0.027f, 0.094f, 0.125f, 0.75f);
-    private static readonly Vector4 Wall = new(0.36f, 0.416f, 0.44f, 1f);
-    private static readonly Vector4 Rim = new(1f, 1f, 1f, 0.9f);
+    private static readonly Vector4 Ground = new(0.027f, 0.094f, 0.125f, 0.45f);
+    private static readonly Vector4 Wall = new(0.36f, 0.416f, 0.44f, 0.75f);
+    private static readonly Vector4 Rim = new(1f, 1f, 1f, 0.25f);
     private static readonly Vector4 Seen = new(1f, 0.604f, 0.478f, 1f);
     private static readonly Vector4 Fighting = new(1f, 0.333f, 0.204f, 1f);
 
@@ -68,11 +68,11 @@ internal static class Radar
                 Vector2 at = OnRadar(guard.Body.Position);
                 float most = Radius - 7f;
                 at = at.Length() > most ? Vector2.Normalize(at) * most : at;
-                canvas.Disc(middle + at, 4f, guard.Alert == GuardAlert.Fight ? Fighting : Seen);
+                canvas.Disc(middle + at, 3f, guard.Alert == GuardAlert.Fight ? Fighting : Seen);
             }
         }
 
-        canvas.Disc(middle, Radius, Rim, border: 2f);
-        canvas.Turned(OverlayKind.Triangle, middle, new Vector2(4.5f, 6.5f), 0f, Palette.Gold);
+        canvas.Disc(middle, Radius, Rim, border: 1f);
+        canvas.Turned(OverlayKind.Triangle, middle, new Vector2(3.4f, 5f), 0f, Palette.Gold);
     }
 }

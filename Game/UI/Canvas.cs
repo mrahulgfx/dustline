@@ -101,6 +101,30 @@ public sealed class Canvas(UiSheet sheet)
         return height;
     }
 
+    /// <summary>Whether the sheet has pictures of the body and the guns.</summary>
+    public bool HasOutlines => sheet.OutlineCount > 0;
+
+    /// <summary>Size of one of <see cref="Silhouettes"/> in units.</summary>
+    public Vector2 SizeOfOutline(int outline) => sheet.Outline(outline).Size / sheet.Scale;
+
+    /// <summary>One of <see cref="Silhouettes"/> from its top left corner, or only a level part of it.</summary>
+    /// <param name="outline">Which one.</param>
+    /// <param name="x">Left edge of the whole picture.</param>
+    /// <param name="y">Top edge of the whole picture.</param>
+    /// <param name="size">Its size, 1 as it was drawn.</param>
+    /// <param name="color">Tint.</param>
+    /// <param name="from">Where the part begins, from 0 at the top to 1 at the bottom.</param>
+    /// <param name="to">Where it ends.</param>
+    public void Outline(int outline, float x, float y, float size, Vector4 color, float from = 0f, float to = 1f)
+    {
+        ref readonly UiSheet.Cell cell = ref sheet.Outline(outline);
+        Vector2 whole = SizeOfOutline(outline) * size;
+        float height = cell.Place.W - cell.Place.Y;
+        var place = new Vector4(cell.Place.X, cell.Place.Y + (height * from), cell.Place.Z, cell.Place.Y + (height * to));
+        Vector2 half = new Vector2(whole.X, whole.Y * (to - from)) / 2f;
+        Push(new OverlayQuad((new Vector2(x, y + (whole.Y * from)) + half) * Scale, half * Scale, place, color, 0f, 0f, 0f, OverlayKind.Picture));
+    }
+
     /// <summary>A picture round its middle, turned clockwise.</summary>
     public void TurnedPicture(Icon icon, Vector2 middle, float width, float turn, Vector4 color)
     {

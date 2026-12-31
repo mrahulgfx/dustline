@@ -7,6 +7,9 @@ namespace Dustline.Game.World;
 /// <summary>The soldiers of Outpost 07 and the models the renderer needs for them.</summary>
 public sealed record OutpostCharacters(List<LoadedModelAsset> Models, IReadOnlyList<Soldier> Soldiers)
 {
+    /// <summary>A body without a rifle that is not in the level: the HUD draws the player's stance from it.</summary>
+    public required Soldier Figure { get; init; }
+
     public static OutpostCharacters Load(string assetsRoot)
     {
         var placement = SoldierPlacement.Load(Path.Combine(assetsRoot, "Maps", "Outpost07", "characters.json"));
@@ -31,7 +34,15 @@ public sealed record OutpostCharacters(List<LoadedModelAsset> Models, IReadOnlyL
             soldiers.Add(new Soldier(rig, skeleton, body, rifleModel: 0, entry));
         }
 
-        return new OutpostCharacters(models, soldiers);
+        // The first soldier's body, relaxed and with empty hands.
+        SoldierPlacement.Entry first = placement.Soldiers[0];
+        int figure = models.FindIndex(model => model.AssetPath == first.ModelId);
+        Skeleton bones = models[figure].Skeleton!;
+        return new OutpostCharacters(models, soldiers)
+        {
+            Figure = new Soldier(new SoldierRig(bones, rifle, grip, clips, unarmed: true), bones, figure, rifleModel: 0,
+                new SoldierPlacement.Entry(first.ModelId, [0f, 0f], 0f, Unarmed: true))
+        };
     }
 
     /// <summary>The soldiers' rifle: its body and, because it leaves the rifle in a reload, the magazine as a model of its own.</summary>

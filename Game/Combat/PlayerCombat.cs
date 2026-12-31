@@ -100,6 +100,27 @@ public sealed class PlayerCombat
     /// <summary>The gun in the player's hands.</summary>
     public PlayerWeapon Weapon => _weapons[_slot];
 
+    /// <summary>How long the carried guns are shown after a change, in seconds.</summary>
+    public const float GunsShownSeconds = 3f;
+
+    /// <summary>How long they take to appear.</summary>
+    public const float GunsAppearSeconds = 0.15f;
+
+    /// <summary>Seconds since the player reached for another gun, or since the start.</summary>
+    public float SinceChange { get; private set; }
+
+    /// <summary>The gun in the hands, or the one they are reaching for.</summary>
+    public int WantedSlot => _next ?? _slot;
+
+    /// <summary>How many guns the rack has, carried or not.</summary>
+    public int GunCount => _weapons.Length;
+
+    /// <summary>The gun with this place in the rack.</summary>
+    public PlayerWeapon GunAt(int slot) => _weapons[slot];
+
+    /// <summary>What the player sees of it.</summary>
+    public FirstPersonWeapon ViewAt(int slot) => _views[slot];
+
     /// <summary>Its place in the rack, from 0.</summary>
     public int Slot => _slot;
 
@@ -228,6 +249,7 @@ public sealed class PlayerCombat
         _slot = 0;
         _next = null;
         _low = 0f;
+        SinceChange = 0f;
         _sliding = false;
         Effects.Clear();
         Sounds.Reset();
@@ -419,7 +441,8 @@ public sealed class PlayerCombat
     /// <summary>The gun in hand goes down before the one asked for comes up.</summary>
     private void ChangeGun(in MovementInputState input, float deltaSeconds)
     {
-        int held = _next ?? _slot;
+        SinceChange += deltaSeconds;
+        int held = WantedSlot;
         int wanted = held;
         if (input.WeaponNumber > 0 && Owns(input.WeaponNumber - 1))
         {
@@ -438,6 +461,8 @@ public sealed class PlayerCombat
         if (wanted != held)
         {
             _next = wanted;
+            // While they are still shown they stay, instead of appearing again.
+            SinceChange = SinceChange < GunsShownSeconds ? MathF.Min(SinceChange, GunsAppearSeconds) : 0f;
             Sounds.Play("draw", 0.5f);
         }
 

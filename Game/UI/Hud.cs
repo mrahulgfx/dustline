@@ -9,18 +9,21 @@ using Dustline.Game.World;
 namespace Dustline.Game.UI;
 
 /// <summary>What the player sees over the picture while playing.</summary>
-/// <remarks>Places, sizes, colours and words follow <c>GameInRust/native/src/hud.rs</c>.</remarks>
+/// <remarks>
+/// Words and colours follow <c>GameInRust/native/src/hud.rs</c>. The owner chose a calm layout after Project IGI: a body
+/// that empties, and the gun with its name and rounds.
+/// </remarks>
 internal static class Hud
 {
-    private const float BarWidth = 180f;
-    private const float FootPart = 0.06f;
-    private const float SidePart = 0.04f;
+    private const float Edge = 32f;
+    private const float BarWidth = 104f;
+    private const int HealthCells = 10;
+    private const float LostOpacity = 0.45f;
     private const int MostTicks = 30;
     private const int MostNotices = 4;
     private const float NoticeWidth = 260f;
-    private static readonly Vector4 PanelColor = new(0.043f, 0.071f, 0.094f, 0.847f);
     private static readonly Vector4 NoteColor = new(0.027f, 0.067f, 0.094f, 0.65f);
-    private static readonly Vector4 Track = new(1f, 1f, 1f, 0.27f);
+    private static readonly Vector4 Shade = new(0f, 0f, 0f, 0.55f);
     private static readonly Vector4 HeadMark = new(1f, 0.745f, 0.208f, 1f);
     private static readonly Vector4 KillMark = new(1f, 0.333f, 0.2f, 1f);
     private static readonly Vector4 SightRed = new(1f, 0.204f, 0.125f, 1f);
@@ -37,15 +40,16 @@ internal static class Hud
             DrawScope(canvas);
         }
 
-        Radar.Draw(canvas, new Vector2(canvas.Width * 0.03f, canvas.Height * 0.04f) + new Vector2(Radar.Radius), session);
-        DrawState(canvas, session, combat);
-        DrawHealth(canvas, session.Health);
-        DrawGun(canvas, combat.Weapon);
+        Radar.Draw(canvas, new Vector2(Edge + Radar.Radius), session);
+        DrawHealth(canvas, session.Health, session.Player.IsCrouched);
+        DrawGun(canvas, combat);
+        DrawCarried(canvas, combat);
         DrawNotices(canvas, session);
         DrawCrosshair(canvas, session.Player, combat);
         DrawNote(canvas, session.Waves, combat.Weapon);
         if (session.Waves is WaveMode waves)
         {
+            DrawWave(canvas, waves);
             DrawBanner(canvas, waves);
         }
     }
@@ -59,72 +63,118 @@ internal static class Hud
         canvas.Turned(OverlayKind.Shape, middle, new Vector2(0.5f, canvas.Height * 0.09f), 0f, Palette.White.Faded(0.7f));
     }
 
-    /// <summary>The wave, or the place, and how the fight stands.</summary>
-    private static void DrawState(Canvas canvas, OutpostSession session, PlayerCombat combat)
+    /// <summary>The wave and how many are left of it. A patrol has nothing to count.</summary>
+    private static void DrawWave(Canvas canvas, WaveMode waves)
     {
-        Span<char> title = stackalloc char[32];
-        Span<char> line = stackalloc char[64];
-        int titleLength;
-        int length;
-        string kills = combat.Kills == 1 ? "KILL" : "KILLS";
-        string low = session.Player.IsCrouched ? "  ·  CROUCHED" : "";
-        if (session.Waves is WaveMode waves)
-        {
-            title.TryWrite($"WAVE {Math.Max(1, waves.Wave):00} / {waves.Waves:00}", out titleLength);
-            line.TryWrite($"{waves.Alive} {(waves.Alive == 1 ? "HOSTILE" : "HOSTILES")}  ·  {combat.Kills} {kills}{low}", out length);
-        }
-        else
-        {
-            title.TryWrite($"OUTPOST 07", out titleLength);
-            line.TryWrite($"{combat.Kills} {kills}{low}", out length);
-        }
-
-        title = title[..titleLength];
-        line = line[..length];
-        float width = MathF.Max(canvas.Measure(TextStyle.Label, title), canvas.Measure(TextStyle.Small, line)) + 32f;
-        float right = canvas.Width * 0.97f;
-        float top = canvas.Height * 0.04f;
-        float first = canvas.LineHeight(TextStyle.Label);
-        canvas.Box(right - width, top, width, first + 6f + canvas.LineHeight(TextStyle.Small) + 24f, PanelColor);
-        canvas.Text(right - 16f, top + 12f, TextStyle.Label, title, Palette.Gold, TextAlign.Right);
-        canvas.Text(right - 16f, top + 18f + first, TextStyle.Small, line, Palette.White, TextAlign.Right);
+        Span<char> line = stackalloc char[32];
+        line.TryWrite($"{waves.Alive} {(waves.Alive == 1 ? "HOSTILE" : "HOSTILES")}", out int length);
+        float right = canvas.Width - Edge;
+        float width = canvas.Text(right, Edge, TextStyle.Small, line[..length], Palette.White, TextAlign.Right, hasShadow: true);
+        line.TryWrite($"WAVE {Math.Max(1, waves.Wave):00} / {waves.Waves:00}", out length);
+        canvas.Text(right - width - 16f, Edge, TextStyle.Small, line[..length], Palette.Gold, TextAlign.Right, hasShadow: true);
     }
 
-    private static void DrawHealth(Canvas canvas, PlayerHealth health)
+    /// <summary>A body that empties from the head down, standing or kneeling like the player, and the exact number.</summary>
+    private static void DrawHealth(Canvas canvas, PlayerHealth health, bool kneels)
     {
         // White when healthy, orange when hurt, red when close to death.
         Vector4 tone = health.Health < 31f ? Palette.Tomato : health.Health < 61f ? Palette.Orange : Palette.White;
-        float left = canvas.Width * SidePart;
-        float bar = (canvas.Height * (1f - FootPart)) - 6f;
-        float line = bar - 4f;
-        float width = Number(canvas, left, line - canvas.LineHeight(TextStyle.Large), TextStyle.Large, (int)MathF.Ceiling(health.Health), tone, TextAlign.Left);
-        canvas.Text(left + width + 8f, line - canvas.LineHeight(TextStyle.Small) - 8f, TextStyle.Small, "HP", Palette.White, hasShadow: true);
-        canvas.Box(left, bar, BarWidth, 6f, Track);
-        canvas.Box(left, bar, BarWidth * health.Health / PlayerHealth.Full, 6f, tone);
+        float foot = canvas.Height - Edge;
+        float part = Math.Clamp(health.Health / PlayerHealth.Full, 0f, 1f);
+        float beside = Edge;
+        if (canvas.HasOutlines)
+        {
+            int stance = kneels ? Silhouettes.Kneeling : Silhouettes.Standing;
+            float room = MathF.Max(canvas.SizeOfOutline(Silhouettes.Standing).X, canvas.SizeOfOutline(Silhouettes.Kneeling).X);
+            Vector2 size = canvas.SizeOfOutline(stance);
+            float left = Edge + ((room - size.X) / 2f);
+            if (part < 1f)
+            {
+                canvas.Outline(stance, left, foot - size.Y, 1f, new Vector4(0f, 0f, 0f, LostOpacity), 0f, 1f - part);
+            }
+
+            canvas.Outline(stance, left, foot - size.Y, 1f, tone, 1f - part, 1f);
+            beside += room + 12f;
+        }
+
+        // Ten parts, so that the loss can be read without its colour.
+        const float gap = 2f;
+        const float cell = (BarWidth + gap) / HealthCells;
+        float bar = foot - 8f;
+        canvas.Box(beside - 1f, bar - 1f, BarWidth + 2f, 8f, Shade);
+        for (int i = 0; i < HealthCells; i++)
+        {
+            float filled = Math.Clamp((part * HealthCells) - i, 0f, 1f);
+            canvas.Box(beside + (i * cell), bar, cell - gap, 6f, Palette.White.Faded(0.15f));
+            canvas.Box(beside + (i * cell), bar, (cell - gap) * filled, 6f, tone);
+        }
+
+        // Always white: the screen itself turns red with the wounds.
+        Number(canvas, beside, bar - 2f - canvas.LineHeight(TextStyle.Item), TextStyle.Item, (int)MathF.Ceiling(health.Health), Palette.White, TextAlign.Left);
     }
 
-    private static void DrawGun(Canvas canvas, PlayerWeapon weapon)
+    /// <summary>The gun in the hands: its picture, its name, what is loaded and what is left.</summary>
+    private static void DrawGun(Canvas canvas, PlayerCombat combat)
     {
+        PlayerWeapon weapon = combat.Weapon;
         int capacity = weapon.Definition.MagazineCapacity;
-        float right = canvas.Width * (1f - SidePart);
-        float bar = (canvas.Height * (1f - FootPart)) - 8f;
-        float line = bar - 6f;
-        float small = canvas.LineHeight(TextStyle.Small);
-        float large = canvas.LineHeight(TextStyle.Large);
-        Span<char> reserve = stackalloc char[16];
-        reserve.TryWrite($"/ {weapon.Reserve}", out int length);
-        float width = canvas.Text(right, line - small - 8f, TextStyle.Small, reserve[..length], Palette.White, TextAlign.Right, hasShadow: true);
-        Number(canvas, right - width - 8f, line - large, TextStyle.Large, weapon.Magazine, Palette.White, TextAlign.Right);
-        canvas.Text(right, line - large - small + 4f, TextStyle.Small, weapon.Definition.Label, Palette.White, TextAlign.Right, hasShadow: true);
+        float right = canvas.Width - Edge;
+        float bar = canvas.Height - Edge - 8f;
+        Vector4 tone = weapon.Magazine * 4 <= capacity ? Palette.Tomato : Palette.White;
 
         // One mark for every round. A big box would show one for several.
-        const float gap = 2.5f;
+        const float gap = 1.6f;
         int ticks = Math.Min(capacity, MostTicks);
         float tick = (BarWidth + gap) / ticks;
-        Vector4 full = weapon.Magazine * 4 <= capacity ? Palette.Tomato : Palette.White;
+        canvas.Box(right - BarWidth - 1f, bar - 1f, BarWidth + 2f, 8f, Shade);
         for (int i = 0; i < ticks; i++)
         {
-            canvas.Box(right - BarWidth + (i * tick), bar, tick - gap, 8f, i * capacity < weapon.Magazine * ticks ? full : Palette.White.Faded(0.2f));
+            canvas.Box(right - BarWidth + (i * tick), bar, tick - gap, 6f, i * capacity < weapon.Magazine * ticks ? tone : Palette.White.Faded(0.15f));
+        }
+
+        Span<char> reserve = stackalloc char[16];
+        reserve.TryWrite($"/ {weapon.Reserve}", out int length);
+        float line = bar - 2f - canvas.LineHeight(TextStyle.Item);
+        float small = canvas.LineHeight(TextStyle.Small);
+        float width = canvas.Text(right, line + canvas.LineHeight(TextStyle.Item) - small - 3f, TextStyle.Small, reserve[..length], Palette.White, TextAlign.Right, hasShadow: true);
+        Number(canvas, right - width - 6f, line, TextStyle.Item, weapon.Magazine, tone, TextAlign.Right);
+        canvas.Text(right, line - small, TextStyle.Small, weapon.Definition.Label, Palette.White, TextAlign.Right, hasShadow: true);
+        if (canvas.HasOutlines)
+        {
+            int gun = Silhouettes.FirstGun + combat.Slot;
+            Vector2 size = canvas.SizeOfOutline(gun);
+            canvas.Outline(gun, right - size.X, line - small - 4f - size.Y, 1f, Palette.White);
+        }
+    }
+
+    /// <summary>For a moment after a change every carried gun, with the key it lies on and all its rounds.</summary>
+    private static void DrawCarried(Canvas canvas, PlayerCombat combat)
+    {
+        float opacity = Math.Clamp(MathF.Min(combat.SinceChange / PlayerCombat.GunsAppearSeconds,
+            (PlayerCombat.GunsShownSeconds - combat.SinceChange) / 0.3f), 0f, 1f);
+        if (!canvas.HasOutlines || opacity <= 0f)
+        {
+            return;
+        }
+
+        const float size = 0.56f;
+        const float width = 80f;
+        const float key = 12f;
+        float left = Edge + (2f * Radar.Radius) + 24f;
+        for (int i = 0; i < combat.GunCount; i++)
+        {
+            if (!combat.Owns(i))
+            {
+                continue;
+            }
+
+            PlayerWeapon weapon = combat.GunAt(i);
+            Vector4 color = Palette.White.Faded(opacity * (i == combat.WantedSlot ? 1f : 0.7f));
+            float half = canvas.SizeOfOutline(Silhouettes.FirstGun + i).Y * (size / 2f);
+            Number(canvas, left, Edge + 3f, TextStyle.Small, i + 1, i == combat.WantedSlot ? Palette.Gold.Faded(opacity) : color, TextAlign.Left);
+            canvas.Outline(Silhouettes.FirstGun + i, left + key, Edge + 12f - half, size, color);
+            Number(canvas, left + key, Edge + 26f, TextStyle.Small, weapon.Magazine + weapon.Reserve, color, TextAlign.Left);
+            left += width;
         }
     }
 
@@ -185,20 +235,20 @@ internal static class Hud
         if (!isAimed && !isBusy)
         {
             // As wide as shots may stray, at a field of view near the usual one.
-            float open = 6.5f + (weapon.Spread * 650f) + (weapon.Recoil * 4f);
+            float open = 5f + (weapon.Spread * 650f) + (weapon.Recoil * 4f);
             for (int i = 0; i < 4; i++)
             {
                 Vector2 way = i switch { 0 => Vector2.UnitX, 1 => -Vector2.UnitX, 2 => Vector2.UnitY, _ => -Vector2.UnitY };
-                Vector2 half = i < 2 ? new Vector2(3.5f, 1f) : new Vector2(1f, 3.5f);
-                canvas.Turned(OverlayKind.Shape, middle + (way * open), half + Vector2.One, 0f, new Vector4(0f, 0f, 0f, 0.35f));
+                Vector2 half = i < 2 ? new Vector2(2.6f, 0.8f) : new Vector2(0.8f, 2.6f);
+                canvas.Turned(OverlayKind.Shape, middle + (way * open), half + Vector2.One, 0f, new Vector4(0f, 0f, 0f, 0.55f));
                 canvas.Turned(OverlayKind.Shape, middle + (way * open), half, 0f, Palette.White.Faded(0.9f));
             }
         }
 
-        if (!isBusy && !weapon.IsScoped)
+        if (isAimed && !isBusy && !weapon.IsScoped)
         {
-            canvas.Disc(middle, 3.7f, new Vector4(0f, 0f, 0f, isAimed ? 0.85f : 0.45f));
-            canvas.Disc(middle, 2.5f, isAimed ? SightRed : Palette.White);
+            canvas.Disc(middle, 3.7f, new Vector4(0f, 0f, 0f, 0.85f));
+            canvas.Disc(middle, 2.5f, SightRed);
         }
 
         (PlayerCombat.HitMark mark, float left) = combat.LastMark;

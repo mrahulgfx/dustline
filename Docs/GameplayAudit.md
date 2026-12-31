@@ -46,7 +46,8 @@ The game is fast enough. It feels bad because of input delay, movement without w
 - **5 and 6**, same branch: speed builds up and fades within 0.1 s, and frames are drawn between steps: 7 repeated and 7 doubled frames in a bad stretch became none. Waits for the owner's playtest.
 - **The run**, asked for after that playtest: 6.2 m/s, a stride that pulses, a calm view and a gun that swings with the hand. Figures: `Docs/DevelopmentRoadmap.md`. The owner approved it.
 - **The shot**: recoil that stays, a bigger flash, an echo outside, and a shove when hit. The owner approved it.
-- **The guards**: two seconds of reeling after a hit, and two of them moved to where they can be seen. Waits for the owner's playtest. Next: screen and light.
+- **The guards**: two seconds of reeling after a hit, and two of them moved to where they can be seen. The owner approved it.
+- **Screen and light**: a calm HUD after Project IGI (a body that empties and kneels, the held gun, the carried ones after a change) and hazier light. Waits for the owner's playtest.
 
 ## Order of work
 

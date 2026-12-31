@@ -50,6 +50,7 @@ public sealed class UiSheet
 
     private readonly Cell[] _letters;
     private readonly Cell[] _icons;
+    private readonly int _firstOutline = Enum.GetValues<Icon>().Length;
     private readonly float[] _lineHeights;
 
     private UiSheet(float scale, Cell[] letters, Cell[] icons, float[] lineHeights, DecodedTextureData picture)
@@ -69,6 +70,12 @@ public sealed class UiSheet
 
     public ref readonly Cell this[Icon icon] => ref _icons[(int)icon];
 
+    /// <summary>How many pictures of <see cref="Silhouettes"/> are on it.</summary>
+    public int OutlineCount => _icons.Length - _firstOutline;
+
+    /// <summary>One of <see cref="Silhouettes"/>.</summary>
+    public ref readonly Cell Outline(int outline) => ref _icons[_firstOutline + outline];
+
     /// <summary>A letter's cell. What the sheet does not have shows as a question mark.</summary>
     public ref readonly Cell this[TextStyle style, char letter]
     {
@@ -86,7 +93,8 @@ public sealed class UiSheet
     /// <summary>Draws the sheet.</summary>
     /// <param name="assetsRoot">Holds <c>Fonts</c> and <c>Textures/Brand</c>.</param>
     /// <param name="scale">Pixels per canvas unit.</param>
-    public static UiSheet Draw(string assetsRoot, float scale)
+    /// <param name="outlines">Pictures from <see cref="Silhouettes.DrawAll"/>. Without them the HUD shows neither body nor guns.</param>
+    internal static UiSheet Draw(string assetsRoot, float scale, IReadOnlyList<RawPicture>? outlines = null)
     {
         using var fonts = new PrivateFontCollection();
         FontFamily Load(string file)
@@ -126,7 +134,7 @@ public sealed class UiSheet
                 }
             }
 
-            RawPicture[] pictures = DrawPictures(assetsRoot, scale);
+            RawPicture[] pictures = [.. DrawPictures(assetsRoot, scale), .. outlines ?? []];
             Rectangle[] places = [.. pictures.Select(picture => shelves.Add(picture.Width + (2 * Margin), picture.Height + (2 * Margin)))];
             int sheetHeight = shelves.Height;
 
