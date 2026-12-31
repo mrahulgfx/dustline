@@ -29,6 +29,21 @@ flowchart LR
    - Bind the frame CBV and draw the visible instances of each model part. The original solid mesh path remains for diagnostics.
    - Transition the backbuffer from `RENDER_TARGET` back to `PRESENT` so the DXGI flip-model swap chain can scan it out safely.
    - Close and execute the command list on the graphics command queue, call `SwapChain.Present`, and signal the frame fence.
+   - With VSync, wait until the screen has taken the frame (`SwapChainPresenter.WaitForNextFrame`). Input for the next frame is read after that, never before.
+
+## Delay from input to screen
+
+A swap chain keeps up to three finished frames waiting for the screen. Each shows input that is one refresh older. `MaximumFrameLatency = 1` and its wait handle keep that queue empty. Without VSync nothing queues up, so nothing waits.
+
+31 December 2026, GTX 1650, 60 Hz, window of 1152x648 that never had the focus, times from DXGI's frame statistics:
+
+| | Before | After |
+|---|---:|---:|
+| From reading input to the screen, median | 49.2 ms | 16.5 ms |
+| Longest frame while turning / in a wave fight, VSync on | 19.7 ms / not measured | 21.5 ms / 17.3 ms |
+| Wave fight, VSync off, median / 1% low | 455 / 271 FPS | 489 / 277 FPS |
+
+The price: one frame that takes longer than a refresh is seen at once, where three waiting frames used to hide it. Not measured: a fight at 1080p over the whole screen, and the time from a key to light with a camera.
 
 ## Coordinate, Winding, and Clip-Space Conventions
 
