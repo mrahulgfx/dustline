@@ -16,7 +16,6 @@ public sealed class AudioMixer(IAudioOutput output, float master, float effects,
     private readonly Queue<(string Name, float Volume, bool IsOverRadio)> _lines = new(LineLimit);
     private int _next;
     private float _music;
-    private string _tune = "";
 
     /// <summary>Linear gain of everything, heard by whatever starts from now on.</summary>
     public float Master { get; set; } = master;
@@ -113,18 +112,9 @@ public sealed class AudioMixer(IAudioOutput output, float master, float effects,
         output.Start(Menu, name, 1f, volume * Master, volume * Master, false);
     }
 
-    /// <summary>
-    /// Fade a looping tune in within two seconds, or out a little faster. It keeps playing while the rest is held.
-    /// Another tune waits until the last one has faded out.
-    /// </summary>
+    /// <summary>Fade a looping tune in within two seconds, or out a little faster. It keeps playing while the rest is held.</summary>
     public void Play(string tune, bool isWanted, float volume, float seconds)
     {
-        if (_music == 0f)
-        {
-            _tune = tune;
-        }
-
-        isWanted &= tune == _tune;
         float dt = Math.Clamp(seconds, 0f, 0.05f);
         _music = Math.Clamp(_music + (isWanted ? dt / 2f : -dt / 1.2f), 0f, 1f);
         float level = _music * volume * Master;
@@ -141,7 +131,7 @@ public sealed class AudioMixer(IAudioOutput output, float master, float effects,
         }
         else
         {
-            output.Start(Music, _tune, 1f, level, level, true);
+            output.Start(Music, tune, 1f, level, level, true);
         }
     }
 

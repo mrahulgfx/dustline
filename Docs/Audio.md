@@ -124,6 +124,8 @@ recordings on 1 January 2027. Lines spoken in the room skip the radio click (`So
 `Tools/menu_sounds.py` computes `menu_move`, `menu_choose`, `menu_back` and `menu_deploy`. They have a slot
 of their own, which plays while everything else is held.
 
-`music_game.ogg` plays during a mission if it is there: 0.45 of the music setting while sneaking, 0.72 in a
-fight, and lower under any voice. It comes from Google Flow Music. `python Tools/game_music.py <file> [bpm]` cuts a
+`music_game.ogg` plays from the title through the whole mission, as the owner asked on 1 January 2027: at the
+music setting in the title and in a fight, at 0.8 of it while sneaking, and at half under a voice. At 0.45, and 0.3
+of that under a voice, the owner did not hear it. `music_menu.ogg` is only the fallback without it.
+It comes from Google Flow Music. `python Tools/game_music.py <file> [bpm]` cuts a
 piece to whole bars, lets its end run over into its beginning and brings it to the loudness of the title's tune.
