@@ -64,25 +64,26 @@ the sound alone. AI hearing still uses each weapon's noise radius.
 
 | Weapon | Gain | Playback speed | Outdoor echo |
 |---|---:|---:|---|
-| LANNER, MERLIN, BUZZARD | 0.55 | 0.90–0.98 | Yes |
-| SHIKRA | 1.00 | 1.00–1.08 | No |
-| ALTAI | 0.65 | 1.00–1.08 | No |
-| SAKER | 0.60 | 1.00–1.08 | No |
-| GOSHAWK nearby / beyond 15 m / fallback | 0.34 / 0.43 / 0.29 | 0.83–0.91 | Yes |
+| LANNER, MERLIN, BUZZARD | 0.55 | 0.90-0.98 | Yes |
+| SHIKRA | 1.00 | 1.00-1.08 | No |
+| ALTAI | 0.65 | 1.00-1.08 | No |
+| SAKER | 0.60 | 1.00-1.08 | No |
+| GOSHAWK nearby / beyond 15 m / fallback | 0.34 / 0.43 / 0.29 | 1.00-1.04 | Yes |
 
 `shotVolume` in the weapon definition controls local gain. The quiet guns play a little
 faster to keep the attack distinct. SAKER combines local .30-06 and Blackout recordings
-with a mechanical action. MERLIN uses the new `magnum` takes. The old pistol files remain intact.
+with a deep low-frequency thump. Each take includes the bolt pull at 0.24 to 0.27 s
+and the closing click at 0.45 to 0.50 s, well before the next shot at 0.92 s. MERLIN uses the new `magnum` takes. The old pistol files remain intact.
 
 In rooms there is no reverb send. LANNER uses `flow_indoor` there when available.
 GOSHAWK uses `goshawk_distant` beyond 15 m and `goshawk_close` or `goshawk_indoor`
 at closer ranges. If any of those are absent it uses `goshawk_far0` and `goshawk_far1`.
 The distant recording starts beyond half volume. The fallback recordings need less gain.
 
-At midpoint pitch, close GOSHAWK gained 6.1 dB and distant GOSHAWK gained 8.6 dB
-over the previous mix (loudest sliding 10 ms). All six player weapons led individual
-guard shots by at least 2.6 dB on that measure, including SHIKRA. The offline check
-sampled speeds at 0.01 intervals with centred sources, the Windows reverb impulse and
+GOSHAWK now plays at natural speed or slightly faster. The guard firing interval
+remains 0.115 s. All six player weapons led individual guard shots by at least
+2.6 dB in the loudest sliding 10 ms, including SHIKRA. The offline check sampled
+speeds at 0.01 intervals with centred sources, the Windows reverb impulse and
 no radio. Multiple guards firing together can be louder.
 
 Reload cues lead contact by 60 ms except for MERLIN's slide and BUZZARD's bolt, which
@@ -90,14 +91,14 @@ lead by 80 ms. The new MERLIN keeps the previous reload duration.
 
 ## Assets and checks
 
-Git ignores the Ogg files. Restore the 35 approved files from
-`D:\Dustline-Pictures\Gun-Sounds\approved` and the six additional takes from
-`D:\Dustline-Pictures\Gun-Sounds\combat\proposal` into `Assets/Audio`.
-The latter folder contains only new files. The importer checks these 41 files in
-place and still copies the remaining `AudioNames` from the Rust archive. The three
-Flow files are separate local assets. See `combat/sources.txt` for the additional
-CC0 sources and `combat/mix.csv` for the levels. Run the local `combat/sounds.py`
-from the Gun-Sounds folder to regenerate the new takes there.
+Git ignores the Ogg files. Under `D:\Dustline-Pictures\Gun-Sounds`, copy the 38 files
+from `approved` and only `magnum0.ogg` through `magnum2.ogg` from `combat\proposal`
+into `Assets/Audio`. The older sniper takes in the latter folder are superseded.
+The importer checks these 41 files in place and still copies the remaining
+`AudioNames` from the Rust archive. The three Flow files are separate local assets.
+The latest SAKER build script, CC0 source list and mix measurements are under
+`saker`. Run `python saker/build.py` from the Gun-Sounds folder to regenerate
+the three approved takes in `proposal/saker`.
 
 Run `dotnet Tests/bin/Release/net10.0-windows/Dustline.Tests.dll audio` after the Release build.
 For a listening pass use `Dustline.bat --window` while holding the shared GPU lock.

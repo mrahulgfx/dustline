@@ -71,7 +71,7 @@ public sealed class SoundCues
             : isRoom ? "goshawk_indoor" : "goshawk_close";
         // The distant take starts beyond half volume. The two fallback recordings are hotter.
         float volume = !HasGoshawkReports ? 0.29f : distance > reach ? 0.43f : 0.34f;
-        Add(new(report, volume, 0.83f + (Roll() * 0.08f), muzzle, reach, false, isRoom ? 0f : 1f));
+        Add(new(report, volume, 1f + (Roll() * 0.04f), muzzle, reach, false, isRoom ? 0f : 1f));
     }
 
     internal float Roll() => _random.NextSingle();
