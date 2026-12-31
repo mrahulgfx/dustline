@@ -126,7 +126,8 @@ internal static class Program
                     verticalSync,
                     requestDebugLayer);
 
-                mission.Show(dx12Renderer);
+                mission.Prepare(dx12Renderer);
+                dx12Renderer.ShowPreparedScene();
                 if (sheet is not null)
                 {
                     dx12Renderer.LoadOverlay(Path.Combine(AppContext.BaseDirectory, "Shaders", "Overlay", "Overlay.hlsl"), sheet.Picture);

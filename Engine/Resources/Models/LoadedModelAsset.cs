@@ -1,6 +1,7 @@
 using System.Numerics;
 using Dustline.Engine.Animation;
 using Dustline.Engine.Physics;
+using Dustline.Engine.Resources.Materials;
 using Dustline.Engine.Resources.Textures;
 
 namespace Dustline.Engine.Resources.Models;
@@ -52,6 +53,45 @@ public sealed class LoadedModelAsset
 
     /// <summary>Lets go of the decoded textures, once a renderer has its own copy.</summary>
     public void ReleaseTextures() => EmbeddedTextures = System.Collections.ObjectModel.ReadOnlyDictionary<string, DecodedTextureData>.Empty;
+
+    /// <summary>
+    /// Packs the textures its materials use for the graphics card, which the renderer would otherwise do itself while the
+    /// picture stands still. May run on any thread.
+    /// </summary>
+    /// <param name="packed">What is packed already: the parts of a split model share their textures.</param>
+    public void PackTextures(Dictionary<DecodedTextureData, DecodedTextureData> packed)
+    {
+        ArgumentNullException.ThrowIfNull(packed);
+        var textures = new Dictionary<string, DecodedTextureData>(EmbeddedTextures);
+        foreach (SurfaceMaterialDefinition material in LodLevels.SelectMany(level => level.Parts).Select(part => part.Material).Distinct())
+        {
+            Pack(material.BaseColorTextureKey, SemanticTextureSlot.BaseColor);
+            Pack(material.NormalTextureKey, SemanticTextureSlot.Normal);
+            Pack(material.OrmTextureKey, SemanticTextureSlot.MetallicRoughnessOrm);
+            Pack(material.EmissiveTextureKey, SemanticTextureSlot.Emissive);
+            Pack(material.OverlayTextureKey, SemanticTextureSlot.BaseColor);
+            Pack(material.OverlayNormalTextureKey, SemanticTextureSlot.Normal);
+        }
+
+        EmbeddedTextures = textures;
+
+        void Pack(string? key, SemanticTextureSlot slot)
+        {
+            // What is packed already comes back as it is.
+            if (key is null || !textures.TryGetValue(key, out DecodedTextureData? texture))
+            {
+                return;
+            }
+
+            if (!packed.TryGetValue(texture, out DecodedTextureData? ready))
+            {
+                ready = BlockCompressor.Compress(texture, slot);
+                packed.Add(texture, ready);
+            }
+
+            textures[key] = ready;
+        }
+    }
 
     /// <summary>Selects the appropriate LOD level for a given camera distance and distance thresholds.</summary>
     /// <returns>Selected <see cref="ModelLodLevel"/>, or <c>null</c> if beyond <paramref name="maxDistanceMeters"/>.</returns>

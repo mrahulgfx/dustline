@@ -1,5 +1,6 @@
 using Dustline.Engine.Rendering;
 using Dustline.Engine.Resources.Models;
+using Dustline.Engine.Resources.Textures;
 using Dustline.Engine.Scene;
 using Dustline.Game.Characters.Player;
 using Dustline.Game.Combat;
@@ -51,6 +52,12 @@ public sealed record LoadedMission(LevelData Level, OutpostCharacters Characters
                     loaded._scenery.Add(instances);
                 }
             }
+
+            var packed = new Dictionary<DecodedTextureData, DecodedTextureData>();
+            foreach (LoadedModelAsset model in characters.Models.Concat(loaded._scenery.Select(instances => instances.Model)))
+            {
+                model.PackTextures(packed);
+            }
         }
         else
         {
@@ -64,10 +71,10 @@ public sealed record LoadedMission(LevelData Level, OutpostCharacters Characters
         return loaded;
     }
 
-    /// <summary>Hands it to the renderer in place of what was there, and lets go of the pictures.</summary>
-    internal void Show(Engine.Graphics.DirectX12.DirectX12SceneRenderer renderer)
+    /// <summary>Hands it to the renderer beside what it shows now, and lets go of the pictures. May run beside the game.</summary>
+    internal void Prepare(Engine.Graphics.DirectX12.DirectX12SceneRenderer renderer)
     {
-        renderer.LoadScene(Path.Combine(AppContext.BaseDirectory, "Shaders", "Materials", "TexturedEnvironment.hlsl"), OutpostAssets.Root, _scenery, Level.Environment, Characters.Models);
+        renderer.PrepareScene(Path.Combine(AppContext.BaseDirectory, "Shaders", "Materials", "TexturedEnvironment.hlsl"), OutpostAssets.Root, _scenery, Level.Environment, Characters.Models);
         foreach (LoadedModelAsset model in Characters.Models)
         {
             model.ReleaseTextures();

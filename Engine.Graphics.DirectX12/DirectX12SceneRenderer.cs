@@ -46,6 +46,7 @@ public sealed class DirectX12SceneRenderer : IRenderer
     private readonly Stopwatch _windClock = Stopwatch.StartNew();
 
     private TexturedScene? _scene;
+    private TexturedScene? _preparedScene;
     private GpuMeshBuffer? _activeMesh;
     private OverlayRenderer? _overlay;
     private int _viewportWidth;
@@ -176,8 +177,28 @@ public sealed class DirectX12SceneRenderer : IRenderer
         LevelEnvironment? environment = null, IReadOnlyList<LoadedModelAsset>? movingModels = null)
     {
         LoadMesh(null);
-        _scene = new TexturedScene(_deviceContext.Device, _commands, shader, assetsRoot, models,
+        PrepareScene(shader, assetsRoot, models, environment, movingModels);
+        ShowPreparedScene();
+    }
+
+    /// <summary>Uploads a scene beside the one on show, which can be drawn meanwhile. May run on another thread.</summary>
+    public void PrepareScene(string shader, string assetsRoot, IEnumerable<ModelInstances> models,
+        LevelEnvironment? environment = null, IReadOnlyList<LoadedModelAsset>? movingModels = null)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        // A queue of its own: the frames' lists and fences belong to the thread that draws.
+        using var commands = new CommandSubmissionContext(_deviceContext.Device, _commands.FramesInFlight);
+        var scene = new TexturedScene(_deviceContext.Device, commands, shader, assetsRoot, models,
             environment ?? new LevelEnvironment(), movingModels ?? []);
+        Interlocked.Exchange(ref _preparedScene, scene)?.Dispose();
+    }
+
+    /// <summary>Puts what <see cref="PrepareScene"/> has uploaded in place of what was shown.</summary>
+    public void ShowPreparedScene()
+    {
+        TexturedScene scene = Interlocked.Exchange(ref _preparedScene, null) ?? throw new InvalidOperationException("No scene is prepared.");
+        LoadMesh(null);
+        _scene = scene;
     }
 
     /// <summary>Prepares what <see cref="RenderFrameState.Overlay"/> needs. Without it no overlay is drawn.</summary>
@@ -215,6 +236,7 @@ public sealed class DirectX12SceneRenderer : IRenderer
         _overlay?.Dispose();
         _scene?.Dispose();
         _scene = null;
+        _preparedScene?.Dispose();
         _activeMesh?.Dispose();
         _gpuProfiler?.Dispose();
         _constantBufferRing?.Dispose();

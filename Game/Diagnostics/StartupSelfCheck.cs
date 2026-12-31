@@ -29,7 +29,7 @@ public static class StartupSelfCheck
         _ = GameConfiguration.LoadStrictFromDirectory(configDirectory);
 
         OutpostSession session = window.Session;
-        if (session.CollisionWorld.Boxes.Count != ExpectedOutpostBoxCount
+        if ((session.Level.Name == RaidPlan.Missions[0] && session.CollisionWorld.Boxes.Count != ExpectedOutpostBoxCount)
             || session.CollisionWorld.IsBlocked(
                 session.Player.Position,
                 session.Player.Settings.CollisionRadiusMeters,

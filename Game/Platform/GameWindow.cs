@@ -24,7 +24,7 @@ public sealed class GameWindow : Form
     private readonly Stopwatch _frameClock;
     private readonly System.Windows.Forms.Timer? _softwareFrameTimer;
 
-    private bool _loopActive;
+    private volatile bool _loopActive;
     private bool _mouseCaptured;
     private readonly LiveRefresh? _live;
     private readonly GameUi? _ui;
@@ -313,6 +313,8 @@ public sealed class GameWindow : Form
             Application.Idle -= OnApplicationIdle;
             _softwareFrameTimer?.Stop();
             _softwareFrameTimer?.Dispose();
+            // A mission on its way still uses the renderer.
+            _reading?.ContinueWith(_ => { }, TaskScheduler.Default).Wait();
             _renderer.Dispose();
         }
 
@@ -336,13 +338,22 @@ public sealed class GameWindow : Form
         if (_reading is null)
         {
             string wanted = _ui.WantedMission;
-            _reading = wanted == _session.Level.Name ? null : Task.Run(() => ReadMission(wanted));
+            _reading = wanted == _session.Level.Name ? null : Task.Run(() =>
+            {
+                LoadedMission mission = ReadMission(wanted);
+                if (_loopActive)
+                {
+                    mission.Prepare(renderer);
+                }
+
+                return mission;
+            });
         }
         else if (_reading.IsCompleted)
         {
             LoadedMission mission = _reading.GetAwaiter().GetResult();
             _reading = null;
-            mission.Show(renderer);
+            renderer.ShowPreparedScene();
             _session = mission.Session;
             _ui.Follow(_session);
             Audio?.Follow(_session);

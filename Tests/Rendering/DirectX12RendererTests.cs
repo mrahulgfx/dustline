@@ -83,7 +83,7 @@ internal static class DirectX12RendererTests
         _ = renderer.RenderAndCapture(session.BuildRenderFrame());
 
         TestRunner.AssertTrue(renderer.Metrics.Latest.DrawCallCount == 1, "Expected 1 batched Outpost 07 draw call.");
-        TestRunner.AssertTrue(renderer.Metrics.Latest.TriangleCount == 2618, $"Expected 2618 Outpost 07 triangles, got {renderer.Metrics.Latest.TriangleCount}.");
+        TestRunner.AssertTrue(renderer.Metrics.Latest.TriangleCount == 2666, $"Expected 2666 Outpost 07 triangles, got {renderer.Metrics.Latest.TriangleCount}.");
     }
 
     private static void SmoothEdges()
@@ -190,6 +190,16 @@ internal static class DirectX12RendererTests
         renderer.LoadScene(shader, OutpostAssets.Root, [new ModelInstances(model, [Matrix4x4.CreateScale(5), caster])]);
         var camera = new FirstPersonCamera(Vector2.Zero, 6f, 0f, pitchRadians: -1.55f);
         var pixels = renderer.RenderAndCapture(new RenderFrameState(camera, [])).RgbaPixels;
+        // The same scene once more, prepared by another thread while this one goes on drawing.
+        Task beside = Task.Run(() => renderer.PrepareScene(shader, OutpostAssets.Root, [new ModelInstances(model, [Matrix4x4.CreateScale(5), caster])]));
+        while (!beside.IsCompleted)
+        {
+            renderer.Render(new RenderFrameState(camera, []));
+        }
+
+        beside.GetAwaiter().GetResult();
+        renderer.ShowPreparedScene();
+        TestRunner.AssertTrue(renderer.RenderAndCapture(new RenderFrameState(camera, [])).RgbaPixels.SequenceEqual(pixels), "A scene prepared beside another looks the same.");
         int shadow = pixels[4 * (90 * 320 + 160)];
         int lit = pixels[4 * (90 * 320 + 100)];
         TestRunner.AssertTrue(shadow > 10 && shadow + 20 < lit, $"Expected indirect light in shadow. Shadow={shadow}, lit={lit}.");

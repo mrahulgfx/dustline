@@ -8,6 +8,7 @@ using Dustline.Engine.Rendering.Cameras;
 using Dustline.Engine.Resources;
 using Dustline.Engine.Resources.Caching;
 using Dustline.Engine.Resources.Materials;
+using Dustline.Engine.Resources.Models;
 using Dustline.Engine.Resources.Textures;
 using Dustline.Engine.Scene;
 
@@ -21,6 +22,7 @@ internal static class AssetPipelineFoundationTests
         runner.Run("Phase3: Texture colour spaces and neutral ORM/normal fallbacks follow glTF rules", TextureColorSpacesAndFallbacks);
         runner.Run("Phase3: MipChainGenerator produces complete mip chains down to 1x1", MipChainGeneration);
         runner.Run("Textures: block compression keeps colours, alpha and normals close to the original", BlockCompression);
+        runner.Run("Textures: a model packs its own, once for all parts that share them, and the renderer has nothing left to do", ModelsPackTheirTextures);
         runner.Run("Textures: small and odd-sized pictures stay exact", CompressionExceptions);
         runner.Run("Phase3: AssetCache shares repeated lookups and disposes entries deterministically", AssetCacheReuseAndDisposal);
         runner.Run("Phase3: ViewFrustum culls off-screen boxes and retains visible boxes", ViewFrustumCulling);
@@ -68,6 +70,23 @@ internal static class AssetPipelineFoundationTests
         TestRunner.AssertTrue(tex.MipLevels.Count == 5, $"Expected 5 mip levels for 16x8, got {tex.MipLevels.Count}.");
         TextureMipLevel last = tex.MipLevels[^1];
         TestRunner.AssertTrue(last.Width == 1 && last.Height == 1 && last.Bytes[0] == 200, "Final mip must be 1x1 preserving uniform value.");
+    }
+
+    private static void ModelsPackTheirTextures()
+    {
+        DecodedTextureData picture = MipChainGenerator.BuildWithMips("skin", 256, 256, new byte[256 * 256 * 4], TextureColorSpace.Srgb);
+        DecodedTextureData bumps = MipChainGenerator.BuildWithMips("bumps", 256, 256, new byte[256 * 256 * 4], TextureColorSpace.Linear);
+        var textures = new Dictionary<string, DecodedTextureData> { ["skin"] = picture, ["bumps"] = bumps };
+        LoadedModelAsset Half() => new("half", [new ModelLodLevel(0, [new ModelPrimitivePart("p", new TexturedVertex[3], [0, 1, 2],
+            new SurfaceMaterialDefinition { Name = "m", BaseColorTextureKey = "skin", NormalTextureKey = "bumps", OrmTextureKey = "elsewhere.jpg" }, default)])], default, textures);
+        LoadedModelAsset one = Half();
+        LoadedModelAsset other = Half();
+        var packed = new Dictionary<DecodedTextureData, DecodedTextureData>();
+        one.PackTextures(packed);
+        other.PackTextures(packed);
+        TestRunner.AssertTrue(one.EmbeddedTextures["skin"].Encoding == TextureEncoding.Bc3 && one.EmbeddedTextures["bumps"].Encoding == TextureEncoding.Bc5, "Each as its use asks for.");
+        TestRunner.AssertTrue(packed.Count == 2 && ReferenceEquals(one.EmbeddedTextures["skin"], other.EmbeddedTextures["skin"]), "Shared ones are packed once.");
+        TestRunner.AssertTrue(ReferenceEquals(BlockCompressor.Compress(one.EmbeddedTextures["skin"], SemanticTextureSlot.BaseColor), one.EmbeddedTextures["skin"]), "The renderer takes them as they are.");
     }
 
     private static void BlockCompression()
