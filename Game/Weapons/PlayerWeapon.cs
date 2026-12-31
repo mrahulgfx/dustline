@@ -132,7 +132,7 @@ public sealed class PlayerWeapon
         {
             float hip = 0.005f + (0.013f * Motion) + (0.0018f * Math.Min(Burst, 6)) + (Definition.HasScope ? ScopeHipSpread : 0f);
             float aimed = (Burst == 0 ? 0f : 0.0003f) + (0.0054f * Motion);
-            return float.Lerp(hip, aimed, Ramp(Aim, 0.5f, 0.8f)) * MathF.Sqrt(Definition.Climb);
+            return float.Lerp(hip, aimed, Ramp(Aim, 0.5f, 0.8f)) * Definition.Stray;
         }
     }
 

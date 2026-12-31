@@ -19,6 +19,7 @@
   "sightHeight": 0.145,
   "cameraKick": 0.03,
   "climb": 2.6,
+  "stray": 1.612,
   // Which way each shot of a burst pulls: right is positive.
   "pull": [0],
   "magazineTip": 0,

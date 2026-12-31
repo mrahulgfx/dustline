@@ -1,7 +1,7 @@
 {
   // Approved values from GameInRust/native/src/game.rs. Lengths in the gun's own space: one unit is 0.48 m.
   "modelId": "fp_m4a1",
-  "label": "M4A1",
+  "label": "LANNER",
   "feed": "magazine",
   "automatic": true,
   "secondsPerShot": 0.105,
@@ -19,6 +19,7 @@
   "sightHeight": 0.262,
   "cameraKick": 0.009,
   "climb": 1,
+  "stray": 1,
   // Which way each shot of a burst pulls: right is positive.
   "pull": [0.1, 0.2, 0.5, 0.7, 0.5, -0.2, -0.6, -0.8, -0.5, 0.1, 0.6],
   "magazineTip": -0.16,

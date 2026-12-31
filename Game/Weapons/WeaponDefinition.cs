@@ -67,8 +67,11 @@ public sealed class WeaponDefinition
     /// <summary>How far each shot tips the camera, in radians.</summary>
     public float CameraKick { get; init; }
 
-    /// <summary>How hard the muzzle climbs, against the M4A1.</summary>
+    /// <summary>How hard the muzzle climbs, against the carbine.</summary>
     public float Climb { get; init; } = 1f;
+
+    /// <summary>How far its shots go astray, against the carbine.</summary>
+    public float Stray { get; init; } = 1f;
 
     /// <summary>Which way each shot of a burst pulls: right is positive.</summary>
     public float[] Pull { get; init; } = [];
@@ -129,6 +132,7 @@ public sealed class WeaponDefinition
         Within(SightHeight, 0f, 1f, nameof(SightHeight));
         Within(CameraKick, 0f, 0.2f, nameof(CameraKick));
         Within(Climb, 0f, 10f, nameof(Climb));
+        Within(Stray, 0f, 10f, nameof(Stray));
         Within(MagazineTip, -2f, 2f, nameof(MagazineTip));
         Require(Pull.Length > 0 && Pull.All(float.IsFinite), nameof(Pull), "Needs at least one finite number.");
         Require((BoltCatch.Length == 0 && Feed is WeaponFeed.Pistol or WeaponFeed.Shells) || BoltCatch.Length == 3 && BoltCatch.All(vector => vector?.Length == 3 && vector.All(float.IsFinite)

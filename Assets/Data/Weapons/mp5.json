@@ -1,7 +1,7 @@
 {
   // Approved values from GameInRust/native/src/game.rs and arms.rs. Lengths in the gun's own space: one unit is 0.48 m.
   "modelId": "fp_mp5",
-  "label": "MP5SD",
+  "label": "SHIKRA",
   "feed": "magazine",
   "automatic": true,
   "secondsPerShot": 0.078,
@@ -20,6 +20,7 @@
   "sightHeight": 0.293,
   "cameraKick": 0.005,
   "climb": 0.6,
+  "stray": 0.775,
   // Which way each shot of a burst pulls: right is positive.
   "pull": [-0.1, -0.3, -0.4, -0.1, 0.3, 0.4, 0.2],
   "magazineTip": 0.45,

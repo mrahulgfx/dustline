@@ -1,7 +1,7 @@
 {
   // Approved values from GameInRust/native/src/game.rs and arms.rs. Lengths in the gun's own space: one unit is 0.48 m.
   "modelId": "fp_m1014",
-  "label": "M1014",
+  "label": "BUZZARD",
   "feed": "shells",
   "automatic": false,
   "secondsPerShot": 0.26,
@@ -19,7 +19,8 @@
   "aimSpeed": 11,
   "sightHeight": 0.21,
   "cameraKick": 0.03,
-  "climb": 2.6,
+  "climb": 3.2,
+  "stray": 1.612,
   // Which way each shot of a burst pulls: right is positive.
   "pull": [0],
   "magazineTip": 0,

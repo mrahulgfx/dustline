@@ -117,3 +117,11 @@ Guards stand where they can be seen: the mean colour difference between a guard 
 
 - GPU/CPU frame profiling, frustum culling and LOD verification, VRAM peak audit (< 3.2 GiB headroom).
 - Automated visual/playthrough verification harness and self-contained Windows release packaging.
+
+## Guns of our own, 31 December 2026
+
+The owner chose five guns and their names: LANNER (carbine, `m4a1`), MERLIN (pistol, `p226`), SHIKRA (quiet submachine gun, `mp5`), ALTAI (scoped rifle, `m110`), BUZZARD (shotgun, `m1014`). `ak`, `eagle` and `m249` left the rack; their files stay, and a name in `rack.json` brings one back. The credits keep the real names, as their licences ask. A web search found no guns with the new names. That is no legal check.
+
+`climb` is now only the kick, and the new `stray` says how far shots go astray, so a gun can kick harder without missing more. The pistol kicks 1.4 degrees and keeps 1.0, as measured in Project IGI (was 0.7). The scoped rifle went from 2.2 to 3.2 and the shotgun from 2.6 to 3.2 by judgement, not by measurement.
+
+Soldiers at ease let the rifle hang from the right shoulder across the chest, muzzle 34 degrees down, instead of holding it at the waist. It turns with the chest, or the hands lose it. Behind the sights the stock lies 14 cm before the shoulder joint (was 18.5), the neck bends until the cheek is on it, and the gaze stays level. The fingers of the pistol hand were fitted to the measured grip: before, they lay beside it. Pictures and backup: `D:/Dustline-Pictures/Guns`.

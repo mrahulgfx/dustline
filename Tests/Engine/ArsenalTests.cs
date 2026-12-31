@@ -12,7 +12,7 @@ using static Dustline.Tests.TestRunner;
 
 namespace Dustline.Tests.Engine;
 
-/// <summary>Every gun of the rack goes through what the M4A1 has to do, and through what only it does.</summary>
+/// <summary>Every gun of the rack goes through what the carbine has to do, and through what only it does.</summary>
 internal static class ArsenalTests
 {
     private const float Step = 1f / 60f;
@@ -33,8 +33,10 @@ internal static class ArsenalTests
 
     public static void Register(TestRunner runner)
     {
-        runner.Run("Guns: all eight have the approved numbers of the Rust game", NumbersAreApproved);
+        runner.Run("Guns: the five of the rack have their approved names and numbers", NumbersAreApproved);
+        runner.Run("Guns: each kicks after its own kind, stays up, and shoots as straight as before", KicksAfterItsKind);
         runner.Run("Guns: every gun's sights line up with the eye", SightsLineUp);
+        runner.Run("Guns: the fingers close round the front of the pistol's grip", PistolIsGripped);
         runner.Run("Guns: in every reload the hands stay with the gun, nothing jumps, and the rounds add up", ReloadsAreSmooth);
         runner.Run("Guns: every moving part and every sound of every gun is there", NothingIsMissing);
         runner.Run("Guns: shells go in one by one, and a shot interrupts it", ShellsGoInOneByOne);
@@ -48,12 +50,39 @@ internal static class ArsenalTests
     {
         (string, string, int, float, float, float, float, int)[] approved =
         [
-            ("m4a1", "M4A1", 30, 0.105f, 36f, 1.9f, 55f, 120), ("p226", "P226", 15, 0.21f, 34f, 1.9f, 35f, 45), ("ak", "AKM", 30, 0.112f, 44f, 1.95f, 60f, 90),
-            ("mp5", "MP5SD", 30, 0.078f, 27f, 1.75f, 9f, 90), ("m110", "M110", 20, 0.3f, 96f, 2.1f, 24f, 40), ("eagle", "DESERT EAGLE", 7, 0.34f, 78f, 1.8f, 65f, 28),
-            ("m1014", "M1014", 7, 0.26f, 19f, 0.62f, 60f, 28), ("m249", "M249", 100, 0.078f, 38f, 4.4f, 65f, 100)
+            ("m4a1", "LANNER", 30, 0.105f, 36f, 1.9f, 55f, 120), ("p226", "MERLIN", 15, 0.21f, 34f, 1.9f, 35f, 45), ("mp5", "SHIKRA", 30, 0.078f, 27f, 1.75f, 9f, 90),
+            ("m110", "ALTAI", 20, 0.3f, 96f, 2.1f, 24f, 40), ("m1014", "BUZZARD", 7, 0.26f, 19f, 0.62f, 60f, 28)
         ];
         AssertTrue(Rack.Value.Select(entry => (entry.Id, entry.Gun.Label, entry.Gun.MagazineCapacity, entry.Gun.SecondsPerShot, entry.Gun.Damage,
             entry.Gun.ReloadSeconds, entry.Gun.NoiseMeters, entry.Gun.ReserveRounds)).SequenceEqual(approved), "A gun differs from its approved numbers.");
+    }
+
+    private static void KicksAfterItsKind()
+    {
+        // One shot from the hip: the highest the view goes, and where it is a second later, in degrees.
+        (float Most, float Stays, float Stray) Shot(string id)
+        {
+            var gun = new PlayerWeapon(Rack.Value.First(entry => entry.Id == id).Gun);
+            float stray = gun.Spread;
+            float pitch = 0f;
+            float most = 0f;
+            for (int i = 0; i < 60; i++)
+            {
+                gun.Update(i == 0 ? Click : Rest, Step);
+                pitch += float.RadiansToDegrees(gun.ViewKick.Y);
+                most = MathF.Max(most, pitch);
+            }
+
+            return (most, pitch, stray);
+        }
+
+        // The pistol of Project IGI, as measured.
+        (float most, float stays, float straight) = Shot("p226");
+        AssertNear(most, 1.4f, 0.1f, "Kick of the pistol in degrees");
+        AssertNear(stays, 1f, 0.1f, "What stays of it");
+        AssertNear(straight, 0.005f, 1e-5f, "A harder kick must not make the pistol less exact");
+        string[] byWeight = ["mp5", "m4a1", "p226", "m1014"];
+        AssertTrue(byWeight.Zip(byWeight.Skip(1)).All(pair => Shot(pair.First).Most < Shot(pair.Second).Most * 0.8f), "Each has to kick clearly harder than the one before.");
     }
 
     private static void SightsLineUp()
@@ -72,6 +101,22 @@ internal static class ArsenalTests
             AssertTrue(MathF.Abs(sight.X) < 0.004f && MathF.Abs(sight.Y) < 0.004f && sight.Z < 0f, $"{id}: the sight is at {sight} seen from the eye.");
             Vector3 barrel = Vector3.Transform(-Vector3.UnitZ, view.GunFromEye.Rotation);
             AssertTrue(Vector3.Dot(barrel, -Vector3.UnitZ) > 0.9999f, $"{id}: the barrel does not lie along the view.");
+        }
+    }
+
+    private static void PistolIsGripped()
+    {
+        (_, WeaponDefinition gun, LoadedModelAsset model) = Rack.Value.First(entry => entry.Id == "p226");
+        var view = new FirstPersonWeapon(model, gun, 0);
+        view.Update(new PlayerWeapon(gun), Step, Matrix4x4.Identity);
+        // The last bones of the middle, ring and little finger lie in front of the grip or on its far side.
+        foreach (string bone in new[] { "Bone_R.011", "Bone_R.015", "Bone_R.019" })
+        {
+            int joint = Array.IndexOf(model.Skeleton!.Joints, model.Skeleton.Find(bone));
+            _ = Matrix4x4.Invert(model.Skeleton.InverseBinds[joint], out Matrix4x4 bind);
+            _ = Matrix4x4.Invert(view.Models[1].Matrices[0], out Matrix4x4 toGun);
+            Vector3 at = Vector3.Transform(Vector3.Transform(bind.Translation, view.Models[0].Matrices[joint]), toGun);
+            AssertTrue(at.X < -0.02f && at.Z < 0.1f, $"{bone} is at {at} and does not reach round the grip.");
         }
     }
 
@@ -199,9 +244,8 @@ internal static class ArsenalTests
         }
 
         AssertTrue(Heard("p226", 600).SequenceEqual(["mag_release", "clip_out", "clip_in", "slide_home"]), "A pistol sounds wrong.");
-        AssertTrue(Heard("ak", 600).SequenceEqual(["mag_release", "mag_out", "mag_in", "bolt_pull", "bolt"]), "The AKM's bolt is pulled by hand.");
-        AssertTrue(Heard("m110", 600).SequenceEqual(["mag_release", "mag_out", "mag_in", "bolt"]), "The M110 has a catch to slap.");
-        AssertTrue(Heard("m249", 600).SequenceEqual(["mag_release", "mag_out", "belt", "cover"]), "The M249 has a belt under a cover.");
+        AssertTrue(Heard("mp5", 600).SequenceEqual(["mag_release", "mag_out", "mag_in", "bolt_pull", "bolt"]), "The bolt of the SHIKRA is pulled by hand.");
+        AssertTrue(Heard("m110", 600).SequenceEqual(["mag_release", "mag_out", "mag_in", "bolt"]), "The ALTAI has a catch to slap.");
         AssertTrue(Heard("m1014", 78).SequenceEqual(["shell_in", "shell_bolt", "shell_in"]), $"Shells sound wrong: {string.Join(", ", Heard("m1014", 78))}");
     }
 
@@ -240,17 +284,17 @@ internal static class ArsenalTests
             return [.. labels];
         }
 
-        AssertTrue(Round(1).SequenceEqual(["P226", "MP5SD", "M4A1", "P226"]), "In a mission the wheel goes round what the player carries.");
+        AssertTrue(Round(1).SequenceEqual(["MERLIN", "SHIKRA", "LANNER", "MERLIN"]), "In a mission the wheel goes round what the player carries.");
         Take(combat, 1, player, world);
-        combat.Update(Rest with { WeaponNumber = 8 }, Step, player, world, 0.425f);
+        combat.Update(Rest with { WeaponNumber = 5 }, Step, player, world, 0.425f);
         AssertTrue(!combat.IsSwitching && combat.Slot == 0, "A gun the player does not have cannot be taken.");
 
         combat.Equip(hasWholeRack: true);
         combat.Reset();
-        AssertTrue(Round(-1).SequenceEqual(["M249", "M1014", "DESERT EAGLE", "M110"]), "Backwards through the whole rack.");
+        AssertTrue(Round(-1).SequenceEqual(["BUZZARD", "ALTAI", "SHIKRA", "MERLIN"]), "Backwards through the whole rack.");
         Take(combat, 1, player, world);
         combat.Update(Click, Step, player, world, 0.425f);
-        AssertTrue(combat.Weapon.Magazine == 29, "The M4A1 fires.");
+        AssertTrue(combat.Weapon.Magazine == 29, "The carbine fires.");
         IReadOnlyList<Dustline.Engine.Rendering.DynamicModel> shown = combat.Models;
 
         // Holding the trigger while changing: nothing may fire before the new gun is up.
@@ -266,7 +310,7 @@ internal static class ArsenalTests
         AssertTrue(steps * Step is > 0.25f and < 0.5f, $"Changing guns took {steps * Step:F2} s.");
         AssertTrue(!ReferenceEquals(shown, combat.Models), "The other gun has to be drawn.");
         Take(combat, 1, player, world);
-        AssertTrue(combat.Weapon.Magazine == 29 && combat.Weapon.Definition.Label == "M4A1", "Every gun keeps its rounds.");
+        AssertTrue(combat.Weapon.Magazine == 29 && combat.Weapon.Definition.Label == "LANNER", "Every gun keeps its rounds.");
 
         // The window's own collector: number keys, and a wheel that sends parts of a notch.
         var input = new WinFormsInputCollector(new Dustline.Game.Configuration.InputConfig());
@@ -310,7 +354,7 @@ internal static class ArsenalTests
         combat.Equip(hasWholeRack: true);
         OutpostSession session = new(OutpostAssets.LoadLevel(), combat: combat);
         session.StartWaves(Dustline.Game.Configuration.Difficulty.Normal);
-        session.StepSimulation(Rest with { WeaponNumber = 5 }, Step);
+        session.StepSimulation(Rest with { WeaponNumber = 4 }, Step);
         for (int i = 0; i < 40; i++)
         {
             session.StepSimulation(Rest, Step);

@@ -1,7 +1,7 @@
 {
   // Approved values from GameInRust/native/src/game.rs and arms.rs. Lengths in the gun's own space: one unit is 0.48 m.
   "modelId": "fp_m110",
-  "label": "M110",
+  "label": "ALTAI",
   "feed": "magazine",
   "automatic": false,
   "secondsPerShot": 0.3,
@@ -20,7 +20,8 @@
   "aimSpeed": 8.5,
   "sightHeight": 0.262,
   "cameraKick": 0.02,
-  "climb": 2.2,
+  "climb": 3.2,
+  "stray": 1.483,
   // Which way each shot of a burst pulls: right is positive.
   "pull": [0],
   "magazineTip": -0.16,
