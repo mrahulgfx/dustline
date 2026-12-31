@@ -22,12 +22,21 @@ public sealed class SoldierRig
     // Height of the middle of a knee over the ground it lies on.
     private const float KneeHeight = 0.065f;
     private const float FootReachMeters = 0.25f;
+    // The recorded walks and runs crouch. The hips rise by up to this part of what the legs have to spare,
+    // and hardly at all when that is less than the bend below, which keeps the knees from locking.
+    private const float Uprightness = 0.7f;
+    private const float KneeBendMeters = 0.005f;
     // Further than this in one step is a new place, not a movement.
     private const float JumpMeters = 0.6f;
     // The recordings of deaths are played a little faster than they were made.
     private const float DeathSpeed = 1.25f;
     // A neck and shoulders turn the head this far. Whoever is further round is out of sight.
     private const float LookYawLimit = 1.15f;
+    // Measured from the chest, which the rifle already turns to the side.
+    private const float NeckYawLimit = 0.8f;
+    // The part of the way from chest to target that the back takes on, up to a limit.
+    private const float LookFromBack = 0.5f;
+    private const float BackYawLimit = 0.8f;
     private const float LookPitchLimit = 0.5f;
     private const float LookGiveUp = 1.9f;
     // How far the magazine comes out of the rifle, in the rifle's own units.
@@ -190,6 +199,16 @@ public sealed class SoldierRig
 
     /// <summary>Distance from each wrist to its rifle target, in meters. Only meaningful for armed rigs.</summary>
     public (float Left, float Right) GripErrors => (GripError(_leftArm), GripError(_rightArm));
+
+    /// <summary>The way the chest faces in the soldier's own space, in radians: positive to the left.</summary>
+    public float ChestYaw
+    {
+        get
+        {
+            Vector3 across = Vector3.Transform(Vector3.UnitX, _pose.Turns[SoldierPose.Chest]);
+            return -MathF.Atan2(across.Z, across.X);
+        }
+    }
 
     /// <summary>The way the head faces in the soldier's own space.</summary>
     public Vector3 Gaze => Vector3.Transform(Vector3.UnitZ, _global[_places[SoldierPose.Head]].Rotation);
@@ -376,7 +395,17 @@ public sealed class SoldierRig
         }
 
         _lookAmount += (amount - _lookAmount) * (_fresh ? 1f : MathF.Min(1f, deltaSeconds * 4f));
-        Quaternion Look(float part) => Quaternion.CreateFromAxisAngle(Vector3.UnitY, _lookYaw * part)
+        // The back comes round with the head, and with it the arms and what they carry.
+        float back = Math.Clamp(SoldierMovement.Wrap(_lookYaw - ChestYaw) * LookFromBack, -BackYawLimit, BackYawLimit) * _lookAmount;
+        for (int i = SoldierPose.Spine; i < SoldierPose.LeftUpLeg; i++)
+        {
+            float part = Math.Min(i, SoldierPose.Chest) / (float)SoldierPose.Chest;
+            _pose.Turns[i] = Quaternion.CreateFromAxisAngle(Vector3.UnitY, back * part) * _pose.Turns[i];
+        }
+
+        float neckYaw = SoldierMovement.Wrap(_lookYaw - ChestYaw);
+        float seenYaw = ChestYaw + Math.Clamp(neckYaw, -NeckYawLimit, NeckYawLimit);
+        Quaternion Look(float part) => Quaternion.CreateFromAxisAngle(Vector3.UnitY, seenYaw * part)
             * Quaternion.CreateFromAxisAngle(Vector3.UnitX, _lookPitch * part);
         ref Quaternion neck = ref _pose.Turns[SoldierPose.Neck];
         neck = Quaternion.Slerp(neck, Look(0.45f) * neck, _lookAmount);
@@ -467,6 +496,9 @@ public sealed class SoldierRig
         Span<float> rises = stackalloc float[2];
         float atEase = _movement.Standing * (1f - _movement.Raise);
         Quaternion feetYaw = Quaternion.CreateFromAxisAngle(Vector3.UnitY, _movement.FeetYaw - motion.YawRadians);
+        var way = new Vector3(_movement.Velocity.X, 0f, _movement.Velocity.Y);
+        // Fades out with the speed, where there is no direction to shorten along.
+        Vector3 shorter = way * (1f - _movement.Stride) * _movement.Pace / (way.LengthSquared() + 0.05f);
         for (int i = 0; i < 2; i++)
         {
             Limb leg = _legs[i];
@@ -476,6 +508,7 @@ public sealed class SoldierRig
             float side = i == 0 ? 1f : -1f;
             Vector3 relaxed = Vector3.Transform(new Vector3(side * 0.135f, foot.Y, side * 0.04f), feetYaw);
             Vector3 target = Vector3.Lerp(foot, relaxed, atEase);
+            target -= shorter * Vector3.Dot(target, way);
             places[i] = motion.Position + Vector3.Transform(target, ahead * heading);
             rises[i] = Math.Clamp(groundHeight(Flat(places[i])) - motion.Position.Y, -FootReachMeters, FootReachMeters);
             // Standing or kneeling, the heel or the toes touch the ground; the recording holds some feet above it.
@@ -493,6 +526,7 @@ public sealed class SoldierRig
         // Let the pelvis rise at rest within the reach of both legs.
         float body = (0.04f * _movement.Standing) + MathF.Min(0f, MathF.Min(rises[0], rises[1]))
             + (0.12f * _movement.Low * MathF.Max(0f, MathF.Sin(MathF.PI * _movement.Round)));
+        float highest = float.MaxValue;
         for (int i = 0; i < 2; i++)
         {
             Limb leg = _legs[i];
@@ -500,8 +534,12 @@ public sealed class SoldierRig
             // Leave a small bend even at ease so the knee pole remains stable.
             float length = leg.UpperLength + leg.LowerLength - float.Lerp(0.004f, 0.0015f, atEase);
             float flat = Vector2.DistanceSquared(Flat(hip), Flat(goals[i]));
-            body = MathF.Min(body, goals[i].Y + MathF.Sqrt(MathF.Max(0f, (length * length) - flat)) - hip.Y);
+            highest = MathF.Min(highest, goals[i].Y + MathF.Sqrt(MathF.Max(0f, (length * length) - flat)) - hip.Y);
         }
+
+        float spare = MathF.Max(0f, highest - body);
+        body += Uprightness * _movement.Pace * (1f - _movement.Low) * spare * spare / (spare + KneeBendMeters);
+        body = MathF.Min(body, highest);
 
         // The knee somebody kneels on lies on the ground, not in it. Lifting one moves the other, so go round twice.
         for (int i = 0; i < 4; i++)

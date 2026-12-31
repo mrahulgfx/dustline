@@ -1,3 +1,4 @@
+using Dustline.Engine.Graphics.DirectX12.Presentation;
 using Dustline.Engine.Graphics.DirectX12.Resources;
 using Vortice.Direct3D12;
 using Vortice.DXGI;
@@ -101,20 +102,24 @@ public sealed class SolidGeometryPipeline : IDisposable
                 FrontCounterClockwise = true
             };
 
+            // The scene has several samples per pixel. Leaves and grass turn their alpha into covered samples.
+            var scene = new SampleDescription(MultisampledTarget.SampleCount, 0);
+            BlendDescription solid = BlendDescription.Opaque;
+            solid.AlphaToCoverageEnable = textured;
             var psoDesc = new GraphicsPipelineStateDescription
             {
                 RootSignature = _rootSignature,
                 VertexShader = vertexBytecode,
                 PixelShader = pixelBytecode,
                 InputLayout = new InputLayoutDescription(inputElements),
-                BlendState = BlendDescription.Opaque,
+                BlendState = solid,
                 RasterizerState = rasterizerState,
                 DepthStencilState = DepthStencilDescription.Default,
                 SampleMask = uint.MaxValue,
                 PrimitiveTopologyType = PrimitiveTopologyType.Triangle,
                 RenderTargetFormats = [RenderTargetFormat],
                 DepthStencilFormat = DepthStencilBuffer.DepthFormat,
-                SampleDescription = SampleDescription.Default
+                SampleDescription = scene
             };
 
             _pipelineState = device.CreateGraphicsPipelineState(psoDesc);
@@ -123,6 +128,8 @@ public sealed class SolidGeometryPipeline : IDisposable
                 // The same vertex layout and alpha masks must cast the silhouettes seen by the camera.
                 psoDesc.PixelShader = ShaderCompiler.CompileFromFile(shaderFilePath, "PSShadow", "ps_5_0");
                 psoDesc.RenderTargetFormats = [];
+                psoDesc.SampleDescription = SampleDescription.Default;
+                psoDesc.BlendState = BlendDescription.Opaque;
                 ShadowState = device.CreateGraphicsPipelineState(psoDesc);
 
                 // Skinned models read their joints from a second vertex stream.
@@ -133,12 +140,15 @@ public sealed class SolidGeometryPipeline : IDisposable
                 SkinnedShadowState = device.CreateGraphicsPipelineState(psoDesc);
                 psoDesc.PixelShader = pixelBytecode;
                 psoDesc.RenderTargetFormats = [RenderTargetFormat];
+                psoDesc.SampleDescription = scene;
+                psoDesc.BlendState = solid;
                 SkinnedState = device.CreateGraphicsPipelineState(psoDesc);
 
                 // The sky lies exactly on the far plane, so it only fills what the scene left open.
                 psoDesc.VertexShader = ShaderCompiler.CompileFromFile(shaderFilePath, "VSSky", "vs_5_0");
                 psoDesc.PixelShader = ShaderCompiler.CompileFromFile(shaderFilePath, "PSSky", "ps_5_0");
                 psoDesc.InputLayout = new InputLayoutDescription();
+                psoDesc.BlendState = BlendDescription.Opaque;
                 psoDesc.DepthStencilState = new DepthStencilDescription(true, DepthWriteMask.Zero, ComparisonFunction.LessEqual);
                 SkyState = device.CreateGraphicsPipelineState(psoDesc);
 

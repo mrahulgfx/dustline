@@ -26,7 +26,7 @@ cbuffer GpuMaterialConstants : register(b1)
     float4 BaseColorFactor;                 // linear RGBA multiplier
     float4 MetallicRoughnessAoNormalScale;  // x = metallic, y = roughness, z = aoStrength, w = normalScale
     float4 EmissiveAndAlphaCutoff;          // xyz = emissiveFactor, w = alphaCutoff
-    uint4 MaterialFlags;                    // x: bit0 = AlphaMask, bit1 = DoubleSided, bit2 = HasOrmAo, bit3 = Paving
+    uint4 MaterialFlags;                    // x: bit0 = AlphaMask, bit1 = DoubleSided, bit2 = HasOrmAo, bit3 = Paving, bit4 = MayShowSkin
     float4 SurfaceEffects;                  // x = weathering, y = wind sway in meters
 };
 
@@ -178,13 +178,15 @@ struct Surface
     float3 Normal;
     float Roughness;
     float Metallic;
+    float3 Scatter;     // how far light creeps round into the shadow side, per colour
 };
 
 // Diffuse and specular light from one direction: GGX distribution, correlated Smith visibility, Schlick Fresnel.
 float3 Shade(Surface surface, float3 toEye, float3 toLight)
 {
     float3 halfVector = normalize(toLight + toEye);
-    float ndotl = saturate(dot(surface.Normal, toLight));
+    float facing = dot(surface.Normal, toLight);
+    float ndotl = saturate(facing);
     float ndoth = saturate(dot(surface.Normal, halfVector));
     float ndotv = saturate(dot(surface.Normal, toEye));
 
@@ -199,7 +201,39 @@ float3 Shade(Surface surface, float3 toEye, float3 toLight)
     float3 f0 = lerp(0.04f, surface.Albedo, surface.Metallic);
     float3 fresnel = f0 + (1 - f0) * pow(1 - saturate(dot(toEye, halfVector)), 5);
     float3 diffuse = surface.Albedo * (1 - surface.Metallic) * (1 - fresnel);
-    return (diffuse / pi + distribution * smith * fresnel) * ndotl;
+    float3 scattered = saturate((facing + surface.Scatter) / ((1 + surface.Scatter) * (1 + surface.Scatter)));
+    return diffuse / pi * scattered + distribution * smith * fresnel * ndotl;
+}
+
+// How much light from all around a surface reflects: more at grazing angles, less the rougher it is.
+// Karis' fit of the split-sum integral, without a lookup texture.
+float3 ReflectSurroundings(float3 f0, float roughness, float ndotv)
+{
+    float4 r = roughness * float4(-1, -0.0275f, -0.572f, 0.022f) + float4(1, 0.0425f, 1.04f, -0.04f);
+    float a = min(r.x * r.x, exp2(-9.28f * ndotv)) * r.x + r.y;
+    return f0 * (r.z - 1.04f * a) + (r.w + 1.04f * a);
+}
+
+// Skin is redder than any cloth, leather or sand on a soldier. It is a little less orange in life than under the
+// scanners' lamps, and red light goes further through it than green and blue.
+void LightLikeSkin(inout Surface surface)
+{
+    float3 color = surface.Albedo;
+    float skin = smoothstep(1.55f, 1.85f, color.r / max(color.g, 1e-3f)) * smoothstep(0.06f, 0.14f, color.r) * (1 - smoothstep(0.55f, 0.75f, 1 - color.b / max(color.g, 1e-3f)));
+    surface.Albedo = lerp(color, dot(color, float3(0.3f, 0.59f, 0.11f)), 0.12f * skin) * (1 - 0.24f * skin);
+    surface.Scatter = float3(0.30f, 0.12f, 0.06f) * skin;
+    surface.Roughness = lerp(surface.Roughness, max(surface.Roughness, 0.42f), skin);
+}
+
+// Normals that differ within one pixel would sparkle: such a surface looks rougher from there.
+// After Tokuyoshi and Kaplanyan, "Improved Geometric Specular Antialiasing".
+float RoughnessFromAfar(float roughness, float3 normal)
+{
+    float3 across = ddx(normal);
+    float3 down = ddy(normal);
+    float spread = min(0.5f * (dot(across, across) + dot(down, down)), 0.18f);
+    float alpha = roughness * roughness;
+    return sqrt(sqrt(saturate(alpha * alpha + spread)));
 }
 
 // Light from the ceiling lamps of the room the point is in. Walls bound each lamp, so none leaks outside.
@@ -279,9 +313,12 @@ float4 PSMain(PSInput input, bool isFrontFace : SV_IsFrontFace) : SV_TARGET
     bool paving = (MaterialFlags.x & 8u) != 0u;
 
     float effectiveAlpha = texColor.a * BaseColorFactor.a;
+    float coverage = 1;
     if (alphaMask)
     {
-        clip(effectiveAlpha - EmissiveAndAlphaCutoff.w);
+        // A soft step one pixel wide becomes the number of samples a leaf covers.
+        coverage = saturate((effectiveAlpha - EmissiveAndAlphaCutoff.w) / max(fwidth(effectiveAlpha), 1e-4f) + 0.5f);
+        clip(coverage - 0.01f);
     }
 
     float3 geomNormal = normalize(input.WorldNormal);
@@ -305,6 +342,7 @@ float4 PSMain(PSInput input, bool isFrontFace : SV_IsFrontFace) : SV_TARGET
         PaveRoad(surface.Albedo, surface.Roughness, normalSample, input.TexCoord, input.WorldPosition.xz, input.Color.a);
     }
     surface.Albedo *= BaseColorFactor.rgb * input.Color.rgb;
+    surface.Scatter = 0;
     if (SurfaceEffects.x > 0)
     {
         Weather(surface.Albedo, surface.Roughness, input.WorldPosition, geomNormal);
@@ -327,6 +365,12 @@ float4 PSMain(PSInput input, bool isFrontFace : SV_IsFrontFace) : SV_TARGET
             geomNormal * normalSample.z);
     }
 
+    if ((MaterialFlags.x & 16u) != 0u)
+    {
+        LightLikeSkin(surface);
+    }
+    surface.Roughness = RoughnessFromAfar(surface.Roughness, surface.Normal);
+
     float3 sunDir = normalize(SunDirectionAndAmbient.xyz);
     float3 fromEye = input.WorldPosition - CameraWorldPositionAndMaxFog.xyz;
     float eyeDistance = length(fromEye);
@@ -339,10 +383,16 @@ float4 PSMain(PSInput input, bool isFrontFace : SV_IsFrontFace) : SV_TARGET
 
     // Two hemispheres approximate diffuse sky and reflected desert light without an environment cube.
     // Indoors the lamps' bounce replaces the sky.
-    float3 ground = indoors ? float3(0.30f, 0.24f, 0.17f) : float3(0.37f, 0.26f, 0.18f);
-    float3 sky = indoors ? float3(0.24f, 0.21f, 0.17f) : float3(0.53f, 0.71f, 1.0f);
+    float3 ground = indoors ? float3(0.30f, 0.24f, 0.17f) : float3(0.84f, 0.66f, 0.50f);
+    float3 sky = indoors ? float3(0.24f, 0.21f, 0.17f) : float3(0.86f, 1.06f, 1.38f);
     float3 f0 = lerp(0.04f, surface.Albedo, surface.Metallic);
     float3 irradiance = lerp(ground, sky, surface.Normal.y * 0.5f + 0.5f);
+    if (!indoors)
+    {
+        // Dust around the sun and the sunlit ground below it make that side of the surroundings brighter. Without this,
+        // everything upright in the shade would look flat.
+        irradiance *= 1 + 0.45f * dot(surface.Normal.xz, normalize(sunDir.xz + 1e-4f));
+    }
     float3 mirrored = reflect(-viewDir, surface.Normal);
     float3 reflection = lerp(ground, sky, mirrored.y * 0.5f + 0.5f);
     if (surface.Roughness < 0.3f && !indoors)
@@ -351,14 +401,14 @@ float4 PSMain(PSInput input, bool isFrontFace : SV_IsFrontFace) : SV_TARGET
         reflection = lerp(ground * 0.55f, SkyRadiance(mirrored, sunDir) * 1.8f, smoothstep(0.02f, 0.16f, mirrored.y));
     }
     float3 indirect = (irradiance * surface.Albedo * (1 - surface.Metallic)
-                       + reflection * f0 * (1 - 0.65f * surface.Roughness))
+                       + reflection * ReflectSurroundings(f0, surface.Roughness, saturate(dot(surface.Normal, viewDir))))
                     * SunDirectionAndAmbient.w * ao;
     float3 emissive = EmissiveTexture.Sample(AnisotropicWrapSampler, input.TexCoord).rgb * EmissiveAndAlphaCutoff.xyz;
 
     float distanceRatio = eyeDistance / max(1, FogColorAndDistance.w);
     float fog = min(1 - exp(-distanceRatio * distanceRatio * 2.1f), CameraWorldPositionAndMaxFog.w);
     float3 color = lerp(indirect + direct + emissive, HazeRadiance(-viewDir, sunDir), fog);
-    return float4(EncodeDisplay(color), alphaMask ? 1 : effectiveAlpha);
+    return float4(EncodeDisplay(color), coverage);
 }
 
 struct SkyInput

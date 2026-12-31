@@ -18,6 +18,8 @@ internal sealed class SoldierMovement
     private const float StepRoundSeconds = 0.62f;
     // The recorded patrol scans through 260 degrees, too far for someone at ease.
     private const float ScanAmount = 0.48f;
+    // The walks behind the sights were recorded in a deep crouch. Upright legs do not span such long steps.
+    private const float BriskStride = 0.78f;
 
     private readonly MovementClips _clips;
     private readonly SoldierPoseMix _mix = new();
@@ -52,6 +54,9 @@ internal sealed class SoldierMovement
 
     /// <summary>Weight of the directional run in the final pose.</summary>
     public float Running => _pace * _gait * (1f - Low);
+
+    /// <summary>Length of the steps compared to the recorded ones.</summary>
+    public float Stride { get; private set; } = 1f;
 
     /// <summary>The rifle's way from carried (0) to in the shoulder (1).</summary>
     public float Raise { get; private set; }
@@ -216,7 +221,8 @@ internal sealed class SoldierMovement
         }
 
         // The round advances with the ground covered, so a planted foot stays where it is.
-        Cycle = (Cycle + (fresh ? 0f : speed * deltaSeconds / MathF.Max(0.5f, length))) % 1f;
+        Stride = float.Lerp(1f, BriskStride, brisk);
+        Cycle = (Cycle + (fresh ? 0f : speed * deltaSeconds / MathF.Max(0.5f, length * Stride))) % 1f;
         foreach ((MovementClips.Clip clip, float weight) in going)
         {
             _mix.Add(clip, Cycle, _pace * weight);
