@@ -88,7 +88,11 @@ public sealed class CollisionWorld
     /// Checks whether a character column at <paramref name="horizontalPosition"/> is outside the world
     /// bounds, inside a mountain, or intersects any static collision box.
     /// </summary>
-    public bool IsBlocked(Vector2 horizontalPosition, float agentRadiusMeters, float agentHeightMeters)
+    /// <param name="horizontalPosition">Middle of the column (X, Z).</param>
+    /// <param name="agentRadiusMeters">Its radius.</param>
+    /// <param name="agentHeightMeters">Its height.</param>
+    /// <param name="liftMeters">How far its feet are above the ground.</param>
+    public bool IsBlocked(Vector2 horizontalPosition, float agentRadiusMeters, float agentHeightMeters, float liftMeters = 0f)
     {
         // Planar Vector2 stores horizontal ground coordinates as (X, Z).
         float worldX = horizontalPosition.X;
@@ -110,13 +114,28 @@ public sealed class CollisionWorld
             : _boxes;
         for (int index = 0; index < boxes.Length; index++)
         {
-            if (boxes[index].IntersectsVerticalColumn(horizontalPosition, agentRadiusMeters, agentHeightMeters, ground))
+            if (boxes[index].IntersectsVerticalColumn(horizontalPosition, agentRadiusMeters, agentHeightMeters, ground + liftMeters))
             {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /// <summary>Height of whatever is under somebody's feet: the ground, or the highest box that is no higher than they are.</summary>
+    public float FloorHeight(Vector2 position, float agentRadiusMeters, float feetY)
+    {
+        float floor = GroundHeight(position);
+        foreach (AxisAlignedBox box in _squares[(Square(position.Y) * _squaresPerSide) + Square(position.X)])
+        {
+            if (box.Max.Y <= feetY && box.Max.Y > floor && box.IntersectsVerticalColumn(position, agentRadiusMeters, feetY - box.Max.Y + 1f, box.Max.Y - 0.01f))
+            {
+                floor = box.Max.Y;
+            }
+        }
+
+        return floor;
     }
 
     /// <summary>Distance along a ray to the first box, or <paramref name="limit"/>.</summary>
@@ -153,12 +172,14 @@ public sealed class CollisionWorld
     /// <param name="displacement">Desired horizontal displacement (dX, dZ) in meters.</param>
     /// <param name="agentRadiusMeters">Character collision radius in meters.</param>
     /// <param name="agentHeightMeters">Character standing height in meters.</param>
+    /// <param name="liftMeters">How far the feet are above the ground.</param>
     /// <returns>The collision-resolved horizontal position in meters.</returns>
     public Vector2 ResolveHorizontalMovement(
         Vector2 currentPosition,
         Vector2 displacement,
         float agentRadiusMeters,
-        float agentHeightMeters)
+        float agentHeightMeters,
+        float liftMeters = 0f)
     {
         Vector2 resolvedPosition = currentPosition;
 
@@ -166,7 +187,7 @@ public sealed class CollisionWorld
         if (displacement.X != 0f)
         {
             Vector2 candidateX = new(resolvedPosition.X + displacement.X, resolvedPosition.Y);
-            if (IsGentleSlope(resolvedPosition, candidateX) && !IsBlocked(candidateX, agentRadiusMeters, agentHeightMeters))
+            if (IsGentleSlope(resolvedPosition, candidateX) && !IsBlocked(candidateX, agentRadiusMeters, agentHeightMeters, liftMeters))
             {
                 resolvedPosition = candidateX;
             }
@@ -175,7 +196,7 @@ public sealed class CollisionWorld
         if (displacement.Y != 0f)
         {
             Vector2 candidateZ = new(resolvedPosition.X, resolvedPosition.Y + displacement.Y);
-            if (IsGentleSlope(resolvedPosition, candidateZ) && !IsBlocked(candidateZ, agentRadiusMeters, agentHeightMeters))
+            if (IsGentleSlope(resolvedPosition, candidateZ) && !IsBlocked(candidateZ, agentRadiusMeters, agentHeightMeters, liftMeters))
             {
                 resolvedPosition = candidateZ;
             }

@@ -37,6 +37,9 @@ public readonly record struct MovementInputState(Vector2 MoveAxes, float TurnDel
     /// <summary>Low stance pressed since the last step.</summary>
     public bool CrouchPressed { get; init; }
 
+    /// <summary>Whether the player jumped off since the last step.</summary>
+    public bool JumpPressed { get; init; }
+
     /// <summary>Whether the hand reached for something since the last step.</summary>
     public bool UsePressed { get; init; }
 

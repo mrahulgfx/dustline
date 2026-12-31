@@ -28,6 +28,7 @@ public sealed class WinFormsInputCollector
     private bool _aimHeld;
     private bool _reloadPressed;
     private bool _usePressed;
+    private bool _jumpPressed;
     private bool _anyPressed;
     private int _weaponNumber;
     private int _wheel;
@@ -48,6 +49,7 @@ public sealed class WinFormsInputCollector
         }
 
         _usePressed |= key == Keys.E;
+        _jumpPressed |= key == Keys.Space;
         _anyPressed = true;
 
         if (key is >= Keys.D1 and <= Keys.D9)
@@ -90,7 +92,7 @@ public sealed class WinFormsInputCollector
         _heldKeys.Clear();
         _crouchPressed = false;
         _pendingMousePixels = Vector2.Zero;
-        _fireHeld = _firePressed = _aimHeld = _reloadPressed = _usePressed = _anyPressed = false;
+        _fireHeld = _firePressed = _aimHeld = _reloadPressed = _usePressed = _jumpPressed = _anyPressed = false;
         _weaponNumber = _wheel = 0;
     }
 
@@ -119,6 +121,7 @@ public sealed class WinFormsInputCollector
             CrouchPressed = _crouchPressed,
             ReloadPressed = _reloadPressed,
             UsePressed = _usePressed,
+            JumpPressed = _jumpPressed,
             AnyPressed = _anyPressed,
             WeaponNumber = _weaponNumber,
             // Fine wheels send parts of a notch, which add up.
@@ -127,7 +130,7 @@ public sealed class WinFormsInputCollector
         _weaponNumber = 0;
         _wheel %= WheelNotch;
         _pendingMousePixels = Vector2.Zero;
-        _firePressed = _reloadPressed = _crouchPressed = _usePressed = _anyPressed = false;
+        _firePressed = _reloadPressed = _crouchPressed = _usePressed = _jumpPressed = _anyPressed = false;
         return input;
     }
 

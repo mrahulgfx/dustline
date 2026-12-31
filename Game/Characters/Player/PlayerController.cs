@@ -24,6 +24,14 @@ public sealed class PlayerController
     private const float StrideAtRest = MathF.Tau - 0.7f;
     private const float RestsAfterSeconds = 0.3f;
     private const float ShoveMetersPerSecond = 3.2f;
+    // 1.2 meters high and back down in 0.73 seconds: enough for a crate or a road barrier.
+    private const float JumpMetersPerSecond = 6.57f;
+    private const float FallsMetersPerSecondSquared = 18f;
+    // Two surfaces that meet are not in each other's way.
+    private const float SkinMeters = 0.02f;
+    // The knees give with the speed of the fall and straighten like a spring that does not swing.
+    private const float KneeStiffness = 14f;
+    private const float KneesTakeOfFall = 0.95f;
 
     public PlayerController(PlayerMovementSettings settings, Vector2? spawnPosition = null, float initialYawRadians = 0f)
     {
@@ -74,7 +82,13 @@ public sealed class PlayerController
         }
 
         bool low = input.Crouch || IsSliding || (_stance > 0f &&
-            collisionWorld.IsBlocked(Position, Settings.CollisionRadiusMeters, Settings.StandingHeightMeters));
+            collisionWorld.IsBlocked(Position, Settings.CollisionRadiusMeters, Settings.StandingHeightMeters, LiftMeters + SkinMeters));
+        if (input.JumpPressed && !IsInAir && !low && _stance == 0f)
+        {
+            (IsInAir, _rise) = (true, JumpMetersPerSecond);
+        }
+
+        float feet = collisionWorld.GroundHeight(Position) + LiftMeters;
         _stance = Math.Clamp(_stance + ((low ? 1f : -1f) * deltaSeconds / 0.2f), 0f, 1f);
 
         Vector2 axes = input.MoveAxes / MathF.Max(1f, input.MoveAxes.Length());
@@ -99,6 +113,7 @@ public sealed class PlayerController
 
         Vector2 before = Position;
         if (_velocity != Vector2.Zero) Push(_velocity * deltaSeconds, collisionWorld);
+        Fall(feet, deltaSeconds, collisionWorld);
         _travel = Position - before;
         Speed = _travel.Length() / deltaSeconds;
         if (Speed < _velocity.Length() * 0.5f)
@@ -106,7 +121,7 @@ public sealed class PlayerController
             _slideLeft = 0f;
         }
 
-        if (!IsSliding)
+        if (!IsSliding && !IsInAir)
         {
             Stride += MathF.PI * StepsPerSecond * MathF.Pow(Speed / Settings.MovementSpeedMetersPerSecond, RhythmPower) * deltaSeconds;
         }
@@ -118,6 +133,52 @@ public sealed class PlayerController
         }
     }
 
+    /// <summary>Up, down, or along whatever is under the feet.</summary>
+    private void Fall(float feet, float deltaSeconds, CollisionWorld world)
+    {
+        float before = _knees;
+        // Solved exactly, so that it is the same however long a step is.
+        float swing = (_kneeSpeed + (KneeStiffness * before)) * deltaSeconds;
+        float decay = MathF.Exp(-KneeStiffness * deltaSeconds);
+        _knees = (before + swing) * decay;
+        _kneeSpeed = (_kneeSpeed - (KneeStiffness * swing)) * decay;
+
+        float ground = world.GroundHeight(Position);
+        if (!IsInAir)
+        {
+            // On the ground the feet follow it. Off the edge of a crate they fall.
+            float under = LiftMeters == 0f ? ground : world.FloorHeight(Position, Settings.CollisionRadiusMeters, feet + SkinMeters);
+            if (under >= feet - SkinMeters || LiftMeters == 0f)
+            {
+                LiftMeters = MathF.Max(0f, under - ground);
+                return;
+            }
+
+            (IsInAir, _rise) = (true, 0f);
+        }
+
+        float to = feet + (_rise * deltaSeconds) - (0.5f * FallsMetersPerSecondSquared * deltaSeconds * deltaSeconds);
+        _rise -= FallsMetersPerSecondSquared * deltaSeconds;
+        if (to > feet && world.IsBlocked(Position, Settings.CollisionRadiusMeters, Settings.StandingHeightMeters - Drop, to - ground))
+        {
+            (to, _rise) = (feet, 0f);
+        }
+
+        float floor = world.FloorHeight(Position, Settings.CollisionRadiusMeters, feet + SkinMeters);
+        if (to <= floor)
+        {
+            to = floor;
+            IsInAir = false;
+            _kneeSpeed -= _rise * KneesTakeOfFall;
+            _rise = 0f;
+        }
+
+        LiftMeters = MathF.Max(0f, to - ground);
+    }
+
+    private float _rise;
+    private float _knees;
+    private float _kneeSpeed;
     private Vector2 _travel;
     private Vector2 _velocity;
     private Vector2 _slideDirection;
@@ -128,14 +189,21 @@ public sealed class PlayerController
 
     public bool IsSliding => _slideLeft > 0f;
     public bool IsCrouched => _stance > 0.5f;
+
+    /// <summary>Whether the feet have left whatever they stood on.</summary>
+    public bool IsInAir { get; private set; }
+
+    /// <summary>How far the feet are above the ground, in the air or on a crate.</summary>
+    public float LiftMeters { get; private set; }
+
     /// <summary>The round of steps in radians: one footfall at every multiple of pi.</summary>
     public float Stride { get; private set; }
     public float Speed { get; private set; }
     private float Drop => _stance * 0.6f;
-    public float EyeHeightMeters => Settings.EyeHeightMeters - Drop;
+    public float EyeHeightMeters => Settings.EyeHeightMeters - Drop - _knees + LiftMeters;
     /// <summary>Moves by this much without a step of their own, as when somebody stands in the way.</summary>
     public void Push(Vector2 by, CollisionWorld collisionWorld) => Position = collisionWorld.ResolveHorizontalMovement(
-        Position, by, Settings.CollisionRadiusMeters, Settings.StandingHeightMeters - Drop);
+        Position, by, Settings.CollisionRadiusMeters, Settings.StandingHeightMeters - Drop, LiftMeters > 0f || IsInAir ? LiftMeters + SkinMeters : 0f);
 
     /// <summary>A hit throws the player off their step. Many at once shove no harder than one.</summary>
     /// <param name="away">Unit direction from where it came.</param>
@@ -166,7 +234,8 @@ public sealed class PlayerController
         Position = _startPosition;
         YawRadians = _startYawRadians;
         PitchRadians = 0f;
-        _stance = _slideLeft = _rested = Speed = 0f;
+        _stance = _slideLeft = _rested = Speed = LiftMeters = _rise = _knees = _kneeSpeed = 0f;
+        IsInAir = false;
         Stride = StrideAtRest;
         _travel = _velocity = Vector2.Zero;
     }

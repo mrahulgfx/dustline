@@ -70,6 +70,7 @@ public sealed class PlayerCombat
     private Vector2 _joltSpeed;
     private float _low;
     private bool _sliding;
+    private bool _inAir;
 
     /// <summary>The player with a single gun.</summary>
     public PlayerCombat(PlayerWeapon weapon, FirstPersonWeapon view, ShellCasings casings, ShotTargets targets)
@@ -254,7 +255,7 @@ public sealed class PlayerCombat
         _next = null;
         _low = 0f;
         SinceChange = 0f;
-        _sliding = false;
+        _sliding = _inAir = false;
         Effects.Clear();
         Sounds.Reset();
         LastHit = null;
@@ -285,7 +286,7 @@ public sealed class PlayerCombat
         Weapon.CounterClimb(-input.PitchDeltaRadians);
         Vector3 eye = Eye(player, world);
         bool isBlocked = Targets.Trace(eye, Vector3.Transform(-Vector3.UnitZ, Facing(player)), RoomMeters) is not null;
-        float pace = player.IsSliding ? 0f : player.Speed / player.Settings.MovementSpeedMetersPerSecond;
+        float pace = player.IsSliding || player.IsInAir ? 0f : player.Speed / player.Settings.MovementSpeedMetersPerSecond;
         bool ready = input.Aim || input.Fire || input.FirePressed || input.ReloadPressed || Weapon.IsReloading;
         float carry = player.IsSliding && !ready ? 0.65f : 0f;
         float bob = Weapon.Bob;
@@ -297,7 +298,13 @@ public sealed class PlayerCombat
         }
 
         _sliding = player.IsSliding;
-        if (!_sliding && player.Speed > 0f && (int)(Weapon.Bob / MathF.PI) != (int)(bob / MathF.PI))
+        if (_inAir && !player.IsInAir)
+        {
+            Sounds.Play("land", 0.45f);
+        }
+
+        _inAir = player.IsInAir;
+        if (!_sliding && !_inAir && player.Speed > 0f && (int)(Weapon.Bob / MathF.PI) != (int)(bob / MathF.PI))
         {
             Sounds.Play(Sounds.Take(Sounds.Indoors(eye) ? Takes.Step : Takes.StepSand),
                 0.1f + (0.12f * Weapon.Motion), 0.9f);
