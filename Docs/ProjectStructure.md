@@ -82,7 +82,7 @@ Engine.Graphics.DirectX12/      DirectX 12 Windows backend (Vortice.Direct3D12/D
     ShaderCompiler.cs           D3DCompiler HLSL loader with local #include resolution
     SolidGeometryPipeline.cs    Root signature (root CBV b0) and solid lit geometry PSO
   Presentation/
-    SwapChainPresenter.cs       FlipDiscard DXGI swap chain, RTVs, resize, VSync/tearing Present
+    SwapChainPresenter.cs       FlipDiscard DXGI swap chain, RTVs, resize, VSync/tearing Present, wait for the next frame
   Diagnostics/
     GpuTimestampProfiler.cs     D3D12 GPU timestamp query profiler
     FrameMetricsTracker.cs      Zero-alloc rolling CPU/GPU/median/1%-low FPS tracker
@@ -133,6 +133,7 @@ Game/                           Windows client executable (Dustline.Game.*, asse
     AudioConfig.cs              Audio.json schema and validator
     GameConfiguration.cs        Aggregated strict/fallback config loader
   World/
+    BetweenSteps.cs             Blends the last two simulation steps for an even picture
     OutpostSession.cs           Active level simulation coordinator
     OutpostAssets.cs            Groups static model instances
     OutpostCharacters.cs        Loads the soldiers and their models
@@ -143,6 +144,7 @@ Game/                           Windows client executable (Dustline.Game.*, asse
     SoftwarePreviewRenderer.cs  Temporary disposable GDI+ preview (replaced in Phase 2)
   Platform/
     WinFormsInputCollector.cs   WinForms key/mouse collector -> MovementInputState
+    RawMouse.cs                 The hand's own movement of the mouse, without Windows' pointer acceleration
     GameWindow.cs               Thin WinForms window and frame timer shell
   Diagnostics/
     StartupSelfCheck.cs         End-to-end --check runtime verification

@@ -29,6 +29,36 @@ flowchart LR
    - Bind the frame CBV and draw the visible instances of each model part. The original solid mesh path remains for diagnostics.
    - Transition the backbuffer from `RENDER_TARGET` back to `PRESENT` so the DXGI flip-model swap chain can scan it out safely.
    - Close and execute the command list on the graphics command queue, call `SwapChain.Present`, and signal the frame fence.
+   - With VSync, wait until the screen has taken the frame (`SwapChainPresenter.WaitForNextFrame`). Input for the next frame is read after that, never before.
+
+## Delay from input to screen
+
+A swap chain keeps up to three finished frames waiting for the screen. Each shows input that is one refresh older. `MaximumFrameLatency = 1` and its wait handle keep that queue empty. Without VSync nothing queues up, so nothing waits.
+
+31 December 2026, GTX 1650, 60 Hz, window of 1152x648 that never had the focus, times from DXGI's frame statistics:
+
+| | Before | After |
+|---|---:|---:|
+| From reading input to the screen, median | 49.2 ms | 16.5 ms |
+| Longest frame while turning / in a wave fight, VSync on | 19.7 ms / not measured | 21.5 ms / 17.3 ms |
+| Wave fight, VSync off, median / 1% low | 455 / 271 FPS | 489 / 277 FPS |
+
+The price: one frame that takes longer than a refresh is seen at once, where three waiting frames used to hide it. Not measured: a fight at 1080p over the whole screen, and the time from a key to light with a camera.
+
+## Drawing between steps
+
+The simulation runs at 60 steps a second, the screen at its own rate: 60.02 Hz here. About every 53 s the two drift past each other, and then a frame shows no step or two. `Game/World/BetweenSteps.cs` blends the last two steps by the time that has passed, for the camera, the gun, soldiers and casings. What hangs before the eye is blended as seen from the eye. The turn of the mouse is never blended: every frame adds what the hand has moved since the step. Smoke and tracers still move in whole steps.
+
+31 December 2026, same setup, scripted strafe that begins where screen and steps drift past each other:
+
+| | Before | After |
+|---|---:|---:|
+| Frames that repeated / doubled a step, wall contact left out | 7 / 7 of 609 | 0 / 0 of 620 |
+| Shortest / longest way in one frame at 4 m/s | 0 / 133 mm | 63 / 70 mm |
+| Wave fight: simulation and frame snapshot, median / 99th percentile | 0.16 / 0.74 ms | 0.18 / 0.63 ms |
+| From reading the mouse to the screen, median | 16.6 ms | 16.6 ms |
+
+The price: walking, recoil and soldiers are seen up to one step (17 ms) later than before. Shots still meet what the last step holds.
 
 ## Coordinate, Winding, and Clip-Space Conventions
 

@@ -352,5 +352,10 @@ public sealed class DirectX12SceneRenderer : IRenderer
             DedicatedVideoMemoryUsageBytes: _deviceContext.QueryDedicatedVideoMemoryUsageBytes());
 
         _metricsTracker.RecordFrame(frameIntervalMs, statistics);
+        if (VerticalSync)
+        {
+            // Without it nothing queues up, and waiting would only cost frames.
+            _swapChain.WaitForNextFrame();
+        }
     }
 }

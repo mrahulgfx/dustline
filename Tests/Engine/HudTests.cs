@@ -23,6 +23,7 @@ internal static class HudTests
         runner.Run("HUD: an arc points at whoever is about to notice the player, and goes once the fight begins", ArcPointsAtWatcher);
         runner.Run("HUD: drawing it allocates nothing", AllocatesNothing);
         runner.Run("HUD: the window hands keys, mouse and focus to the menus, and the game stands still behind them", WindowObeysMenus);
+        runner.Run("Mouse: a raw packet gives the hand's own movement, and other devices and absolute places give none", RawMouseReadsMovement);
     }
 
     internal static readonly Lazy<UiSheet> Sheet = new(() => UiSheet.Draw(OutpostAssets.Root, Canvas.ScaleFor(1080)));
@@ -332,6 +333,48 @@ internal static class HudTests
         Click(200, row + 5);
         PassTime();
         TestRunner.AssertTrue(ui.IsPlaying && session.Combat.Weapon.Magazine == rounds, "A click on Resume goes on and does not fire.");
+
+        // Windows speeds the pointer up as the hand gets faster, so the pointer must not turn the view.
+        float yaw = session.Player.YawRadians;
+        Point middle = new(window.ClientSize.Width / 2, window.ClientSize.Height / 2);
+        Raise("OnMouseMove", new MouseEventArgs(MouseButtons.None, 0, middle.X, middle.Y, 0));
+        Raise("OnMouseMove", new MouseEventArgs(MouseButtons.None, 0, middle.X + 50, middle.Y, 0));
+        PassTime();
+        TestRunner.AssertTrue(session.Player.YawRadians == yaw, "The pointer turned the view.");
+
+        // The window shows as much of the last step as has passed since.
+        T Private<T>(string field) => (T)typeof(GameWindow).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+        Raise("OnKeyDown", new KeyEventArgs(Keys.W));
+        PassTime();
+        PassTime();
+        var collector = Private<WinFormsInputCollector>("_inputCollector");
+        collector.OnMouseMoved(40, 0);
+        var drawn = (Dustline.Engine.Rendering.RenderFrameState)typeof(GameWindow)
+            .GetMethod("BuildFrame", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, null)!;
+        float part = (float)Private<Dustline.Engine.Core.FixedTimestepLoop>("_timestepLoop").InterpolationAlpha;
+        System.Numerics.Vector2 look = collector.PendingLook(session.Combat.Weapon.Aim, session.Combat.Weapon.IsScoped);
+        TestRunner.AssertTrue(look.X > 0f && look.Y == 0f, "The mouse is not heard between steps.");
+        TestRunner.AssertTrue(drawn.Camera.Equals(session.BuildRenderFrame(part, look).Camera), "The window draws another moment.");
+        TestRunner.AssertTrue(!drawn.Camera.Equals(session.BuildRenderFrame().Camera), "The window draws whole steps only.");
+    }
+
+    private static void RawMouseReadsMovement()
+    {
+        // RAWINPUT of 64-bit Windows: 24 bytes of header, then RAWMOUSE with its movement at byte 12 and 16.
+        static byte[] Packet(uint device, ushort flags, int right, int down)
+        {
+            var packet = new byte[48];
+            BitConverter.TryWriteBytes(packet.AsSpan(0), device);
+            BitConverter.TryWriteBytes(packet.AsSpan(24), flags);
+            BitConverter.TryWriteBytes(packet.AsSpan(36), right);
+            BitConverter.TryWriteBytes(packet.AsSpan(40), down);
+            return packet;
+        }
+
+        TestRunner.AssertTrue(RawMouse.TryParse(Packet(0, 0, 7, -3), out int right, out int down) && right == 7 && down == -3, $"Read {right}, {down} instead of 7, -3.");
+        TestRunner.AssertTrue(!RawMouse.TryParse(Packet(1, 0, 7, -3), out _, out _), "A keyboard moves nothing.");
+        TestRunner.AssertTrue(!RawMouse.TryParse(Packet(0, 1, 32000, 32000), out _, out _), "A place on the screen is no movement.");
+        TestRunner.AssertTrue(!RawMouse.TryParse(Packet(0, 0, 7, -3).AsSpan(0, 30), out _, out _), "Half a packet is none.");
     }
 
     private static void AllocatesNothing()

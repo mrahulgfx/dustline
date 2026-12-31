@@ -1,5 +1,6 @@
 using Dustline.Engine.Graphics.DirectX12.Pipeline;
 using Dustline.Engine.Graphics.DirectX12.Resources;
+using Microsoft.Win32.SafeHandles;
 using Vortice.Direct3D12;
 using Vortice.DXGI;
 
@@ -11,10 +12,14 @@ namespace Dustline.Engine.Graphics.DirectX12.Presentation;
 /// </summary>
 public sealed class SwapChainPresenter : IDisposable
 {
+    private const int MaxWaitMilliseconds = 100;
+
     private readonly ID3D12Device _device;
     private readonly IDXGISwapChain3 _swapChain;
     private readonly DescriptorHeapAllocator _rtvHeap;
     private readonly ID3D12Resource?[] _backbuffers;
+    private readonly SwapChainFlags _flags;
+    private readonly FrameLatencyHandle _nextFrame;
     private readonly bool _supportsTearing;
 
     private int _width;
@@ -48,7 +53,7 @@ public sealed class SwapChainPresenter : IDisposable
         _backbuffers = new ID3D12Resource?[bufferCount];
         _rtvHeap = new DescriptorHeapAllocator(device, DescriptorHeapType.RenderTargetView, bufferCount);
 
-        SwapChainFlags flags = supportsTearing ? SwapChainFlags.AllowTearing : SwapChainFlags.None;
+        _flags = SwapChainFlags.FrameLatencyWaitableObject | (supportsTearing ? SwapChainFlags.AllowTearing : SwapChainFlags.None);
         var swapChainDesc = new SwapChainDescription1
         {
             Width = (uint)_width,
@@ -61,7 +66,7 @@ public sealed class SwapChainPresenter : IDisposable
             Scaling = Scaling.Stretch,
             SwapEffect = SwapEffect.FlipDiscard,
             AlphaMode = AlphaMode.Ignore,
-            Flags = flags
+            Flags = _flags
         };
 
         using IDXGISwapChain1 swapChain1 = factory.CreateSwapChainForHwnd(commandQueue, windowHandle, swapChainDesc);
@@ -69,6 +74,10 @@ public sealed class SwapChainPresenter : IDisposable
         factory.MakeWindowAssociation(windowHandle, WindowAssociationFlags.IgnoreAltEnter);
 
         _swapChain = swapChain1.QueryInterface<IDXGISwapChain3>();
+        // Finished frames that queue up for the screen show old input. One is enough to keep the picture even.
+        _swapChain.MaximumFrameLatency = 1;
+        _nextFrame = new FrameLatencyHandle(_swapChain.FrameLatencyWaitableObject);
+        WaitForNextFrame();
         CreateRenderTargetViews();
     }
 
@@ -101,13 +110,12 @@ public sealed class SwapChainPresenter : IDisposable
         // DXGI requires all outstanding references to swap-chain backbuffers to be released before ResizeBuffers.
         ReleaseBackbuffers();
 
-        SwapChainFlags flags = _supportsTearing ? SwapChainFlags.AllowTearing : SwapChainFlags.None;
         _swapChain.ResizeBuffers(
             (uint)_backbuffers.Length,
             (uint)width,
             (uint)height,
             SolidGeometryPipeline.RenderTargetFormat,
-            flags);
+            _flags);
 
         _width = width;
         _height = height;
@@ -127,6 +135,17 @@ public sealed class SwapChainPresenter : IDisposable
         _swapChain.Present(syncInterval, presentFlags);
     }
 
+    /// <summary>
+    /// Waits until the screen has taken the last frame. Call it once after every <see cref="Present"/> and read the
+    /// input for the next frame afterwards, so that what is shown is as fresh as possible.
+    /// </summary>
+    public void WaitForNextFrame()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        // The limit keeps the program alive if the driver never answers.
+        _nextFrame.WaitOne(MaxWaitMilliseconds);
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {
@@ -137,8 +156,14 @@ public sealed class SwapChainPresenter : IDisposable
 
         _disposed = true;
         ReleaseBackbuffers();
+        _nextFrame.Dispose();
         _swapChain.Dispose();
         _rtvHeap.Dispose();
+    }
+
+    private sealed class FrameLatencyHandle : WaitHandle
+    {
+        public FrameLatencyHandle(nint handle) => SafeWaitHandle = new SafeWaitHandle(handle, ownsHandle: true);
     }
 
     private void CreateRenderTargetViews()

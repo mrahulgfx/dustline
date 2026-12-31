@@ -93,10 +93,14 @@ public sealed class OutpostSession
     private DynamicModel[] _dynamicModels = [];
     private DynamicModel[] _modelsBehindScope = [];
     private IReadOnlyList<DynamicModel>? _gunModels;
+    private readonly BetweenSteps _between = new();
+    private Vector2 _turned;
 
     /// <summary>Advances the simulation by one fixed step.</summary>
     public void StepSimulation(MovementInputState input, float deltaSeconds)
     {
+        _between.Remember(BuildStepFrame());
+        _turned = Vector2.Zero;
         if (Outcome is not null)
         {
             return;
@@ -113,7 +117,9 @@ public sealed class OutpostSession
             input = input with { Sprint = false, CrouchPressed = false };
         }
 
+        var facing = new Vector2(Player.YawRadians, Player.PitchRadians);
         Player.Update(input, deltaSeconds, CollisionWorld, Combat?.Weapon.Aim ?? 0f);
+        _turned = new Vector2(Player.YawRadians, Player.PitchRadians) - facing;
         if (Combat is null || Squad is null)
         {
             for (int i = 0; i < Soldiers.Count; i++)
@@ -232,9 +238,24 @@ public sealed class OutpostSession
     }
 
     /// <summary>
-    /// Creates an immutable, backend-agnostic frame snapshot for the active renderer.
+    /// Creates a backend-agnostic frame snapshot for the active renderer. It holds until the next one is built.
     /// </summary>
-    public RenderFrameState BuildRenderFrame()
+    /// <param name="part">How much of the last step is shown, from 0 to 1.</param>
+    /// <param name="look">How far the mouse has turned the view right and up since that step, in radians.</param>
+    public RenderFrameState BuildRenderFrame(float part = 1f, Vector2 look = default)
+    {
+        RenderFrameState now = BuildStepFrame();
+        if (!Health.IsAlive)
+        {
+            look = Vector2.Zero;
+        }
+
+        float limit = Player.Settings.PitchLimitRadians;
+        look.Y = Math.Clamp(Player.PitchRadians + look.Y, -limit, limit) - Player.PitchRadians;
+        return part >= 1f && look == Vector2.Zero ? now : _between.Blend(now, part, _turned, look);
+    }
+
+    private RenderFrameState BuildStepFrame()
     {
         if (Combat is not null)
         {
