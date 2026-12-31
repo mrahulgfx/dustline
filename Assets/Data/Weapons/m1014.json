@@ -25,9 +25,11 @@
   "pull": [0],
   "magazineTip": 0,
 
-  // Degrees for thumb, index, middle, ring and little finger: spread, three bends, roll. Calibrated by hand.
-  "rightFingers": [[51, -14, 8, 10, -18], [1, 8, 14, 12, -9], [2, -8, 69, 26, 14], [11, 18, 52, 42, -14], [12, 13, 32, 38, 10]],
-  "leftFingers": [[32, 17, 22, 12, 34], [-12, 0, 105, 72, 14], [-12, -7, 25, 56, 14], [-8, 4, 24, 16, -14], [-12, 33, 21, 4, -10]],
+  // Degrees for thumb, index, middle, ring and little finger: spread, three bends, roll. Fitted to the measured shape of grip and fore-end.
+  "rightFingers": [[50, 11, 3, 65, -70], [5, -1, 31, 25, -13], [6, 34, 51, 52, -6], [2, 37, 67, 56, -1], [2, 52, 54, 48, 8]],
+  "rightOffset": [-16, -12, -23, 11, -19, -7],
+  "leftFingers": [[18, 24, 1, -16, 26], [4, 8, 22, 21, 9], [9, 10, 32, 21, 2], [10, 14, 31, 18, -13], [11, 34, 9, 4, -22]],
+  "leftOffset": [-1, 15, 22, -8, -20, -7],
   "magazineFingers": [[50, 7, 41, -5, 53], [0, -6, 55, 72, 0], [0, -6, 79, 71, 0], [0, 36, 72, 63, 0], [0, 64, 25, 12, 0]],
   "openFingers": [[45, -5, 5, 8, 0], [5, 8, 12, 8, 0], [1, 6, 10, 7, 0], [-2, 8, 12, 8, 0], [-6, 10, 14, 10, 0]],
   "relaxedFingers": [[55, 0, 15, 20, 0], [3, 22, 28, 16, 0], [1, 28, 34, 20, 0], [-1, 32, 38, 22, 0], [-4, 36, 42, 24, 0]]

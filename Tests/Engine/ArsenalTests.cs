@@ -37,6 +37,7 @@ internal static class ArsenalTests
         runner.Run("Guns: each kicks after its own kind, stays up, and shoots as straight as before", KicksAfterItsKind);
         runner.Run("Guns: every gun's sights line up with the eye", SightsLineUp);
         runner.Run("Guns: the fingers close round the front of the pistol's grip", PistolIsGripped);
+        runner.Run("Guns: the left hand carries the shotgun and closes round its fore-end", ShotgunIsHeld);
         runner.Run("Guns: in every reload the hands stay with the gun, nothing jumps, and the rounds add up", ReloadsAreSmooth);
         runner.Run("Guns: every moving part and every sound of every gun is there", NothingIsMissing);
         runner.Run("Guns: shells go in one by one, and a shot interrupts it", ShellsGoInOneByOne);
@@ -118,6 +119,32 @@ internal static class ArsenalTests
             _ = Matrix4x4.Invert(view.Models[1].Matrices[0], out Matrix4x4 toGun);
             Vector3 at = Vector3.Transform(Vector3.Transform(bind.Translation, view.Models[0].Matrices[joint]), toGun);
             AssertTrue(at.X < -0.02f && at.Z < 0.1f, $"{bone} is at {at} and does not reach round the grip.");
+        }
+    }
+
+    private static void ShotgunIsHeld()
+    {
+        (_, WeaponDefinition gun, LoadedModelAsset model) = Rack.Value.First(entry => entry.Id == "m1014");
+        var view = new FirstPersonWeapon(model, gun, 0);
+        view.Update(new PlayerWeapon(gun), Step, Matrix4x4.Identity);
+        _ = Matrix4x4.Invert(view.Models[1].Matrices[0], out Matrix4x4 toGun);
+        Vector3 At(string bone)
+        {
+            int joint = Array.IndexOf(model.Skeleton!.Joints, model.Skeleton.Find(bone));
+            _ = Matrix4x4.Invert(model.Skeleton.InverseBinds[joint], out Matrix4x4 bind);
+            return Vector3.Transform(Vector3.Transform(bind.Translation, view.Models[0].Matrices[joint]), toGun);
+        }
+
+        // The fore-end is 0.106 units wide and its underside lies at 0.043: the fingers go under it and up its far side.
+        foreach (string finger in new[] { "009", "013", "017" })
+        {
+            AssertTrue(At("Bone_L." + finger).Y > 0.01f, $"The palm hangs {(0.043f - At("Bone_L." + finger).Y) * 480f:F0} mm below the fore-end.");
+        }
+
+        foreach (string tip in new[] { "011", "015", "019" })
+        {
+            Vector3 at = At("Bone_L." + tip);
+            AssertTrue(at.X is > 0.045f and < 0.095f && at.Y > 0.05f, $"Bone_L.{tip} is at {at} and does not close round the fore-end.");
         }
     }
 
