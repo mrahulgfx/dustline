@@ -115,7 +115,7 @@ public sealed class SwapChainPresenter : IDisposable
             (uint)width,
             (uint)height,
             SolidGeometryPipeline.RenderTargetFormat,
-            _flags);
+            _flags).CheckError();
 
         _width = width;
         _height = height;

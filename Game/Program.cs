@@ -18,6 +18,12 @@ internal static class Program
     private static void Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
+        if (args.Contains("--check", StringComparer.Ordinal))
+        {
+            // A failed check has to end with an error code, not with a box that waits for somebody to click it.
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+        }
+
 
         string baseDirectory = AppContext.BaseDirectory;
         string configDirectory = Path.Combine(baseDirectory, "Config");
@@ -91,7 +97,8 @@ internal static class Program
                 requestDebugLayer),
             live,
             ui,
-            settings) { Audio = audio };
+            settings,
+            staysOutOfTheWay: isCheck) { Audio = audio };
 
         if (isCheck)
         {

@@ -29,6 +29,7 @@ public sealed class GameWindow : Form
     private readonly LiveRefresh? _live;
     private readonly GameUi? _ui;
     private readonly PlayerSettings? _settings;
+    private readonly bool _staysOutOfTheWay;
 
     /// <summary>
     /// Creates the host window and initializes the graphics backend once the Win32 window handle exists.
@@ -40,6 +41,7 @@ public sealed class GameWindow : Form
     /// <param name="live">Starts the game again when its files change. Only in the live version.</param>
     /// <param name="ui">The HUD and the menus. Without them the game starts at once and Esc closes it.</param>
     /// <param name="settings">The player's own mouse speed.</param>
+    /// <param name="staysOutOfTheWay">For checks: beside the screen, without the keyboard and without a button in the taskbar.</param>
     public GameWindow(
         OutpostSession session,
         GameConfiguration configuration,
@@ -47,8 +49,10 @@ public sealed class GameWindow : Form
         Func<nint, int, int, (IRenderer Renderer, Action<Graphics>? PresentToSurface)> createRenderer,
         LiveRefresh? live = null,
         GameUi? ui = null,
-        PlayerSettings? settings = null)
+        PlayerSettings? settings = null,
+        bool staysOutOfTheWay = false)
     {
+        _staysOutOfTheWay = staysOutOfTheWay;
         _live = live;
         _settings = settings;
         _session = session ?? throw new ArgumentNullException(nameof(session));
@@ -72,6 +76,14 @@ public sealed class GameWindow : Form
         else
         {
             ClientSize = new Size(configuration.Graphics.WindowWidth, configuration.Graphics.WindowHeight);
+        }
+
+        if (staysOutOfTheWay)
+        {
+            // Before the window exists: a change of these later would replace it under the renderer.
+            StartPosition = FormStartPosition.Manual;
+            Location = new Point(-32000, 0);
+            ShowInTaskbar = false;
         }
 
         (_renderer, _presentToSurface) = createRenderer(Handle, ClientSize.Width, ClientSize.Height);
@@ -205,6 +217,8 @@ public sealed class GameWindow : Form
 
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     internal Audio.GameAudio? Audio { get; init; }
+
+    protected override bool ShowWithoutActivation => _staysOutOfTheWay;
 
     public IRenderer Renderer => _renderer;
 
