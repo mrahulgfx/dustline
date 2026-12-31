@@ -294,8 +294,9 @@ public sealed class GuardSquad
         Vector3 way = aim / distance;
         ShotTargets.Hit? wall = _targets.TraceScenery(muzzle, way, ShotRangeMeters);
         bool lands = hits && !(wall?.Distance < distance - 0.3f);
-        Sounds.PlayAt(Sounds.Take(Takes.RifleFar), muzzle, 0.75f, 15f);
-        if (!lands && Vector3.Distance(PlayerEye, muzzle) > 3f && !(wall?.Distance < distance - 0.3f))
+        float listenerDistance = Vector3.Distance(PlayerEye, muzzle);
+        Sounds.GuardShot(muzzle, listenerDistance);
+        if (!lands && listenerDistance > 3f && !(wall?.Distance < distance - 0.3f))
         {
             Sounds.PlayAt("whiz", PlayerEye + (Vector3.Normalize(muzzle - PlayerEye) * 0.7f), 0.6f, 3f);
         }

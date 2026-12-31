@@ -26,9 +26,14 @@ internal sealed class GameAudio : IDisposable
         _settings = settings;
         _sounds = session.Combat!.Sounds;
         _sounds.Rooms = session.Level.Environment.Rooms;
+        string directory = Path.Combine(OutpostAssets.Root, "Audio");
+        // Runtime audio is distributed separately from the source checkout.
+        _sounds.HasFlowReports = File.Exists(Path.Combine(directory, "flow_close.ogg"))
+            && File.Exists(Path.Combine(directory, "flow_distant.ogg"))
+            && File.Exists(Path.Combine(directory, "flow_indoor.ogg"));
         try
         {
-            _output = open is null ? new XAudioOutput(Path.Combine(OutpostAssets.Root, "Audio")) : open();
+            _output = open is null ? new XAudioOutput(directory) : open();
             _mixer = new AudioMixer(_output, config.MasterVolume, config.EffectsVolume, config.VoiceVolume);
         }
         catch (Exception error) when (error is SharpGenException or DllNotFoundException or InvalidOperationException or IOException)

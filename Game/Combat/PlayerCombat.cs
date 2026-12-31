@@ -261,7 +261,16 @@ public sealed class PlayerCombat
         Quaternion facing = Facing(player);
         if (fires)
         {
-            Sounds.Play(Sounds.Take(Weapon.ShotSounds), 0.55f, 0.96f + (Sounds.Roll() * 0.08f));
+            // Only the rifle has a report of its own for rooms.
+            if (Weapon.Definition.Sound == "rifle")
+            {
+                Sounds.PlayerShot(eye);
+            }
+            else
+            {
+                Sounds.Play(Sounds.Take(Weapon.ShotSounds), 0.55f, 0.96f + (Sounds.Roll() * 0.08f));
+            }
+
             Fire(eye, facing, world, focalScale);
         }
 
