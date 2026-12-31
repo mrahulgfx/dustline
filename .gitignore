@@ -1,0 +1,23 @@
+# Build output
+bin/
+obj/
+target/
+.vs/
+*.user
+
+# Local agent notes and tools
+.agents/
+.claude/
+CLAUDE.md
+AGENTS.md
+
+# Art, sound and animation: third-party licences, not covered by LICENSE.
+# Only text data (maps, settings, credits) is published.
+/Assets/**/*.*
+!/Assets/**/*.json
+!/Assets/**/*.txt
+/GameInRust/Dustline-Native/
+/GameInRust/native/assets/**/*.*
+!/GameInRust/native/assets/**/*.txt
+/GameInRust/native/art/*/
+/GameInRust/native/src/moves.bin

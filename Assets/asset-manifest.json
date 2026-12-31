@@ -1,0 +1,377 @@
+{
+  "profile": "Phase3-Outpost07",
+  "totalBytes": 206155875,
+  "assets": [
+    {
+      "path": "CREDITS.txt",
+      "category": "Credits",
+      "sizeBytes": 4798,
+      "sha256": "b40274410b2db5f8c6160251a6ad7587ff574f1ab79f9fbf7277a98cb30177cb",
+      "attribution": "CC-BY-4.0 / CC0 / SIL-OFL-1.1 attribution ledger"
+    },
+    {
+      "path": "Maps/Outpost07/outpost.glb",
+      "category": "Environment",
+      "sizeBytes": 5580088,
+      "sha256": "54011907a6b774aff309b690e4cc1b53ce1c7715a669319f177514b1e1350ab6",
+      "attribution": "Original Dustline Outpost 07 compound"
+    },
+    {
+      "path": "Maps/Outpost07/outpost.txt",
+      "category": "MapData",
+      "sizeBytes": 57408,
+      "sha256": "ff5fd51148a378ebb759996fe35d560ae39dfa6a8d5fc3e6ee0372fc34913912",
+      "attribution": "Outpost 07 collision boxes, props, and signs"
+    },
+    {
+      "path": "Maps/Outpost07/camp.glb",
+      "category": "Environment",
+      "sizeBytes": 881232,
+      "sha256": "8883434fa0dde5533cff459dd1668044f1fc0d2080c8516d4359e1b932c34b19",
+      "attribution": "Outer Outpost 07 desert camp structures"
+    },
+    {
+      "path": "Maps/Outpost07/camp.txt",
+      "category": "MapData",
+      "sizeBytes": 75117,
+      "sha256": "7c52250ccf906ce838273bfc32d07cc2b1d45a70245056ff1e67dbe14b4c19da",
+      "attribution": "Outer camp collision and prop placements"
+    },
+    {
+      "path": "Models/Vehicles/jeep.glb",
+      "category": "Vehicle",
+      "sizeBytes": 7222220,
+      "sha256": "263a9392fe5e520ad9001905c1aba3b738a6c5e322d0d440884886c46041e1ba",
+      "attribution": "CC-BY-4.0 UAZ 001 by hawol (modified)"
+    },
+    {
+      "path": "Models/Vehicles/truck.glb",
+      "category": "Vehicle",
+      "sizeBytes": 3111372,
+      "sha256": "526c0bc8458389eb977e8d7992f069739367e5c33fc086135eec080174dc2775",
+      "attribution": "Original Dustline 3-axle military truck"
+    },
+    {
+      "path": "Models/Vehicles/uh60.glb",
+      "category": "Vehicle",
+      "sizeBytes": 6861328,
+      "sha256": "3081a773310345dce83c26ac16e1c9431c8f3fe1382e3edade938eadfd9f61b2",
+      "attribution": "Approved utility helicopter on Outpost 07 helipad"
+    },
+    {
+      "path": "Models/Characters/characters_guard.glb",
+      "category": "Character",
+      "sizeBytes": 68208484,
+      "sha256": "2a4f2056243dc063acf3c0f1cf277e5348d14d44909f2c8e8260b47a2994250e",
+      "attribution": "CC-BY-4.0 artist-made soldier (modified), see CREDITS.txt"
+    },
+    {
+      "path": "Models/Characters/characters_kestrel.glb",
+      "category": "Character",
+      "sizeBytes": 33545692,
+      "sha256": "313f7b75b86c0556fe1efac3bd4c1f0e5bf163fba4a413822593b428826cafe1",
+      "attribution": "CC-BY-4.0 artist-made soldier (modified), see CREDITS.txt"
+    },
+    {
+      "path": "Models/Weapons/rifle.glb",
+      "category": "Weapon",
+      "sizeBytes": 4299612,
+      "sha256": "a0464460da2085d1931ff5604292a9c73668e560ac2cc00d14c1814b55960172",
+      "attribution": "CC-BY-4.0 AR-15 by IVA (modified), third-person M4A1"
+    },
+    {
+      "path": "Models/Weapons/fp_m4a1.glb",
+      "category": "Weapon",
+      "sizeBytes": 31353536,
+      "sha256": "54f3b539eea8bcbe55903f82c9da1d18c61174b516a44705052dfc27fb47e50b",
+      "attribution": "CC-BY-4.0 AR-15 by IVA (modified) with first-person arms, see CREDITS.txt"
+    },
+    {
+      "path": "Animations/soldier_moves.bin",
+      "category": "Animation",
+      "sizeBytes": 347812,
+      "sha256": "42cfe636d45301f42fac36fb969e146fa54bb9f29f8d7ea36adf5f1d57cd9624",
+      "attribution": "Mixamo rifle clips retargeted by GameInRust/native/art/moves.py"
+    },
+    {
+      "path": "Models/Props/old_military_crate.glb",
+      "category": "Prop",
+      "sizeBytes": 1102348,
+      "sha256": "10acb26ad06898c3d2df6794556bfb740f43f4efec1e0abbe4efe8bad7f1c407",
+      "attribution": "Approved military supply crate (LOD0..2)"
+    },
+    {
+      "path": "Models/Props/Barrel_02.glb",
+      "category": "Prop",
+      "sizeBytes": 688536,
+      "sha256": "f6de511d73efe273c4185de7f44be0ba44dfb1360fc088674aeff91f5cd71179",
+      "attribution": "Approved fuel barrel (LOD0..2)"
+    },
+    {
+      "path": "Models/Props/concrete_road_barrier.glb",
+      "category": "Prop",
+      "sizeBytes": 1481700,
+      "sha256": "be8424877de7b1035605c061b88a935278f876341d8ba02d25ec75478a1bcfbb",
+      "attribution": "Approved concrete Jersey barrier (LOD0..2)"
+    },
+    {
+      "path": "Models/Props/rollershutter_door.glb",
+      "category": "Prop",
+      "sizeBytes": 1207352,
+      "sha256": "cba4fb24b93bb87138c323e625c4d5ecb15aa8c247bf9bcd5cd3c2379f1f9969",
+      "attribution": "Approved hangar rollershutter door (LOD0..2)"
+    },
+    {
+      "path": "Models/Props/security_light.glb",
+      "category": "Prop",
+      "sizeBytes": 1249156,
+      "sha256": "8355aec11097494f09b414800352afc3fffeee0030da16b318f021ed3e0203f9",
+      "attribution": "Approved wall security floodlight (LOD0..2)"
+    },
+    {
+      "path": "Models/Props/exterior_aircon_unit.glb",
+      "category": "Prop",
+      "sizeBytes": 4311248,
+      "sha256": "b087db5b0b750778a69bf8028ecd004dc3663c7cf84b0cc9f40d318aa4797ee5",
+      "attribution": "Approved industrial HVAC unit (LOD0..2)"
+    },
+    {
+      "path": "Models/Props/utility_box_01.glb",
+      "category": "Prop",
+      "sizeBytes": 872236,
+      "sha256": "ed28659a8d78519af683c1b1165cd18bfbbfa48a830767925e4383fbe24c8eb7",
+      "attribution": "Approved electrical utility cabinet (LOD0..2)"
+    },
+    {
+      "path": "Models/Props/cctv.glb",
+      "category": "Prop",
+      "sizeBytes": 2144196,
+      "sha256": "2b64db0f5acfb2f374a9c40f7c3050453b0b361662b383a3ad14b9b63db31545",
+      "attribution": "Original Dustline security camera"
+    },
+    {
+      "path": "Models/Props/crate.glb",
+      "category": "Prop",
+      "sizeBytes": 2143892,
+      "sha256": "f377a19e46ac5bc82b40330520d20f40af0f3a5958ebc4d26bfd6e3bca40ae02",
+      "attribution": "Original Dustline tactical weapon case"
+    },
+    {
+      "path": "Models/Props/terminal.glb",
+      "category": "Prop",
+      "sizeBytes": 2178812,
+      "sha256": "8e3b86c46003f98bd384c9c8b95528b8ca1bd5ceb23622adeeec31e333a3e188",
+      "attribution": "Original Dustline command terminal"
+    },
+    {
+      "path": "Models/Vegetation/quiver_tree_01.glb",
+      "category": "Vegetation",
+      "sizeBytes": 7218328,
+      "sha256": "feccedb8b92b10f17bc3957ad0d75aa67461b5ee8861bb3fed488125f8ea2e99",
+      "attribution": "Approved desert quiver tree (LOD0..2)"
+    },
+    {
+      "path": "Models/Vegetation/namaqualand_boulder_02.glb",
+      "category": "Rock",
+      "sizeBytes": 3261228,
+      "sha256": "7e2b92f37ece7ecb97c1352177e1f4c309542530867ad1891158e4afc7659a9b",
+      "attribution": "Approved desert boulder (LOD0..2)"
+    },
+    {
+      "path": "Models/Vegetation/rock_09.glb",
+      "category": "Rock",
+      "sizeBytes": 1942056,
+      "sha256": "f5e12b447167c86844dc55e1f24185537c0ee75c88043f0fd5954d3527a15582",
+      "attribution": "Approved desert rock cluster (LOD0..2)"
+    },
+    {
+      "path": "Models/Vegetation/shrub_04.glb",
+      "category": "Vegetation",
+      "sizeBytes": 2418240,
+      "sha256": "f0ce5ee68b8c69702b85fb430a2c0a28332779d6408aaaba542f92eda7deeeb6",
+      "attribution": "Approved desert scrub bush (LOD0..2)"
+    },
+    {
+      "path": "Models/Vegetation/grass.glb",
+      "category": "Vegetation",
+      "sizeBytes": 33656,
+      "sha256": "8691d3d830811c71e1a0a61efb407d104302a7b5f2f023d2ab4f1e7f9708dca1",
+      "attribution": "Original Dustline desert grass tuft (LOD0..2)"
+    },
+    {
+      "path": "Textures/concrete_wall_004.jpg",
+      "category": "Texture",
+      "sizeBytes": 531968,
+      "sha256": "446261c8d9ae49e5ca9858fe590a71a53cbd3c3b5fcf54f6adcc5c14a649c14f",
+      "attribution": "CC0 concrete wall albedo"
+    },
+    {
+      "path": "Textures/concrete_wall_004_normal.jpg",
+      "category": "Texture",
+      "sizeBytes": 993350,
+      "sha256": "91fb0da4686d6735e6091974c235c0eefd26fd27840547cbfe03b1e6fcde3544",
+      "attribution": "CC0 concrete wall normal"
+    },
+    {
+      "path": "Textures/rusty_metal_02.jpg",
+      "category": "Texture",
+      "sizeBytes": 564932,
+      "sha256": "adaf094391518b6afe787a123942110aa88ef521c844f970b124420f5ed5d3d9",
+      "attribution": "CC0 rusty corrugated metal albedo"
+    },
+    {
+      "path": "Textures/rusty_metal_02_normal.jpg",
+      "category": "Texture",
+      "sizeBytes": 403156,
+      "sha256": "995197a62cac6fbb000e6e6591a3330a3b77ef069c4ac58f505b586b9bdbd97b",
+      "attribution": "CC0 rusty corrugated metal normal"
+    },
+    {
+      "path": "Textures/weathered_brown_planks.jpg",
+      "category": "Texture",
+      "sizeBytes": 226049,
+      "sha256": "94833feda44e025a9139f7b5723ea84e4f0258d3b54939a79e1013c133085e29",
+      "attribution": "CC0 weathered wood planks albedo"
+    },
+    {
+      "path": "Textures/weathered_brown_planks_normal.jpg",
+      "category": "Texture",
+      "sizeBytes": 223250,
+      "sha256": "8d38f02f121c0e58eaedc19cd668faea21381ae3ff4d5332cd90de75e6683393",
+      "attribution": "CC0 weathered wood planks normal"
+    },
+    {
+      "path": "Textures/sandy_gravel_02.jpg",
+      "category": "Texture",
+      "sizeBytes": 947222,
+      "sha256": "c9d143db07db9a6be2eba285fae961d868520422ee5fa4d38d55da24f9968d51",
+      "attribution": "CC0 desert sandy gravel albedo"
+    },
+    {
+      "path": "Textures/sandy_gravel_02_normal.jpg",
+      "category": "Texture",
+      "sizeBytes": 1185078,
+      "sha256": "36db1d118fb74885991ada4a3028f4fe346c65a8e3c75edea123c08856068e41",
+      "attribution": "CC0 desert sandy gravel normal"
+    },
+    {
+      "path": "Textures/asphalt.jpg",
+      "category": "Texture",
+      "sizeBytes": 1833996,
+      "sha256": "f7d35da65c9fb072fbc172459c264c7bb25bb5d5aaaabce56d020852faa60f14",
+      "attribution": "CC0 road asphalt albedo"
+    },
+    {
+      "path": "Textures/asphalt_normal.jpg",
+      "category": "Texture",
+      "sizeBytes": 1973639,
+      "sha256": "4dbf4065960b8d37203cdd42ae64022d283dd0e68c3ca81ea71b5a29d415669d",
+      "attribution": "CC0 road asphalt normal"
+    },
+    {
+      "path": "Textures/plaster.jpg",
+      "category": "Texture",
+      "sizeBytes": 450260,
+      "sha256": "06daca4651166d3d9d16d6744efc1860a5cd527c62ab59b531848977d0d175d8",
+      "attribution": "CC0 interior plaster albedo"
+    },
+    {
+      "path": "Textures/plaster_normal.jpg",
+      "category": "Texture",
+      "sizeBytes": 436818,
+      "sha256": "071a7a44cdb7e3b25793f6fe8c48181a94d9f0fb1ae170171553032978ba46f5",
+      "attribution": "CC0 interior plaster normal"
+    },
+    {
+      "path": "Textures/floor.jpg",
+      "category": "Texture",
+      "sizeBytes": 252761,
+      "sha256": "9686b1c79000d7fd0f98280ad093870d5eb857c09b7e539bbb9d36af1424cacb",
+      "attribution": "CC0 interior floor albedo"
+    },
+    {
+      "path": "Textures/floor_normal.jpg",
+      "category": "Texture",
+      "sizeBytes": 176725,
+      "sha256": "7ed9c876dc7cb3254b735eb363db7ba7f49ab87eb57d3f1ddfb706805473ce1f",
+      "attribution": "CC0 interior floor normal"
+    },
+    {
+      "path": "Textures/floor_rough.jpg",
+      "category": "Texture",
+      "sizeBytes": 175652,
+      "sha256": "cc45ac124f0791a71a549afe10ef1666303f9e6a7ed726cae8f5c5ff28e08171",
+      "attribution": "CC0 interior floor roughness"
+    },
+    {
+      "path": "Textures/worn.jpg",
+      "category": "Texture",
+      "sizeBytes": 625772,
+      "sha256": "761b29d7b9a26b4528caa122247dd3aaebb0fe8e2990f4f0eebcec39ca625f53",
+      "attribution": "CC0 hangar worn concrete albedo"
+    },
+    {
+      "path": "Textures/worn_normal.jpg",
+      "category": "Texture",
+      "sizeBytes": 789558,
+      "sha256": "11341d7b8c47605561fb76e86838e2da9461a05d7f50edb3c856ba18e322694b",
+      "attribution": "CC0 hangar worn concrete normal"
+    },
+    {
+      "path": "Textures/worn_rough.jpg",
+      "category": "Texture",
+      "sizeBytes": 310428,
+      "sha256": "7c0a3ae32596aa95d95d57ce1266ed982cad366b19f254552214efb1fa15e00f",
+      "attribution": "CC0 hangar worn concrete roughness"
+    },
+    {
+      "path": "Textures/sign0.png",
+      "category": "Texture",
+      "sizeBytes": 40180,
+      "sha256": "7587628f3e035d7dcfd4c8e98f81365187a94913c12554b67cb36a72fbc79d1c",
+      "attribution": "Original Dustline hangar sign 0"
+    },
+    {
+      "path": "Textures/sign1.png",
+      "category": "Texture",
+      "sizeBytes": 32087,
+      "sha256": "64f87f9559b7efd2c23d0a5aad2018dc43c84f0b8215286b8253958ec70e3124",
+      "attribution": "Original Dustline hangar sign 1"
+    },
+    {
+      "path": "Textures/sign2.png",
+      "category": "Texture",
+      "sizeBytes": 28540,
+      "sha256": "c60e804e8367b06346ab68f3a99ba6d9fe723a0e5657fc2af9d47d965b31934e",
+      "attribution": "Original Dustline hangar sign 2"
+    },
+    {
+      "path": "Textures/sign3.png",
+      "category": "Texture",
+      "sizeBytes": 41908,
+      "sha256": "35b0c42f8d236515c90bca8ee9d8b46783cecdebb603ab9a18fff7a0e5e5dc69",
+      "attribution": "Original Dustline hangar sign 3"
+    },
+    {
+      "path": "Textures/sign4.png",
+      "category": "Texture",
+      "sizeBytes": 36912,
+      "sha256": "8b61088089c452d236d6329fa37c404a51b3a161ef67c50ea2d1c8f3d0d6f840",
+      "attribution": "Original Dustline hangar sign 4"
+    },
+    {
+      "path": "Textures/sign5.png",
+      "category": "Texture",
+      "sizeBytes": 23532,
+      "sha256": "80eccd8675c4cbc962f8db8f9bfb8d62e2e550bd7abd52631aa495c7a6db1446",
+      "attribution": "Original Dustline hangar sign 5"
+    },
+    {
+      "path": "Textures/sign6.png",
+      "category": "Texture",
+      "sizeBytes": 50419,
+      "sha256": "2b6cb833b0410bd37d75f6450b1f70c2a4bb95c130d56d12c2b90e6cbdf7a07f",
+      "attribution": "Original Dustline hangar sign 6"
+    }
+  ]
+}

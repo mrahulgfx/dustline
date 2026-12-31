@@ -1,0 +1,8 @@
+{
+  "fullscreen": true,
+  "windowWidth": 1152,
+  "windowHeight": 648,
+  "targetFrameRate": 60,
+  "verticalSync": true,
+  "horizontalFocalScale": 0.57
+}

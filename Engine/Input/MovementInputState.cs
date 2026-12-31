@@ -1,0 +1,42 @@
+using System.Numerics;
+
+namespace Dustline.Engine.Input;
+
+/// <summary>
+/// Platform-agnostic movement, look and weapon input sampled for a simulation step.
+/// </summary>
+/// <param name="MoveAxes">
+/// Planar movement axes where X is strafe (-1 left, +1 right) and Y is longitudinal (-1 backward, +1 forward).
+/// </param>
+/// <param name="TurnDeltaRadians">
+/// Horizontal yaw change in radians for this step. Positive values turn clockwise (right).
+/// </param>
+public readonly record struct MovementInputState(Vector2 MoveAxes, float TurnDeltaRadians)
+{
+    /// <summary>Vertical look change in radians for this step. Positive values look up.</summary>
+    public float PitchDeltaRadians { get; init; }
+
+    /// <summary>The trigger is held, or was pressed since the last step.</summary>
+    public bool Fire { get; init; }
+
+    /// <summary>Whether the trigger went down since the last step.</summary>
+    public bool FirePressed { get; init; }
+
+    /// <summary>Looking through the sights.</summary>
+    public bool Aim { get; init; }
+
+    /// <summary>Whether a reload was asked for since the last step.</summary>
+    public bool ReloadPressed { get; init; }
+
+    /// <summary>Forward sprint requested.</summary>
+    public bool Sprint { get; init; }
+
+    /// <summary>Low stance held.</summary>
+    public bool Crouch { get; init; }
+
+    /// <summary>Low stance pressed since the last step.</summary>
+    public bool CrouchPressed { get; init; }
+
+    /// <summary>Neutral input with zero movement and zero turning.</summary>
+    public static MovementInputState Zero => new(Vector2.Zero, 0f);
+}

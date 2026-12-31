@@ -1,0 +1,28 @@
+The jeep is based on "UAZ 001 УАЗ" (https://sketchfab.com/3d-models/uaz-001-09016f12adde42e996c29209635e2b92) by hawol (https://sketchfab.com/hawol), licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Changed for this game: size, split wheels, smaller pictures, badge removed.
+
+The guns are based on these models, licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Changed for this game: size, parts, pictures, makers' marks removed.
+- M4A1: "AR-15" (https://sketchfab.com/3d-models/ar-15-8f566f036a87474b804c493397d0e3f3) by IVA (https://sketchfab.com/dxmhl)
+- Desert Eagle: "Desert Eagle .50AE" (https://sketchfab.com/3d-models/desert-eagle-50ae-6df0ae09a0034540975c804a28df7037) by drcrazzie (https://sketchfab.com/drcrazzie)
+- AK: "AKM Assault Rifle | Game Ready Model" (https://sketchfab.com/3d-models/akm-assault-rifle-game-ready-model-8b6ce77441f8446786e0680d61d327db) by kennethtzh (https://sketchfab.com/kennethtzh)
+- MP5: "MP5SD" (https://sketchfab.com/3d-models/mp5sd-d92ca60709c04b19acbfc6e00d079ebd) by ecler (https://sketchfab.com/ecler)
+- M249: "M249  DIY builds (2)" (https://sketchfab.com/3d-models/m249-diy-builds-2-c489c3bf18ee487186469cca48b56c82) by Nortenko Dmytro (https://sketchfab.com/leondp)
+- M1014: "Shotgun Benelli M4" (https://sketchfab.com/3d-models/shotgun-benelli-m4-e0d23db5a8b64ff2980875834b425c4b) by drollShark (https://sketchfab.com/drollShark)
+- M110: "low-poly M110 SASS" (https://sketchfab.com/3d-models/low-poly-m110-sass-3253ae4c38a540ff9ed5f948886ad722) by D_U (https://sketchfab.com/DU1701)
+- Knife: "Tactical Knife" (https://sketchfab.com/3d-models/tactical-knife-8400c12649324840b6d864300e11a468) by re1monsen (https://sketchfab.com/re1monsen)
+
+The soldiers and the people of the story are based on these models, licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Changed for this game: put on another skeleton, combined, recoloured, parts and markings removed, smaller pictures.
+- "S.W.A.T. Operator- 4k Followers Special Remaster" (https://sketchfab.com/3d-models/swat-operator-4k-followers-special-remaster-f6923917c8014578b1c1cb2b4c249268) by Mateusz Woliński (https://sketchfab.com/jeandiz)
+- "S.W.A.T. Operator" (https://sketchfab.com/3d-models/swat-operator-9e82fabf26194896b5ad4a364d864eab) by Mateusz Woliński (https://sketchfab.com/jeandiz)
+- "FSB Operator" (https://sketchfab.com/3d-models/fsb-operator-43a561e941704eefb1ab0614be4f0049) by Mateusz Woliński (https://sketchfab.com/jeandiz)
+- "Eric Rigged 001 - Rigged 3D Business Man" (https://sketchfab.com/3d-models/eric-rigged-001-rigged-3d-business-man-a46bc9f67aaa415bb4f3241eef900e7f) by Renderpeople (https://sketchfab.com/renderpeople)
+- "Carla Rigged 001 - Rigged 3D Business Women" (https://sketchfab.com/3d-models/carla-rigged-001-rigged-3d-business-women-acf520f450d14dd799f98a6fede3edf5) by Renderpeople (https://sketchfab.com/renderpeople)
+- "Claudia Rigged 002 - 3D Rigged Business Women" (https://sketchfab.com/3d-models/claudia-rigged-002-3d-rigged-business-women-c659bd0accab47c6bbe390cf822a2b92) by Renderpeople (https://sketchfab.com/renderpeople)
+- "Nathan Animated 003 - Walking 3D Man" (https://sketchfab.com/3d-models/nathan-animated-003-walking-3d-man-143a2b1ea5eb4385ae90a73657aca3bc) by Renderpeople (https://sketchfab.com/renderpeople)
+- "Sophia Animated 003 - Animated 3D Woman" (https://sketchfab.com/3d-models/sophia-animated-003-animated-3d-woman-dc448c3be0e74f96a55fb475a13433cf) by Renderpeople (https://sketchfab.com/renderpeople)
+- "Manuel Animated 001 - 3D Dancing Man" (https://sketchfab.com/3d-models/manuel-animated-001-3d-dancing-man-e65e0fef4e0743868c8d5bff36d61116) by Renderpeople (https://sketchfab.com/renderpeople)
+The soldiers' author names these makers of parts of the clothing and gear: ErhanMatur, Bzovius, SrGeneroso, shedmon, Albin, Mayess.
+
+The sounds of reloading, steps, falls, bullet hits, vehicles, weather and small things are made from recordings in the public domain (CC0, https://creativecommons.org/publicdomain/zero/1.0/) from opengameart.org:
+"Gun reload sounds", "Handgun reload sound effect", "Shotgun reload sound effects", "Equipment clicks III", "100 CC0 metal and wood SFX", "75 CC0 breaking / falling / hit SFX", "31 pings and metal filing sounds", "Glass break", "Fantozzi's footsteps (grass/sand & stone)", "42 snow and gravel footsteps" (Corsica_S, cut by Iwan Gabovitch), "Car 1", "Helicopter SFX", "Radio noise", "Sea and river wave sounds", "Storm Arwen 2022", "Sound effects pack" (OwlishMedia) and The Free Firearm Sound Library.
+
+The menus and HUD use "Rajdhani" by Indian Type Foundry (https://github.com/google/fonts/tree/main/ofl/rajdhani), licensed under the SIL Open Font License 1.1 (assets/fonts/OFL.txt).

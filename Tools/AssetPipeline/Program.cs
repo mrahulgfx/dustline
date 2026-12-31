@@ -1,0 +1,181 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Dustline.AssetPipeline;
+
+/// <summary>
+/// Reproducible local asset import tool that copies approved runtime assets required by the C# game
+/// from the preserved read-only <c>GameInRust/native/assets</c> archive into <c>Assets/</c> and writes
+/// a deterministic SHA-256 manifest without creating runtime dependencies on <c>GameInRust</c>.
+/// </summary>
+internal static class Program
+{
+    private static readonly ImportEntry[] ApprovedOutpost07Entries =
+    [
+        // Required attribution & credits
+        new("CREDITS.txt", "CREDITS.txt", "Credits", "CC-BY-4.0 / CC0 / SIL-OFL-1.1 attribution ledger"),
+
+        // Outpost 07 & outer desert camp level geometry and placement descriptors
+        new("level/outpost.glb", "Maps/Outpost07/outpost.glb", "Environment", "Original Dustline Outpost 07 compound"),
+        new("level/outpost.txt", "Maps/Outpost07/outpost.txt", "MapData", "Outpost 07 collision boxes, props, and signs"),
+        new("level/camp.glb", "Maps/Outpost07/camp.glb", "Environment", "Outer Outpost 07 desert camp structures"),
+        new("level/camp.txt", "Maps/Outpost07/camp.txt", "MapData", "Outer camp collision and prop placements"),
+
+        // Military vehicles placed in Outpost 07 / camp
+        new("models/jeep.glb", "Models/Vehicles/jeep.glb", "Vehicle", "CC-BY-4.0 UAZ 001 by hawol (modified)"),
+        new("models/truck.glb", "Models/Vehicles/truck.glb", "Vehicle", "Original Dustline 3-axle military truck"),
+        new("models/uh60.glb", "Models/Vehicles/uh60.glb", "Vehicle", "Approved utility helicopter on Outpost 07 helipad"),
+
+        // Characters, their rifle and their movement (retargeted clips, not raw recordings)
+        // Made by Tools/soldiers.py from the artist's original. The archive's version is worse and must not come back.
+        new(null, "Models/Characters/characters_guard.glb", "Character", "CC-BY-4.0 artist-made soldier (modified), see CREDITS.txt"),
+        new("models/characters_kestrel.glb", "Models/Characters/characters_kestrel.glb", "Character", "CC-BY-4.0 artist-made soldier (modified), see CREDITS.txt"),
+        new("models/rifle.glb", "Models/Weapons/rifle.glb", "Weapon", "CC-BY-4.0 AR-15 by IVA (modified), third-person M4A1"),
+        new("models/fp_m4a1.glb", "Models/Weapons/fp_m4a1.glb", "Weapon", "CC-BY-4.0 AR-15 by IVA (modified) with first-person arms, see CREDITS.txt"),
+        new("../src/moves.bin", "Animations/soldier_moves.bin", "Animation", "Mixamo rifle clips retargeted by GameInRust/native/art/moves.py"),
+
+        // Military, industrial, and interior/security props
+        new("models/old_military_crate.glb", "Models/Props/old_military_crate.glb", "Prop", "Approved military supply crate (LOD0..2)"),
+        new("models/Barrel_02.glb", "Models/Props/Barrel_02.glb", "Prop", "Approved fuel barrel (LOD0..2)"),
+        new("models/concrete_road_barrier.glb", "Models/Props/concrete_road_barrier.glb", "Prop", "Approved concrete Jersey barrier (LOD0..2)"),
+        new("models/rollershutter_door.glb", "Models/Props/rollershutter_door.glb", "Prop", "Approved hangar rollershutter door (LOD0..2)"),
+        new("models/security_light.glb", "Models/Props/security_light.glb", "Prop", "Approved wall security floodlight (LOD0..2)"),
+        new("models/exterior_aircon_unit.glb", "Models/Props/exterior_aircon_unit.glb", "Prop", "Approved industrial HVAC unit (LOD0..2)"),
+        new("models/utility_box_01.glb", "Models/Props/utility_box_01.glb", "Prop", "Approved electrical utility cabinet (LOD0..2)"),
+        new("models/cctv.glb", "Models/Props/cctv.glb", "Prop", "Original Dustline security camera"),
+        new("models/crate.glb", "Models/Props/crate.glb", "Prop", "Original Dustline tactical weapon case"),
+        new("models/terminal.glb", "Models/Props/terminal.glb", "Prop", "Original Dustline command terminal"),
+
+        // Rocks and desert vegetation
+        new("models/quiver_tree_01.glb", "Models/Vegetation/quiver_tree_01.glb", "Vegetation", "Approved desert quiver tree (LOD0..2)"),
+        new("models/namaqualand_boulder_02.glb", "Models/Vegetation/namaqualand_boulder_02.glb", "Rock", "Approved desert boulder (LOD0..2)"),
+        new("models/rock_09.glb", "Models/Vegetation/rock_09.glb", "Rock", "Approved desert rock cluster (LOD0..2)"),
+        new("models/shrub_04.glb", "Models/Vegetation/shrub_04.glb", "Vegetation", "Approved desert scrub bush (LOD0..2)"),
+        new("models/grass.glb", "Models/Vegetation/grass.glb", "Vegetation", "Original Dustline desert grass tuft (LOD0..2)"),
+
+        // Shared environment PBR surface textures (CC0 Poly Haven / procedural) & hangar signs
+        new("textures/concrete_wall_004.jpg", "Textures/concrete_wall_004.jpg", "Texture", "CC0 concrete wall albedo"),
+        new("textures/concrete_wall_004_normal.jpg", "Textures/concrete_wall_004_normal.jpg", "Texture", "CC0 concrete wall normal"),
+        new("textures/rusty_metal_02.jpg", "Textures/rusty_metal_02.jpg", "Texture", "CC0 rusty corrugated metal albedo"),
+        new("textures/rusty_metal_02_normal.jpg", "Textures/rusty_metal_02_normal.jpg", "Texture", "CC0 rusty corrugated metal normal"),
+        new("textures/weathered_brown_planks.jpg", "Textures/weathered_brown_planks.jpg", "Texture", "CC0 weathered wood planks albedo"),
+        new("textures/weathered_brown_planks_normal.jpg", "Textures/weathered_brown_planks_normal.jpg", "Texture", "CC0 weathered wood planks normal"),
+        new("textures/sandy_gravel_02.jpg", "Textures/sandy_gravel_02.jpg", "Texture", "CC0 desert sandy gravel albedo"),
+        new("textures/sandy_gravel_02_normal.jpg", "Textures/sandy_gravel_02_normal.jpg", "Texture", "CC0 desert sandy gravel normal"),
+        new("textures/asphalt.jpg", "Textures/asphalt.jpg", "Texture", "CC0 road asphalt albedo"),
+        new("textures/asphalt_normal.jpg", "Textures/asphalt_normal.jpg", "Texture", "CC0 road asphalt normal"),
+        new("textures/plaster.jpg", "Textures/plaster.jpg", "Texture", "CC0 interior plaster albedo"),
+        new("textures/plaster_normal.jpg", "Textures/plaster_normal.jpg", "Texture", "CC0 interior plaster normal"),
+        new("textures/floor.jpg", "Textures/floor.jpg", "Texture", "CC0 interior floor albedo"),
+        new("textures/floor_normal.jpg", "Textures/floor_normal.jpg", "Texture", "CC0 interior floor normal"),
+        new("textures/floor_rough.jpg", "Textures/floor_rough.jpg", "Texture", "CC0 interior floor roughness"),
+        new("textures/worn.jpg", "Textures/worn.jpg", "Texture", "CC0 hangar worn concrete albedo"),
+        new("textures/worn_normal.jpg", "Textures/worn_normal.jpg", "Texture", "CC0 hangar worn concrete normal"),
+        new("textures/worn_rough.jpg", "Textures/worn_rough.jpg", "Texture", "CC0 hangar worn concrete roughness"),
+        new("textures/sign0.png", "Textures/sign0.png", "Texture", "Original Dustline hangar sign 0"),
+        new("textures/sign1.png", "Textures/sign1.png", "Texture", "Original Dustline hangar sign 1"),
+        new("textures/sign2.png", "Textures/sign2.png", "Texture", "Original Dustline hangar sign 2"),
+        new("textures/sign3.png", "Textures/sign3.png", "Texture", "Original Dustline hangar sign 3"),
+        new("textures/sign4.png", "Textures/sign4.png", "Texture", "Original Dustline hangar sign 4"),
+        new("textures/sign5.png", "Textures/sign5.png", "Texture", "Original Dustline hangar sign 5"),
+        new("textures/sign6.png", "Textures/sign6.png", "Texture", "Original Dustline hangar sign 6")
+    ];
+
+    private static int Main(string[] args)
+    {
+        string workspaceRoot = args.Length > 0 ? Path.GetFullPath(args[0]) : FindWorkspaceRoot();
+        string sourceRoot = Path.Combine(workspaceRoot, "GameInRust", "native", "assets");
+        string targetRoot = Path.Combine(workspaceRoot, "Assets");
+
+        if (!Directory.Exists(sourceRoot))
+        {
+            Console.Error.WriteLine($"Source asset archive not found: '{sourceRoot}'.");
+            return 1;
+        }
+
+        Directory.CreateDirectory(targetRoot);
+        var manifestItems = new List<ManifestRecord>(ApprovedOutpost07Entries.Length);
+        long totalBytes = 0;
+        int copiedCount = 0;
+
+        foreach (ImportEntry entry in ApprovedOutpost07Entries)
+        {
+            string targetPath = Path.Combine(targetRoot, entry.TargetRelativePath.Replace('/', Path.DirectorySeparatorChar));
+            // Without a source the project's own file is only checked and listed.
+            string sourcePath = entry.SourceRelativePath is null
+                ? targetPath
+                : Path.Combine(sourceRoot, entry.SourceRelativePath.Replace('/', Path.DirectorySeparatorChar));
+            if (!File.Exists(sourcePath))
+            {
+                Console.Error.WriteLine($"Missing required source asset: '{sourcePath}'.");
+                return 1;
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(targetPath)!);
+
+            string sourceHash = ComputeSha256(sourcePath);
+            bool upToDate = File.Exists(targetPath) && ComputeSha256(targetPath) == sourceHash;
+            if (!upToDate)
+            {
+                File.Copy(sourcePath, targetPath, overwrite: true);
+                copiedCount++;
+            }
+
+            long length = new FileInfo(targetPath).Length;
+            totalBytes += length;
+            manifestItems.Add(new ManifestRecord(entry.TargetRelativePath, entry.Category, length, sourceHash, entry.Attribution));
+        }
+
+        string manifestPath = Path.Combine(targetRoot, "asset-manifest.json");
+        string json = JsonSerializer.Serialize(
+            new AssetManifest("Phase3-Outpost07", totalBytes, manifestItems),
+            new JsonSerializerOptions { WriteIndented = true });
+        File.WriteAllText(manifestPath, json);
+
+        Console.WriteLine(
+            $"Imported {manifestItems.Count} runtime assets ({copiedCount} updated, {totalBytes / (1024.0 * 1024.0):F2} MiB total) into '{targetRoot}'.");
+        return 0;
+    }
+
+    private static string FindWorkspaceRoot()
+    {
+        string? directory = AppContext.BaseDirectory;
+        while (directory is not null)
+        {
+            if (File.Exists(Path.Combine(directory, "Dustline.slnx")))
+            {
+                return directory;
+            }
+
+            directory = Directory.GetParent(directory)?.FullName;
+        }
+
+        return Directory.GetCurrentDirectory();
+    }
+
+    private static string ComputeSha256(string filePath)
+    {
+        using FileStream stream = File.OpenRead(filePath);
+        byte[] hash = SHA256.HashData(stream);
+        return Convert.ToHexStringLower(hash);
+    }
+
+    private sealed record ImportEntry(
+        string? SourceRelativePath,
+        string TargetRelativePath,
+        string Category,
+        string Attribution);
+
+    private sealed record AssetManifest(
+        [property: JsonPropertyName("profile")] string Profile,
+        [property: JsonPropertyName("totalBytes")] long TotalBytes,
+        [property: JsonPropertyName("assets")] IReadOnlyList<ManifestRecord> Assets);
+
+    private sealed record ManifestRecord(
+        [property: JsonPropertyName("path")] string Path,
+        [property: JsonPropertyName("category")] string Category,
+        [property: JsonPropertyName("sizeBytes")] long SizeBytes,
+        [property: JsonPropertyName("sha256")] string Sha256,
+        [property: JsonPropertyName("attribution")] string Attribution);
+}

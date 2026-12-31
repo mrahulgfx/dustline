@@ -1,0 +1,31 @@
+{
+  // Approved values from GameInRust/native/src/game.rs. Lengths in the gun's own space: one unit is 0.48 m.
+  "modelId": "fp_m4a1",
+  "automatic": true,
+  "secondsPerShot": 0.105,
+  "magazineCapacity": 30,
+  "reserveRounds": 60,
+  "damage": 36,
+  "headDamage": 100,
+  "noiseMeters": 55,
+  "reloadSeconds": 1.9,
+  "emptyReloadFactor": 1.35,
+  "aimZoomDegrees": 21,
+  "aimSpeed": 12,
+  "sightHeight": 0.262,
+  "cameraKick": 0.009,
+  "climb": 1,
+  // Which way each shot of a burst pulls: right is positive.
+  "pull": [0.1, 0.2, 0.5, 0.7, 0.5, -0.2, -0.6, -0.8, -0.5, 0.1, 0.6],
+  "magazineTip": -0.16,
+
+  // The catch the left hand slaps when the gun ran dry: place, way of the fingers, way of the palm.
+  "boltCatch": [[-0.076, 0.045, 0.085], [0.15, 0.6, -0.78], [1, 0, 0.12]],
+
+  // Degrees for thumb, index, middle, ring and little finger: spread, three bends, roll. Calibrated by hand.
+  "rightFingers": [[59, 43, -5, 3, -25], [1, 11, 14, 34, -9], [2, -3, 59, 42, 14], [11, 16, 42, 18, -14], [12, 17, 25, 24, 10]],
+  "leftFingers": [[86, -19, 14, 13, 6], [-12, 25, 102, 67, 14], [-12, -1, 35, 37, 14], [-8, 2, 31, 21, -14], [-12, 20, 37, 72, -10]],
+  "magazineFingers": [[36, 16, -5, 9, -54], [0, 24, 1, 0, 0], [0, 12, 18, 33, 0], [0, 1, 31, 43, 0], [0, -5, 29, 45, 0]],
+  "openFingers": [[45, -5, 5, 8, 0], [5, 8, 12, 8, 0], [1, 6, 10, 7, 0], [-2, 8, 12, 8, 0], [-6, 10, 14, 10, 0]],
+  "relaxedFingers": [[55, 0, 15, 20, 0], [3, 22, 28, 16, 0], [1, 28, 34, 20, 0], [-1, 32, 38, 22, 0], [-4, 36, 42, 24, 0]]
+}

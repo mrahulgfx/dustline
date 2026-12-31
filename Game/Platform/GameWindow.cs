@@ -1,0 +1,338 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using Dustline.Engine.Core;
+using Dustline.Engine.Input;
+using Dustline.Engine.Rendering;
+using Dustline.Game.Configuration;
+using Dustline.Game.World;
+
+namespace Dustline.Game.Platform;
+
+/// <summary>
+/// Thin Windows Forms application shell hosting the real-time loop, input forwarding,
+/// and an injected <see cref="IRenderer"/> backend (DirectX 12 swap chain or GDI+ software fallback).
+/// </summary>
+public sealed class GameWindow : Form
+{
+    private readonly OutpostSession _session;
+    private readonly WinFormsInputCollector _inputCollector;
+    private readonly FixedTimestepLoop _timestepLoop;
+    private readonly IRenderer _renderer;
+    private readonly Action<Graphics>? _presentToSurface;
+    private readonly Action<float> _stepSimulationCallback;
+    private readonly Stopwatch _frameClock;
+    private readonly System.Windows.Forms.Timer? _softwareFrameTimer;
+
+    private bool _loopActive;
+    private bool _mouseCaptured;
+    private readonly LiveRefresh? _live;
+    private bool _pointerCentred;
+
+    /// <summary>
+    /// Creates the host window and initializes the graphics backend once the Win32 window handle exists.
+    /// </summary>
+    /// <param name="session">The level being played.</param>
+    /// <param name="configuration">Window size and controls.</param>
+    /// <param name="isFullscreen">Fills the main screen instead of opening a window.</param>
+    /// <param name="createRenderer">Makes the renderer for a window handle and its size.</param>
+    /// <param name="live">Starts the game again when its files change. Only in the live version.</param>
+    public GameWindow(
+        OutpostSession session,
+        GameConfiguration configuration,
+        bool isFullscreen,
+        Func<nint, int, int, (IRenderer Renderer, Action<Graphics>? PresentToSurface)> createRenderer,
+        LiveRefresh? live = null)
+    {
+        _live = live;
+        _session = session ?? throw new ArgumentNullException(nameof(session));
+        ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(createRenderer);
+
+        _inputCollector = new WinFormsInputCollector(configuration.Input);
+        _timestepLoop = new FixedTimestepLoop();
+        // Cache the step delegate once to avoid allocating an Action<float> on every frame tick.
+        _stepSimulationCallback = StepSimulation;
+        _frameClock = Stopwatch.StartNew();
+
+        Text = "Dustline";
+        StartPosition = isFullscreen ? FormStartPosition.Manual : FormStartPosition.CenterScreen;
+        if (isFullscreen)
+        {
+            // A window without a frame over the whole screen: Alt+Tab stays instant and the desktop keeps its resolution.
+            FormBorderStyle = FormBorderStyle.None;
+            Bounds = Screen.PrimaryScreen!.Bounds;
+        }
+        else
+        {
+            ClientSize = new Size(configuration.Graphics.WindowWidth, configuration.Graphics.WindowHeight);
+        }
+
+        (_renderer, _presentToSurface) = createRenderer(Handle, ClientSize.Width, ClientSize.Height);
+
+        if (_presentToSurface is null)
+        {
+            // DirectX 12 owns the swap chain directly on this HWND; disable GDI+ double-buffering
+            // and background erasure so WinForms never paints over hardware-presented frames.
+            DoubleBuffered = false;
+            SetStyle(ControlStyles.Opaque | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint, true);
+        }
+        else
+        {
+            DoubleBuffered = true;
+            ResizeRedraw = true;
+            int timerIntervalMs = Math.Clamp((int)Math.Round(1000.0 / configuration.Graphics.TargetFrameRate) - 1, 1, 50);
+            _softwareFrameTimer = new System.Windows.Forms.Timer { Interval = timerIntervalMs };
+            _softwareFrameTimer.Tick += (_, _) => OnSoftwareFrameTick();
+        }
+
+        KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Keys.Escape)
+            {
+                Close();
+                return;
+            }
+
+            if (e.KeyCode == Keys.F5 && _live is not null)
+            {
+                StartAgain();
+                return;
+            }
+
+            _inputCollector.OnKeyDown(e.KeyCode);
+        };
+        Activated += (_, _) =>
+        {
+            // In a window the pointer may still be on its way to the title bar.
+            if (isFullscreen)
+            {
+                CaptureMouse();
+            }
+        };
+        KeyUp += (_, e) => _inputCollector.OnKeyUp(e.KeyCode);
+        Deactivate += (_, _) =>
+        {
+            ReleaseMouse();
+            _inputCollector.Clear();
+            _timestepLoop.Reset();
+        };
+        MouseDown += (_, e) =>
+        {
+            if (!_mouseCaptured)
+            {
+                // The first click only takes hold of the mouse; it must not fire.
+                CaptureMouse();
+                return;
+            }
+
+            _inputCollector.OnMouseButton(e.Button, isDown: true);
+        };
+        MouseUp += (_, e) => _inputCollector.OnMouseButton(e.Button, isDown: false);
+        MouseMove += (_, e) => FollowMouse(e.Location);
+
+        _renderer.Resize(ClientSize.Width, ClientSize.Height);
+    }
+
+    public OutpostSession Session => _session;
+
+    public IRenderer Renderer => _renderer;
+
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        _frameClock.Restart();
+        _loopActive = true;
+
+        if (_softwareFrameTimer is not null)
+        {
+            _softwareFrameTimer.Start();
+        }
+        else
+        {
+            Application.Idle += OnApplicationIdle;
+        }
+    }
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        _loopActive = false;
+        Application.Idle -= OnApplicationIdle;
+        _softwareFrameTimer?.Stop();
+        base.OnFormClosing(e);
+    }
+
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        // SetClientSizeCore invokes OnResize during construction before the renderer factory runs.
+        if (_renderer is null)
+        {
+            return;
+        }
+
+        if (WindowState == FormWindowState.Minimized)
+        {
+            _renderer.Resize(0, 0);
+            return;
+        }
+
+        _renderer.Resize(ClientSize.Width, ClientSize.Height);
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        if (_renderer is null || WindowState == FormWindowState.Minimized)
+        {
+            return;
+        }
+
+        _renderer.Resize(ClientSize.Width, ClientSize.Height);
+        RenderFrameState frame = _session.BuildRenderFrame();
+        _renderer.Render(frame);
+        _presentToSurface?.Invoke(e.Graphics);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _loopActive = false;
+            ReleaseMouse();
+            Application.Idle -= OnApplicationIdle;
+            _softwareFrameTimer?.Stop();
+            _softwareFrameTimer?.Dispose();
+            _renderer.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+
+    private void OnApplicationIdle(object? sender, EventArgs e)
+    {
+        // Drive DirectX 12 frames continuously while no Windows messages are queued;
+        // DXGI SwapChain.Present paces the loop cleanly when VSync is enabled.
+        while (_loopActive && !IsDisposed && !HasPendingWindowsMessages())
+        {
+            AdvanceSimulation();
+            if (!_loopActive)
+            {
+                // The step closed the window, and with it went the renderer.
+                return;
+            }
+
+            if (WindowState != FormWindowState.Minimized)
+            {
+                RenderFrameState frame = _session.BuildRenderFrame();
+                _renderer.Render(frame);
+            }
+            else
+            {
+                // Avoid spinning CPU while minimized and skipping presentation.
+                Thread.Sleep(16);
+            }
+        }
+    }
+
+    private void OnSoftwareFrameTick()
+    {
+        AdvanceSimulation();
+        Invalidate();
+    }
+
+    private void AdvanceSimulation()
+    {
+        double elapsedSeconds = _frameClock.Elapsed.TotalSeconds;
+        _frameClock.Restart();
+        _timestepLoop.Advance(elapsedSeconds, _stepSimulationCallback);
+        if (_live?.IsAsked((float)elapsedSeconds) == true)
+        {
+            StartAgain();
+        }
+    }
+
+    private void StartAgain()
+    {
+        _live!.NotePlace(_session);
+        Environment.ExitCode = LiveRefresh.StartAgain;
+        Close();
+    }
+
+    private void StepSimulation(float stepDeltaSeconds)
+    {
+        MovementInputState input = _inputCollector.ConsumeStepInput(_session.Combat?.Weapon.Aim ?? 0f);
+        _session.StepSimulation(input, stepDeltaSeconds);
+    }
+
+    private Point MiddleOfWindow => new(ClientSize.Width / 2, ClientSize.Height / 2);
+
+    /// <summary>Hides the pointer and holds it in the window, so that turning never runs into the edge of the screen.</summary>
+    private void CaptureMouse()
+    {
+        if (_mouseCaptured)
+        {
+            return;
+        }
+
+        _mouseCaptured = true;
+        _pointerCentred = false;
+        Cursor.Hide();
+        Cursor.Position = PointToScreen(MiddleOfWindow);
+    }
+
+    private void ReleaseMouse()
+    {
+        if (_mouseCaptured)
+        {
+            _mouseCaptured = false;
+            Cursor.Show();
+        }
+    }
+
+    private void FollowMouse(Point at)
+    {
+        Point middle = MiddleOfWindow;
+        if (!_mouseCaptured)
+        {
+            return;
+        }
+
+        if (at == middle)
+        {
+            _pointerCentred = true;
+            return;
+        }
+
+        // Right after the capture Windows still reports where the pointer was before. That is no movement.
+        if (_pointerCentred)
+        {
+            _inputCollector.OnMouseMoved(at.X - middle.X, at.Y - middle.Y);
+        }
+
+        Cursor.Position = PointToScreen(middle);
+    }
+
+    private static bool HasPendingWindowsMessages() =>
+        PeekMessage(out _, nint.Zero, 0, 0, PmNoRemove);
+
+    private const uint PmNoRemove = 0x0000;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeMessage
+    {
+        public nint Hwnd;
+        public uint Message;
+        public nuint WParam;
+        public nint LParam;
+        public uint Time;
+        public Point Point;
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool PeekMessage(
+        out NativeMessage message,
+        nint hwnd,
+        uint filterMin,
+        uint filterMax,
+        uint removeFlags);
+}

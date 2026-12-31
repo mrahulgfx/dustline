@@ -1,0 +1,144 @@
+using Dustline.Engine.Graphics.DirectX12;
+using Dustline.Engine.Rendering;
+using Dustline.Engine.Resources.Models;
+using Dustline.Engine.Scene;
+using Dustline.Game.Combat;
+using Dustline.Game.Configuration;
+using Dustline.Game.Diagnostics;
+using Dustline.Game.Platform;
+using Dustline.Game.Rendering;
+using Dustline.Game.World;
+
+namespace Dustline.Game;
+
+internal static class Program
+{
+    [STAThread]
+    private static void Main(string[] args)
+    {
+        ApplicationConfiguration.Initialize();
+
+        string baseDirectory = AppContext.BaseDirectory;
+        string configDirectory = Path.Combine(baseDirectory, "Config");
+        string shaderPath = Path.Combine(baseDirectory, "Shaders", "Geometry", "SolidGeometry.hlsl");
+
+        bool forceSoftware = args.Contains("--software", StringComparer.OrdinalIgnoreCase);
+        bool isCheck = args.Contains("--check", StringComparer.Ordinal);
+        bool requestDebugLayer = args.Contains("--dx12-debug", StringComparer.OrdinalIgnoreCase);
+
+        GameConfiguration configuration = GameConfiguration.LoadFromDirectory(configDirectory);
+        LevelData outpostLevel = OutpostAssets.LoadLevel();
+        OutpostCharacters characters = OutpostCharacters.Load(OutpostAssets.Root);
+        var targets = new ShotTargets(characters.Soldiers);
+        PlayerCombat combat = PlayerCombat.Load(OutpostAssets.Root, "m4a1", characters.Models, targets);
+        var session = new OutpostSession(
+            outpostLevel,
+            playerSettings: Characters.Player.PlayerMovementSettings.Default with
+            {
+                SprintSpeed = configuration.Input.SprintSpeed,
+                CrouchSpeed = configuration.Input.CrouchSpeed,
+                SlideSeconds = configuration.Input.SlideSeconds
+            },
+            horizontalFocalScale: configuration.Graphics.HorizontalFocalScale,
+            soldiers: characters.Soldiers,
+            combat: combat);
+
+        int liveArgument = Array.IndexOf(args, "--live");
+        LiveRefresh? live = liveArgument >= 0 && liveArgument + 1 < args.Length ? new LiveRefresh(args[liveArgument + 1]) : null;
+        live?.ReturnToPlace(session);
+
+        using var window = new GameWindow(
+            session,
+            configuration,
+            isFullscreen: configuration.Graphics.Fullscreen && !isCheck && live is null && !args.Contains("--window", StringComparer.OrdinalIgnoreCase),
+            (hwnd, width, height) => CreateRenderer(
+                hwnd,
+                width,
+                height,
+                shaderPath,
+                outpostLevel,
+                characters.Models,
+                targets,
+                configuration.Graphics.VerticalSync,
+                forceSoftware,
+                requestDebugLayer),
+            live);
+
+        if (isCheck)
+        {
+            window.Shown += (_, _) =>
+            {
+                if (!forceSoftware && window.Renderer is not DirectX12SceneRenderer)
+                {
+                    throw new InvalidOperationException("Hardware check fell back to software.");
+                }
+                StartupSelfCheck.Run(window, configDirectory);
+                window.Close();
+            };
+        }
+
+        Application.Run(window);
+    }
+
+    /// <summary>Hands every model on to the renderer and lets bullets meet the same triangles.</summary>
+    private static IEnumerable<ModelInstances> Scenery(string root, LevelData level, ShotTargets targets)
+    {
+        foreach (ModelInstances instances in OutpostAssets.Load(root, level))
+        {
+            targets.AddScenery(instances);
+            yield return instances;
+        }
+    }
+
+    private static (IRenderer Renderer, Action<Graphics>? PresentToSurface) CreateRenderer(
+        nint windowHandle,
+        int width,
+        int height,
+        string shaderPath,
+        LevelData level,
+        IReadOnlyList<LoadedModelAsset> movingModels,
+        ShotTargets targets,
+        bool verticalSync,
+        bool forceSoftware,
+        bool requestDebugLayer)
+    {
+        if (!forceSoftware)
+        {
+            DirectX12SceneRenderer? dx12Renderer = null;
+            try
+            {
+                dx12Renderer = new DirectX12SceneRenderer(
+                    windowHandle,
+                    width,
+                    height,
+                    shaderPath,
+                    verticalSync,
+                    requestDebugLayer);
+
+                string root = OutpostAssets.Root;
+                dx12Renderer.LoadScene(Path.Combine(AppContext.BaseDirectory, "Shaders", "Materials", "TexturedEnvironment.hlsl"),
+                    root, Scenery(root, level, targets), level.Environment, movingModels);
+                return (dx12Renderer, null);
+            }
+            catch (Exception exception)
+            {
+                if (dx12Renderer is not null)
+                {
+                    dx12Renderer.Dispose();
+                    throw;
+                }
+                Console.Error.WriteLine(
+                    $"DirectX 12 initialization failed ({exception.Message}). Falling back to software geometry preview.");
+            }
+        }
+
+        // The software preview draws no props, so bullets only meet the buildings and the ground.
+        foreach (ModelInstances instances in level.StaticGeometry)
+        {
+            targets.AddScenery(instances);
+        }
+
+        var softwareRenderer = new SoftwarePreviewRenderer();
+        return (softwareRenderer, softwareRenderer.PresentTo);
+    }
+}

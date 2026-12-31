@@ -1,0 +1,396 @@
+// Textured, normal-mapped, ORM-aware, hardware-instanced HLSL shader for Dustline.
+// Shader Model: vs_5_0 / ps_5_0 (compatible with d3dcompiler_47.dll and DXC).
+//
+// Bindings:
+//   b0 : FrameConstants (ViewProjection, SunDirectionAndAmbient, SunColor, FogColorAndDistance, CameraWorldPositionAndMaxFog)
+//   b1 : GpuMaterialConstants (BaseColorFactor, MetallicRoughnessAoNormalScale, EmissiveAndAlphaCutoff, MaterialFlags)
+//   b2 : DrawBatchConstants (FirstInstanceIndex)
+//   b3 : IndoorLamps (ceiling lamps and the room each one lights)
+//   t0 : BaseColorTexture (sRGB)
+//   t1 : NormalTexture (Linear tangent-space XY(Z))
+//   t2 : OrmTexture (Linear glTF ORM: R = AO, G = Roughness, B = Metallic)
+//   t3 : EmissiveTexture (sRGB)
+//   t4 : OverlayTexture (sRGB paving), t7 : OverlayNormalTexture
+//   b4 : MovingSun (sun projection around the eye), t8 : MovingSunDepth (its shadow map of moving models)
+//   t5 : SunDepth (static sun shadow map)
+//   t6 : InstanceWorlds (StructuredBuffer<row_major float4x4> world matrices, or joints of skinned models)
+//   s0 : Anisotropic Wrap Sampler (8x anisotropy)
+
+#include "../Common/FrameConstants.hlsli"
+#include "../Common/Atmosphere.hlsli"
+#include "../Common/Noise.hlsli"
+#include "../Common/Display.hlsli"
+
+cbuffer GpuMaterialConstants : register(b1)
+{
+    float4 BaseColorFactor;                 // linear RGBA multiplier
+    float4 MetallicRoughnessAoNormalScale;  // x = metallic, y = roughness, z = aoStrength, w = normalScale
+    float4 EmissiveAndAlphaCutoff;          // xyz = emissiveFactor, w = alphaCutoff
+    uint4 MaterialFlags;                    // x: bit0 = AlphaMask, bit1 = DoubleSided, bit2 = HasOrmAo, bit3 = Paving
+    float4 SurfaceEffects;                  // x = weathering, y = wind sway in meters
+};
+
+cbuffer DrawBatchConstants : register(b2)
+{
+    uint FirstInstanceIndex;
+    uint3 BatchPadding;
+};
+
+#define MAX_LAMPS 16
+struct IndoorLamp
+{
+    float4 Position;
+    float4 RoomMin;
+    float4 RoomMax;
+};
+cbuffer IndoorLamps : register(b3)
+{
+    uint4 LampCount;                        // x = lamps in use
+    IndoorLamp Lamps[MAX_LAMPS];
+};
+
+Texture2D<float4> BaseColorTexture : register(t0);
+Texture2D<float4> NormalTexture    : register(t1);
+Texture2D<float4> OrmTexture       : register(t2);
+Texture2D<float4> EmissiveTexture  : register(t3);
+struct InstanceTransform { row_major float4x4 World; };
+StructuredBuffer<InstanceTransform> InstanceWorlds : register(t6);
+Texture2D<float4> OverlayTexture : register(t4);
+Texture2D<float4> OverlayNormalTexture : register(t7);
+SamplerState AnisotropicWrapSampler : register(s0);
+
+struct VSInput
+{
+    float3 Position : POSITION;
+    float3 Normal   : NORMAL;
+    float4 Tangent  : TANGENT;
+    float2 TexCoord : TEXCOORD0;
+    float4 Color    : COLOR0;
+};
+
+struct PSInput
+{
+    float4 ClipPosition  : SV_POSITION;
+    float3 WorldPosition : TEXCOORD0;
+    float3 WorldNormal   : TEXCOORD1;
+    float4 WorldTangent  : TEXCOORD2;
+    float2 TexCoord      : TEXCOORD3;
+    float4 Color         : COLOR0;
+};
+
+PSInput Place(VSInput input, row_major float4x4 worldMatrix)
+{
+    PSInput output;
+    float4 worldPos = mul(float4(input.Position, 1.0f), worldMatrix);
+    if (SurfaceEffects.y > 0)
+    {
+        // Roots stay put and tips lean. Neighbours lag behind each other like a passing gust.
+        float gust = sin(SunColor.w * 1.9f - worldPos.x * 0.7f - worldPos.z * 0.45f)
+                   + 0.4f * sin(SunColor.w * 4.7f + worldPos.x * 2.3f);
+        float height = max(0, worldPos.y - worldMatrix[3].y);
+        worldPos.xz += float2(0.9f, 0.4f) * (gust * SurfaceEffects.y * height * height);
+    }
+    output.ClipPosition = mul(worldPos, ViewProjection);
+    output.WorldPosition = worldPos.xyz;
+
+    float3x3 normalMatrix = (float3x3)worldMatrix;
+    float3 rawNormal = mul(input.Normal, normalMatrix);
+    float normalLen = length(rawNormal);
+    output.WorldNormal = normalLen > 1e-5f ? (rawNormal / normalLen) : float3(0.0f, 1.0f, 0.0f);
+
+    float3 rawTangent = mul(input.Tangent.xyz, normalMatrix);
+    float tangentLen = length(rawTangent);
+    output.WorldTangent = float4(
+        tangentLen > 1e-4f ? (rawTangent / tangentLen) : float3(1.0f, 0.0f, 0.0f),
+        input.Tangent.w);
+
+    output.TexCoord = input.TexCoord;
+    output.Color = input.Color;
+    return output;
+}
+
+PSInput VSMain(VSInput input, uint instanceId : SV_InstanceID)
+{
+    return Place(input, InstanceWorlds[FirstInstanceIndex + instanceId].World);
+}
+
+PSInput VSSkinned(VSInput input, uint4 joints : BLENDINDICES, float4 weights : BLENDWEIGHT)
+{
+    row_major float4x4 blended = 0;
+    [unroll] for (uint i = 0; i < 4; ++i)
+    {
+        blended += InstanceWorlds[FirstInstanceIndex + joints[i]].World * weights[i];
+    }
+    return Place(input, blended);
+}
+
+Texture2D<float> SunDepth : register(t5);
+Texture2D<float> MovingSunDepth : register(t8);
+cbuffer MovingSun : register(b4)
+{
+    row_major float4x4 MovingSunUnused;
+    row_major float4x4 MovingSunProjection;
+};
+SamplerComparisonState SunSampler : register(s1);
+
+void PSShadow(PSInput input)
+{
+    if ((MaterialFlags.x & 1u) != 0u)
+    {
+        float alpha = BaseColorTexture.Sample(AnisotropicWrapSampler, input.TexCoord).a;
+        clip(alpha * BaseColorFactor.a - EmissiveAndAlphaCutoff.w);
+    }
+}
+
+// Nine filtered comparisons against one shadow map. Beyond its edge everything is lit.
+float MapVisibility(Texture2D<float> map, float3 light)
+{
+    float2 uv = light.xy * float2(0.5f, -0.5f) + 0.5f;
+    float edge = max(abs(light.x), abs(light.y));
+    if (edge >= 1 || light.z <= 0 || light.z >= 1) return 1;
+
+    uint width, height;
+    map.GetDimensions(width, height);
+    float visibility = 0;
+    [unroll] for (int y = -1; y <= 1; ++y)
+    {
+        [unroll] for (int x = -1; x <= 1; ++x)
+        {
+            float2 offset = float2(x, y) / float2(width, height);
+            visibility += map.SampleCmpLevelZero(SunSampler, uv + offset, light.z - 0.000045f);
+        }
+    }
+    return lerp(visibility / 9, 1, smoothstep(0.88f, 1, edge));
+}
+
+float SunVisibility(float3 position, float3 normal, float3 sun)
+{
+    // Move the receiver along the geometric normal, never the texture's high-frequency normal.
+    float incidence = saturate(dot(normal, sun));
+    float3 receiver = position + normal * (0.012f + 0.095f * (1.0f - incidence));
+    float visibility = MapVisibility(SunDepth, mul(float4(receiver, 1), SunViewProjection).xyz);
+    return min(visibility, MapVisibility(MovingSunDepth, mul(float4(receiver, 1), MovingSunProjection).xyz));
+}
+
+struct Surface
+{
+    float3 Albedo;
+    float3 Normal;
+    float Roughness;
+    float Metallic;
+};
+
+// Diffuse and specular light from one direction: GGX distribution, correlated Smith visibility, Schlick Fresnel.
+float3 Shade(Surface surface, float3 toEye, float3 toLight)
+{
+    float3 halfVector = normalize(toLight + toEye);
+    float ndotl = saturate(dot(surface.Normal, toLight));
+    float ndoth = saturate(dot(surface.Normal, halfVector));
+    float ndotv = saturate(dot(surface.Normal, toEye));
+
+    const float pi = 3.14159265f;
+    float alpha = max(surface.Roughness * surface.Roughness, 0.012f);
+    float a2 = alpha * alpha;
+    float den = ndoth * ndoth * (a2 - 1) + 1;
+    float distribution = a2 / (pi * den * den);
+    float lambdaV = ndotl * sqrt(ndotv * ndotv * (1 - a2) + a2);
+    float lambdaL = ndotv * sqrt(ndotl * ndotl * (1 - a2) + a2);
+    float smith = 0.5f / max(lambdaV + lambdaL, 0.0001f);
+    float3 f0 = lerp(0.04f, surface.Albedo, surface.Metallic);
+    float3 fresnel = f0 + (1 - f0) * pow(1 - saturate(dot(toEye, halfVector)), 5);
+    float3 diffuse = surface.Albedo * (1 - surface.Metallic) * (1 - fresnel);
+    return (diffuse / pi + distribution * smith * fresnel) * ndotl;
+}
+
+// Light from the ceiling lamps of the room the point is in. Walls bound each lamp, so none leaks outside.
+float3 LampLight(Surface surface, float3 position, float3 toEye, out bool indoors)
+{
+    float3 light = 0;
+    indoors = false;
+    for (uint i = 0; i < LampCount.x; ++i)
+    {
+        if (any(position < Lamps[i].RoomMin.xyz) || any(position > Lamps[i].RoomMax.xyz)) continue;
+        indoors = true;
+        float3 toLamp = Lamps[i].Position.xyz - position;
+        float squared = dot(toLamp, toLamp);
+        light += Shade(surface, toEye, toLamp / sqrt(squared)) / (squared + 0.6f);
+    }
+    return light * float3(1.0f, 0.90f, 0.76f) * 12.0f;
+}
+
+// Dust, faded patches and rain streaks. Tiled wall textures repeat every few metres without them.
+void Weather(inout float3 albedo, inout float roughness, float3 position, float3 normal)
+{
+    float2 along = float2(dot(position.xz, float2(normal.z, -normal.x)), position.y);
+    float patches = Noise(position.xz * 0.31f + position.y * 0.47f);
+    float streaks = Noise(along * float2(5.5f, 0.35f)) * (1 - abs(normal.y));
+    albedo *= 1 + SurfaceEffects.x * (0.42f * (patches - 0.5f) - 0.30f * streaks * streaks);
+
+    // Sand banks up against the foot of a wall and settles on what faces the sky.
+    float speckle = Noise(position.xz * 3.1f + position.y * 2.3f);
+    float foot = exp(-max(position.y, 0) * 2.6f) * (0.35f + 0.65f * speckle) * (1 - abs(normal.y));
+    float grain = Noise(position.xz * 13.0f);
+    float settled = smoothstep(0.7f, 1.0f, normal.y) * (0.08f + 0.34f * patches * (0.4f + 0.6f * grain));
+    float sand = SurfaceEffects.x * saturate(foot + settled);
+    albedo = lerp(albedo, float3(0.44f, 0.27f, 0.145f), sand);
+    roughness = lerp(roughness, 0.95f, sand);
+}
+
+// Worn asphalt with sand drifting over it, a gravel shoulder and the ruts of passing trucks.
+void PaveRoad(inout float3 albedo, inout float roughness, inout float3 normalSample, float2 texCoord, float2 ground, float encodedDistance)
+{
+    float outside = encodedDistance * 12.0f - 4.0f;
+    float broad = Noise(ground * 0.23f);
+    float medium = Noise(ground * 1.1f + 19.0f);
+    float fine = Noise(ground * 4.7f);
+
+    // Two scales of the same sand at different angles hide its six metre tile.
+    float2 turned = float2(texCoord.x * 0.31f - texCoord.y * 0.19f, texCoord.x * 0.19f + texCoord.y * 0.31f);
+    albedo = lerp(albedo, BaseColorTexture.Sample(AnisotropicWrapSampler, turned).rgb, 0.45f) * (0.82f + 0.34f * broad);
+
+    float rut = exp(-pow((outside + 0.62f) / 0.24f, 2)) + exp(-pow((outside + 2.02f) / 0.24f, 2));
+    rut = saturate(rut) * (0.35f + 0.65f * medium);
+    float crumble = Noise(ground * 17.0f);
+    float edge = outside + (broad - 0.5f) * 0.8f + (medium - 0.5f) * 0.6f + (fine - 0.5f) * 0.4f + (crumble - 0.5f) * 0.25f;
+    float gravel = (1 - smoothstep(0.1f, 1.1f, edge)) * 0.45f;
+    float paved = 1 - smoothstep(-0.12f, 0.02f, edge);
+    // Sand lies in the hollows of the surface first, which gives the drifts a grainy rim instead of a blur.
+    float sandDepth = 0.45f * broad + 0.35f * medium + 0.10f * fine + 0.10f * crumble + 0.16f * smoothstep(-1.3f, 0, edge) - 0.10f * rut;
+    paved *= 1 - 0.8f * smoothstep(0.60f, 0.72f, sandDepth);
+    float coverage = max(gravel * (0.45f + 0.55f * fine), paved);
+    if (coverage <= 0.003f) return;
+
+    float2 roadCoord = texCoord * 2.3f;
+    float3 asphalt = OverlayTexture.Sample(AnisotropicWrapSampler, roadCoord).rgb;
+    float3 asphaltNormal = OverlayNormalTexture.Sample(AnisotropicWrapSampler, roadCoord).xyz * 2 - 1;
+    // Loose shoulder stone keeps the colour of the desert; the paving itself is dark and polished by tyres.
+    float3 stone = asphalt * lerp(float3(0.92f, 0.76f, 0.58f), float3(0.40f, 0.385f, 0.37f) * (1 - 0.18f * rut), paved);
+    albedo = lerp(albedo, stone, coverage);
+    normalSample.xy = lerp(normalSample.xy, asphaltNormal.xy, coverage);
+    roughness = lerp(roughness, 0.86f - 0.12f * rut, paved);
+}
+
+float4 PSMain(PSInput input, bool isFrontFace : SV_IsFrontFace) : SV_TARGET
+{
+    float4 texColor = BaseColorTexture.Sample(AnisotropicWrapSampler, input.TexCoord);
+    bool alphaMask = (MaterialFlags.x & 1u) != 0u;
+    bool doubleSided = (MaterialFlags.x & 2u) != 0u;
+    bool hasOrmAo = (MaterialFlags.x & 4u) != 0u;
+    bool paving = (MaterialFlags.x & 8u) != 0u;
+
+    float effectiveAlpha = texColor.a * BaseColorFactor.a;
+    if (alphaMask)
+    {
+        clip(effectiveAlpha - EmissiveAndAlphaCutoff.w);
+    }
+
+    float3 geomNormal = normalize(input.WorldNormal);
+    if (!doubleSided && !isFrontFace) discard;
+    if (doubleSided && !isFrontFace)
+    {
+        geomNormal = -geomNormal;
+    }
+
+    // glTF 2.0 ORM channel convention: R = Ambient Occlusion (only when linked), G = Roughness, B = Metallic.
+    float3 ormSample = OrmTexture.Sample(AnisotropicWrapSampler, input.TexCoord).rgb;
+    float3 normalSample = NormalTexture.Sample(AnisotropicWrapSampler, input.TexCoord).xyz * 2.0f - 1.0f;
+    float ao = hasOrmAo ? lerp(1.0f, ormSample.r, saturate(MetallicRoughnessAoNormalScale.z)) : 1.0f;
+
+    Surface surface;
+    surface.Albedo = texColor.rgb;
+    surface.Roughness = ormSample.g * MetallicRoughnessAoNormalScale.y;
+    surface.Metallic = saturate(ormSample.b * MetallicRoughnessAoNormalScale.x);
+    if (paving)
+    {
+        PaveRoad(surface.Albedo, surface.Roughness, normalSample, input.TexCoord, input.WorldPosition.xz, input.Color.a);
+    }
+    surface.Albedo *= BaseColorFactor.rgb * input.Color.rgb;
+    if (SurfaceEffects.x > 0)
+    {
+        Weather(surface.Albedo, surface.Roughness, input.WorldPosition, geomNormal);
+    }
+    surface.Roughness = clamp(surface.Roughness, 0.05f, 1.0f);
+
+    // Reconstruct tangent-space normal safely (works with RGB normal maps and 2-channel maps).
+    normalSample.xy *= MetallicRoughnessAoNormalScale.w;
+    normalSample.z = sqrt(saturate(1.0f - dot(normalSample.xy, normalSample.xy)));
+    float3 tangent = input.WorldTangent.xyz - geomNormal * dot(input.WorldTangent.xyz, geomNormal);
+    float tangentLen = length(tangent);
+    surface.Normal = geomNormal;
+    if (tangentLen > 1e-4f && abs(input.WorldTangent.w) > 0.5f)
+    {
+        tangent /= tangentLen;
+        float3 bitangent = cross(geomNormal, tangent) * input.WorldTangent.w;
+        surface.Normal = normalize(
+            tangent * normalSample.x +
+            bitangent * normalSample.y +
+            geomNormal * normalSample.z);
+    }
+
+    float3 sunDir = normalize(SunDirectionAndAmbient.xyz);
+    float3 fromEye = input.WorldPosition - CameraWorldPositionAndMaxFog.xyz;
+    float eyeDistance = length(fromEye);
+    float3 viewDir = -fromEye / eyeDistance;
+    float visibility = SunVisibility(input.WorldPosition, geomNormal, sunDir);
+    float3 direct = Shade(surface, viewDir, sunDir) * SunColor.rgb * (3.25f * visibility);
+
+    bool indoors;
+    direct += LampLight(surface, input.WorldPosition, viewDir, indoors);
+
+    // Two hemispheres approximate diffuse sky and reflected desert light without an environment cube.
+    // Indoors the lamps' bounce replaces the sky.
+    float3 ground = indoors ? float3(0.30f, 0.24f, 0.17f) : float3(0.37f, 0.26f, 0.18f);
+    float3 sky = indoors ? float3(0.24f, 0.21f, 0.17f) : float3(0.53f, 0.71f, 1.0f);
+    float3 f0 = lerp(0.04f, surface.Albedo, surface.Metallic);
+    float3 irradiance = lerp(ground, sky, surface.Normal.y * 0.5f + 0.5f);
+    float3 mirrored = reflect(-viewDir, surface.Normal);
+    float3 reflection = lerp(ground, sky, mirrored.y * 0.5f + 0.5f);
+    if (surface.Roughness < 0.3f && !indoors)
+    {
+        // Window panes mirror the real sky and a dark skyline instead of one flat colour.
+        reflection = lerp(ground * 0.55f, SkyRadiance(mirrored, sunDir) * 1.8f, smoothstep(0.02f, 0.16f, mirrored.y));
+    }
+    float3 indirect = (irradiance * surface.Albedo * (1 - surface.Metallic)
+                       + reflection * f0 * (1 - 0.65f * surface.Roughness))
+                    * SunDirectionAndAmbient.w * ao;
+    float3 emissive = EmissiveTexture.Sample(AnisotropicWrapSampler, input.TexCoord).rgb * EmissiveAndAlphaCutoff.xyz;
+
+    float distanceRatio = eyeDistance / max(1, FogColorAndDistance.w);
+    float fog = min(1 - exp(-distanceRatio * distanceRatio * 2.1f), CameraWorldPositionAndMaxFog.w);
+    float3 color = lerp(indirect + direct + emissive, HazeRadiance(-viewDir, sunDir), fog);
+    return float4(EncodeDisplay(color), alphaMask ? 1 : effectiveAlpha);
+}
+
+struct SkyInput
+{
+    float4 ClipPosition : SV_POSITION;
+    float3 Direction    : TEXCOORD0;
+};
+
+// A cube around the eye, drawn at the far plane behind everything else.
+SkyInput VSSky(uint vertexId : SV_VertexID)
+{
+    static const uint FACES[36] = {
+        0,1,3, 0,3,2, 4,6,7, 4,7,5, 0,4,5, 0,5,1,
+        2,3,7, 2,7,6, 0,2,6, 0,6,4, 1,5,7, 1,7,3 };
+    uint corner = FACES[vertexId];
+    SkyInput output;
+    output.Direction = float3(corner & 1u, (corner >> 1) & 1u, corner >> 2) * 2.0f - 1.0f;
+    output.ClipPosition = mul(float4(CameraWorldPositionAndMaxFog.xyz + output.Direction * 10.0f, 1), ViewProjection);
+    output.ClipPosition.z = output.ClipPosition.w;
+    return output;
+}
+
+float4 PSSky(SkyInput input) : SV_TARGET
+{
+    float3 direction = normalize(input.Direction);
+    float3 sun = normalize(SunDirectionAndAmbient.xyz);
+    float3 color = direction.y > 0.03f ? SkyRadiance(direction, sun) : HazeRadiance(direction, sun);
+    float cosine = dot(direction, sun);
+    // The real disc is half a degree wide. A soft rim stands in for glare on a display that cannot glow.
+    color += SunColor.rgb * (smoothstep(0.99990f, 0.99997f, cosine) * 8.0f + 0.35f * pow(saturate(cosine), 900.0f));
+    // Half a display step of noise hides the bands of a smooth gradient in eight bits.
+    return float4(EncodeDisplay(color) + (Hash(input.ClipPosition.xy) - 0.5f) / 255.0f, 1);
+}
+
+#include "../Effects/Sprites.hlsli"

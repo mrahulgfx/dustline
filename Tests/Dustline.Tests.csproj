@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Dustline.Tests</AssemblyName>
+    <RootNamespace>Dustline.Tests</RootNamespace>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Engine/Engine.csproj" />
+    <ProjectReference Include="../Engine.Graphics.DirectX12/Engine.Graphics.DirectX12.csproj" />
+    <ProjectReference Include="../Game/Game.csproj" />
+    <ProjectReference Include="../Editor/Dustline.Editor.csproj" />
+  </ItemGroup>
+</Project>

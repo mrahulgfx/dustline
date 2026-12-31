@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="Engine/Engine.csproj" />
+  <Project Path="Engine.Graphics.DirectX12/Engine.Graphics.DirectX12.csproj" />
+  <Project Path="Game/Game.csproj" />
+  <Project Path="Editor/Dustline.Editor.csproj" />
+  <Project Path="Tools/AssetPipeline/Dustline.AssetPipeline.csproj" />
+  <Project Path="Tests/Dustline.Tests.csproj" />
+</Solution>
