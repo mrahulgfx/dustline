@@ -4,6 +4,7 @@ using Dustline.Engine.Physics;
 using Dustline.Engine.Rendering;
 using Dustline.Engine.Rendering.Cameras;
 using Dustline.Engine.Resources.Models;
+using Dustline.Game.Audio;
 using Dustline.Game.Characters.Player;
 using Dustline.Game.Weapons;
 
@@ -55,6 +56,8 @@ public sealed class PlayerCombat
 
     public ShotTargets Targets { get; }
 
+    public SoundCues Sounds { get; } = new();
+
     public CombatEffects Effects { get; } = new();
 
     /// <summary>The gun, the arms and the brass.</summary>
@@ -88,6 +91,7 @@ public sealed class PlayerCombat
     {
         Weapon = new PlayerWeapon(Weapon.Definition);
         Effects.Clear();
+        Sounds.Reset();
         LastHit = null;
         DownSeconds = 0f;
     }
