@@ -59,7 +59,9 @@ public static class OutpostAssets
         (float sin, float cos) = MathF.SinCos(float.DegreesToRadians(plan.TruckYawDegrees));
         var truck = new Vector3((TruckHalfWidthMeters * MathF.Abs(cos)) + (TruckHalfLengthMeters * MathF.Abs(sin)), TruckHeightMeters / 2f,
             (TruckHalfWidthMeters * MathF.Abs(sin)) + (TruckHalfLengthMeters * MathF.Abs(cos)));
-        return [Around(plan.Truck, truck), Around(plan.Table, new Vector3(0.7f, EnvironmentMeshBuilder.TableHeightMeters / 2f, 0.4f))];
+        return [Around(plan.Truck, truck), Around(plan.Table, new Vector3(0.7f, EnvironmentMeshBuilder.TableHeightMeters / 2f, 0.4f)),
+            .. plan.Cameras.Select(post => Around(post, new Vector3(0.17f, 2.05f, 0.17f))),
+            .. plan.Computers.Select(post => Around(post, new Vector3(0.45f, 0.95f, 0.45f)))];
     }
 
     /// <summary>Indexes the walkable desert ground.</summary>
@@ -91,7 +93,11 @@ public static class OutpostAssets
 
         var paths = Directory.EnumerateFiles(Path.Combine(root, "Models"), "*.glb", SearchOption.AllDirectories)
             .ToDictionary(path => Path.GetFileNameWithoutExtension(path), StringComparer.OrdinalIgnoreCase);
-        foreach (var group in PlaceProps(level).GroupBy(p => p.ModelId == "grass_bermuda_01" ? "grass" : p.ModelId))
+        RaidPlan plan = RaidPlan.Load(root);
+        TerrainSurface ground = IndexGround(level);
+        IEnumerable<PropPlacement> Posts(string id, float[][] posts) => posts.Select(post =>
+            new PropPlacement(id, new Vector3(post[0], ground.HeightAt(new Vector2(post[0], post[1])), post[1]), 1f, float.DegreesToRadians(post[2])));
+        foreach (var group in PlaceProps(level).Concat(Posts("cctv", plan.Cameras)).Concat(Posts("terminal", plan.Computers)).GroupBy(p => p.ModelId == "grass_bermuda_01" ? "grass" : p.ModelId))
         {
             if (!paths.TryGetValue(group.Key, out string? path))
             {
@@ -99,6 +105,13 @@ public static class OutpostAssets
             }
             LoadedModelAsset loaded = helicopter is not null && group.Key == SetPieces.HelicopterModel ? helicopter
                 : GlbModelLoader.LoadFromFile(path, group.Key, DustlineMaterialCatalog.TryResolvePropFinish);
+            if (group.Key == "cctv")
+            {
+                // Their heads turn, so they are drawn with what moves.
+                loaded = new LoadedModelAsset(loaded.AssetPath, [.. loaded.LodLevels.Select(lod => new ModelLodLevel(lod.LodIndex,
+                    [.. lod.Parts.Where(part => !part.Name.Contains("head", StringComparison.Ordinal))]))], loaded.LocalBounds, loaded.EmbeddedTextures);
+            }
+
             if (group.Key == SetPieces.DrumModel)
             {
                 PaintRed(loaded);

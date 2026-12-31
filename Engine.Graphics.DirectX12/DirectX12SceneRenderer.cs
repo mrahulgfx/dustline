@@ -270,6 +270,11 @@ public sealed class DirectX12SceneRenderer : IRenderer
             float aspectRatio = (float)_viewportWidth / _viewportHeight;
             SceneFrameConstants constants = SceneFrameConstants.Create(WorldTransform, frame.Camera, aspectRatio,
                 _scene?.Environment, (float)_windClock.Elapsed.TotalSeconds);
+            if (frame.IsHazeless)
+            {
+                constants = constants with { CameraWorldPositionAndMaxFog = constants.CameraWorldPositionAndMaxFog with { W = 0f } };
+            }
+
             ulong cbvAddress = _constantBufferRing.WriteFrame(frameSlot, constants);
 
             if (_scene is not null)

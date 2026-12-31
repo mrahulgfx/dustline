@@ -122,6 +122,7 @@ internal static class Program
     private static IEnumerable<ModelInstances> Scenery(string root, LevelData level, ShotTargets targets, SetPieces pieces)
     {
         targets.AddScenery(pieces.Truck);
+        targets.AddScenery(pieces.CameraHeads);
         foreach (ModelInstances instances in OutpostAssets.Load(root, level, pieces.HelicopterAsset))
         {
             targets.AddScenery(instances);

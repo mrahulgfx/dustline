@@ -30,13 +30,13 @@ internal sealed class GameMenu(OutpostSession session, PlayerSettings settings)
     private const float ItemGap = 10f;
     private const float ColumnWidth = 282f;
     private const float BindingHeight = 28f;
-    private const int BindingRows = 5;
+    private const int BindingRows = 6;
 
     // Only what works in this version.
     private static readonly (string Keys, string Action)[] Controls =
     [
-        ("W A S D", "MOVE"), ("SHIFT", "WALK"), ("C", "CROUCH"), ("W C", "SLIDE"),
-        ("LMB", "FIRE"), ("RMB", "AIM"), ("R", "RELOAD"), ("1-5", "WEAPONS"), ("ESC", "PAUSE")
+        ("W A S D", "MOVE"), ("SHIFT", "WALK"), ("C", "CROUCH"), ("W C", "SLIDE"), ("SPACE", "JUMP"),
+        ("LMB", "FIRE"), ("RMB", "AIM"), ("R", "RELOAD"), ("1-6", "WEAPONS"), ("E", "USE"), ("M", "MAP"), ("ESC", "PAUSE")
     ];
 
     // The licence of these models asks for these lines.

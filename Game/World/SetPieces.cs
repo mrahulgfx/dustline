@@ -59,6 +59,7 @@ public sealed class SetPieces
     private Vector3 _flown;
     private Vector3 _velocity;
     private readonly Drum[] _drums;
+    private readonly SecurityCameras _cameras;
     private readonly List<DynamicModel> _shown = new(32);
     private bool _isWrecked;
     private bool _hasCharge;
@@ -69,8 +70,9 @@ public sealed class SetPieces
     private float _plume;
 
     private SetPieces(int truckModel, Matrix4x4 parked, DynamicModel wreck, DynamicModel charge, DynamicModel manifest, DynamicModel rotor, DynamicModel body, PropPlacement pad,
-        Drum[] drums, LoadedModelAsset helicopterModel, ModelInstances truckScenery)
+        Drum[] drums, LoadedModelAsset helicopterModel, ModelInstances truckScenery, SecurityCameras cameras)
     {
+        _cameras = cameras;
         (_truckModel, _wreck, _charge, _manifest, _rotor, _body, _pad, _drums) = (truckModel, wreck, charge, manifest, rotor, body, pad, drums);
         _truck = new TruckFigure(truckModel, parked);
         HelicopterAsset = helicopterModel;
@@ -90,6 +92,12 @@ public sealed class SetPieces
     /// <summary>What the renderer draws now.</summary>
     public IReadOnlyList<DynamicModel> Models => _shown;
 
+    /// <summary>The heads of the cameras as they hang at rest, for bullets.</summary>
+    public required ModelInstances CameraHeads { get; init; }
+
+    /// <summary>The cameras that watch the place.</summary>
+    public SecurityCameras Cameras => _cameras;
+
     /// <summary>Drums that have burst, for checks.</summary>
     public int BurstDrums => _drums.Count(drum => drum.IsBurst);
 
@@ -101,9 +109,9 @@ public sealed class SetPieces
     {
         RaidPlan plan = RaidPlan.Load(assetsRoot);
         LoadedModelAsset Read(string folder, string id) => GlbModelLoader.LoadFromFile(Path.Combine(assetsRoot, "Models", folder, id + ".glb"), id);
-        LoadedModelAsset truck = null!, charge = null!, helicopter = null!, drum = null!;
+        LoadedModelAsset truck = null!, charge = null!, helicopter = null!, drum = null!, camera = null!;
         Parallel.Invoke(() => truck = Read("Vehicles", "truck"), () => charge = Read("Props", "charge"),
-            () => helicopter = Read("Vehicles", HelicopterModel), () => drum = Read("Props", DrumModel));
+            () => helicopter = Read("Vehicles", HelicopterModel), () => drum = Read("Props", DrumModel), () => camera = Read("Props", "cctv"));
 
         var ground = OutpostAssets.IndexGround(level);
         DynamicModel Add(LoadedModelAsset model, Matrix4x4 world, float radius)
@@ -133,7 +141,13 @@ public sealed class SetPieces
             pad,
             drums,
             helicopter,
-            new ModelInstances(truck, [parked]));
+            new ModelInstances(truck, [parked]),
+            SecurityCameras.Create(camera, [.. plan.Cameras.Select(post =>
+                (new Vector3(post[0], ground.HeightAt(new Vector2(post[0], post[1])), post[1]), float.DegreesToRadians(post[2])))], models))
+        {
+            CameraHeads = new ModelInstances(SecurityCameras.HeadOf(camera), [.. plan.Cameras.Select(post => Matrix4x4.CreateRotationY(float.DegreesToRadians(post[2]))
+                * Matrix4x4.CreateTranslation(post[0], ground.HeightAt(new Vector2(post[0], post[1])), post[1]))])
+        };
     }
 
     private static LoadedModelAsset Only(LoadedModelAsset model, bool isRotor) => new(isRotor ? "uh60_rotor" : "uh60_body",
@@ -156,6 +170,7 @@ public sealed class SetPieces
     internal void Reset()
     {
         _isWrecked = _hasCharge = false;
+        _cameras.Reset();
         _hasManifest = true;
         _rotorPart = _rotorTurn = _rotorSound = _plume = _heading = 0f;
         _flight = null;
@@ -167,6 +182,12 @@ public sealed class SetPieces
         }
 
         TurnRotor(0f);
+        Show();
+    }
+
+    internal void SwitchCamerasOff()
+    {
+        _cameras.SwitchOff();
         Show();
     }
 
@@ -230,6 +251,11 @@ public sealed class SetPieces
     /// <summary>A bullet met something: a drum bursts at the second hit.</summary>
     internal void OnHit(Vector3 point)
     {
+        if (_cameras.OnHit(point))
+        {
+            Show();
+        }
+
         if (Nearest(point) is Drum drum && ++drum.Hits >= HitsToBurst)
         {
             drum.Fuse ??= 0f;
@@ -252,6 +278,12 @@ public sealed class SetPieces
     internal void Update(float deltaSeconds, OutpostSession session)
     {
         PlayerCombat combat = session.Combat!;
+        if (session.Scene is null && _cameras.Update(session.Squad!, session.Player.IsCrouched, deltaSeconds))
+        {
+            Show();
+            session.RefreshModels();
+        }
+
         foreach (Drum drum in _drums)
         {
             if (drum.Fuse is float left && !drum.IsBurst)
@@ -358,6 +390,7 @@ public sealed class SetPieces
 
         _shown.Add(_rotor);
         _shown.Add(_body);
+        _shown.AddRange(_cameras.Models);
         if (_hasManifest)
         {
             _shown.Add(_manifest);

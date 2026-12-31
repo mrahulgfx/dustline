@@ -31,7 +31,11 @@ public sealed class RaidMode
     private Vector3 _charge;
     private RaidPlan.RadioLine[] _radio = [];
     private int _line = -1;
+    private float? _work;
+    private float _typing;
     private float _lineSeconds;
+
+    private const float LeansInSeconds = 0.55f;
 
     internal RaidMode(OutpostSession session, GuardSquad squad, RaidPlan plan, SetPieces? pieces)
     {
@@ -60,6 +64,14 @@ public sealed class RaidMode
 
     public bool IsTruckWrecked { get; private set; }
 
+    /// <summary>How far the work at a computer is, from 0 to 1, or null. Until it is done the hands are on the keys.</summary>
+    public float? Work => _work is float seconds && Current is RaidPlan.Step step ? Math.Clamp((seconds - LeansInSeconds) / step.Seconds, 0f, 1f) : null;
+
+    /// <summary>How near the eyes are to its screen, from 0 to 1.</summary>
+    internal float AtScreen => _work is float seconds && Current is RaidPlan.Step step
+        ? EnvironmentMeshBuilder.SmoothStep(seconds, 0f, LeansInSeconds) * (1f - EnvironmentMeshBuilder.SmoothStep(seconds, step.Seconds + LeansInSeconds, step.Seconds + (2f * LeansInSeconds)))
+        : 0f;
+
     /// <summary>Whole seconds left at the helicopter, or 0 in any other step.</summary>
     public int SecondsLeft => Current is { Goal: RaidGoal.Hold } step ? (int)MathF.Ceiling(step.Seconds - _held) : 0;
 
@@ -84,12 +96,13 @@ public sealed class RaidMode
         }
 
         bool isThere = step.Goal == RaidGoal.Photograph ? IsInView(step) : Vector2.Distance(_session.Player.Position, step.Place) <= step.RadiusMeters;
-        Prompt = isThere && _fuse is null ? step.Prompt : "";
+        Prompt = isThere && _fuse is null && _work is null ? step.Prompt : "";
         bool isDone = step.Goal switch
         {
             RaidGoal.Reach => isThere,
             RaidGoal.Hold => Hold(step, isThere, deltaSeconds),
             RaidGoal.Destroy => Destroy(step, isThere && input.UsePressed),
+            RaidGoal.Computer => Type(step, isThere && input.UsePressed, deltaSeconds),
             _ => isThere && input.UsePressed
         };
         if (isDone)
@@ -111,6 +124,60 @@ public sealed class RaidMode
         if (Current is RaidPlan.Step step)
         {
             Complete(step);
+        }
+    }
+
+    /// <summary>Whoever is hit takes their hands off the keys and has to begin again.</summary>
+    private bool Type(RaidPlan.Step step, bool begins, float deltaSeconds)
+    {
+        if (_work is null)
+        {
+            _work = begins ? 0f : null;
+            _typing = LeansInSeconds;
+            return false;
+        }
+
+        if (_session.Health.SecondsSinceHurt < deltaSeconds * 1.5f)
+        {
+            _work = null;
+            return false;
+        }
+
+        _work += deltaSeconds;
+        _typing -= deltaSeconds;
+        if (_typing <= 0f && _work < step.Seconds + LeansInSeconds)
+        {
+            _typing = 0.11f + (_squad.Roll() * 0.12f);
+            _squad.Sounds.Play("menu_move", 0.5f, 0.75f + (_squad.Roll() * 0.3f));
+        }
+
+        if (_work < step.Seconds + (2f * LeansInSeconds))
+        {
+            return false;
+        }
+
+        _work = null;
+        _squad.Sounds.Play("menu_choose", 0.8f);
+        _pieces?.SwitchCamerasOff();
+        _session.RefreshModels();
+        return true;
+    }
+
+    /// <summary>The screen of the computer of this step: its middle, and the way it faces.</summary>
+    internal (Vector3 Middle, Vector3 Faces)? Screen
+    {
+        get
+        {
+            if (_work is null || Current is not RaidPlan.Step step)
+            {
+                return null;
+            }
+
+            float[] post = _plan.Computers.MinBy(place => Vector2.Distance(new Vector2(place[0], place[1]), step.Place))!;
+            float yaw = float.DegreesToRadians(post[2]);
+            var faces = new Vector3(MathF.Sin(yaw), 0f, MathF.Cos(yaw));
+            var at = new Vector2(post[0], post[1]);
+            return (new Vector3(at.X, _squad.World.GroundHeight(at) + 1.055f, at.Y) - (faces * 0.14f), faces);
         }
     }
 

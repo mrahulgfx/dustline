@@ -17,6 +17,9 @@ public enum RaidGoal
     /// <summary>Look straight at it from afar.</summary>
     Photograph,
 
+    /// <summary>Work at the computer there, which switches the cameras off.</summary>
+    Computer,
+
     /// <summary>Leave a charge there and let it go off.</summary>
     Destroy,
 
@@ -106,6 +109,12 @@ public sealed class RaidPlan
     /// <summary>The table with the manifest [x, z].</summary>
     public float[] Table { get; init; } = [];
 
+    /// <summary>Security cameras: [x, z, degrees], where 0 faces +Z.</summary>
+    public float[][] Cameras { get; init; } = [];
+
+    /// <summary>Computers somebody can work at: [x, z, degrees]. At 0 the screen faces +Z.</summary>
+    public float[][] Computers { get; init; } = [];
+
     public Step[] Steps { get; init; } = [];
 
     /// <summary>Loads the plan of Outpost 07.</summary>
@@ -136,12 +145,16 @@ public sealed class RaidPlan
                     && shot.Speaker >= 0 && shot.Speaker < office.People.Length), nameof(Headquarters), "Every picture needs places, a view, a line and who says it.");
             }
 
+            static bool IsPost(float[]? post) => post?.Length == 3 && post.All(float.IsFinite);
+            Require(plan.Cameras.All(IsPost) && plan.Computers.All(IsPost), nameof(Cameras), "Cameras and computers need [x, z, degrees].");
             Require(plan.Steps.Length > 0, nameof(Steps), "A raid needs steps.");
             foreach (Step step in plan.Steps)
             {
                 Require(IsPoint(step.Position) && step.RadiusMeters > 0f && !string.IsNullOrWhiteSpace(step.Text), nameof(Steps),
                     "Every step needs a text, an [x, z] place and a radius.");
                 Require(step.Goal is RaidGoal.Reach or RaidGoal.Hold || step.Prompt.Length > 0, nameof(Steps), $"'{step.Text}' needs a prompt for the E key.");
+                Require(step.Goal != RaidGoal.Computer || plan.Computers.Any(post => Vector2.Distance(new Vector2(post[0], post[1]), step.Place) < step.RadiusMeters),
+                    nameof(Steps), $"'{step.Text}' needs a computer in reach.");
                 Require(step.Goal is not (RaidGoal.Destroy or RaidGoal.Hold) || step.Seconds > 0f, nameof(Steps), $"'{step.Text}' needs seconds.");
                 Require(step.Radio is null || step.Radio.All(IsLine), nameof(Steps),
                     $"Every radio line after '{step.Text}' needs a voice and seconds.");

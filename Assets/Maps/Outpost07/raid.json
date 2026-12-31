@@ -25,6 +25,9 @@
   "truck": [9, 21],
   "truckYawDegrees": 90,
   "table": [-17.6, 2.2],
+  // [x, z, degrees]. Cameras: 0 looks towards +Z. None sees the gate where the player starts. Computers: at 0 the screen faces +Z.
+  "cameras": [[3, 12, 200], [-5.6, -5.4, 60], [8, -12, -34]],
+  "computers": [[-18.35, -13.6, 90]],
 
   // The briefing at the headquarters, a room deep under the outpost (Assets/Maps/Headquarters, built by Tools/headquarters.py).
   // Places are the room's own, from the middle of its floor. Every picture has one line, and "speaker" counts the people from 0.
@@ -73,6 +76,7 @@
 
   "steps": [
     { "goal": "Reach", "text": "INFILTRATE OUTPOST 07", "position": [0, 15], "radiusMeters": 5.5 },
+    { "goal": "Computer", "text": "DISABLE THE SECURITY CAMERAS", "position": [-18.35, -13.6], "radiusMeters": 2.2, "prompt": "PRESS E TO SHUT DOWN THE CAMERAS", "seconds": 3.4 },
     { "goal": "Take", "text": "RECOVER THE AIRCRAFT'S CARGO MANIFEST", "position": [-17.6, 2.2], "radiusMeters": 2.8, "prompt": "PRESS E TO TAKE THE MANIFEST",
       "radio": [
         { "voice": "radio1_1", "speaker": "TANYA VOLKOV / ECHO", "words": "That's the manifest. The crates are next to the helicopter.", "seconds": 3.5 }

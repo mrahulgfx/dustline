@@ -19,6 +19,7 @@ public sealed class GameUi
     private MenuPage.Entry? _held;
     private string? _sound;
     private double _drawnAt;
+    private float _mapMeters = 90f;
     // Where the settings and the questions lead back to.
     private GameScreen _home = GameScreen.Title;
 
@@ -48,6 +49,19 @@ public sealed class GameUi
 
     /// <summary>Whether lights move. Windows has a setting for people whom that bothers.</summary>
     public bool HasMotion { get; init; } = true;
+
+    /// <summary>Whether the field computer is before the player's eyes.</summary>
+    public bool IsMapOpen { get; private set; }
+
+    /// <summary>Takes the field computer out or puts it away.</summary>
+    public void ToggleMap()
+    {
+        IsMapOpen = !IsMapOpen && IsPlaying && _session.Scene is null && _session.Health.IsAlive && _session.Raid?.Work is null;
+        _sound = Moves;
+    }
+
+    /// <summary>Nearer or farther.</summary>
+    public void ZoomMap(int notches) => _mapMeters = Math.Clamp(_mapMeters * MathF.Pow(1.18f, notches), FieldMap.NarrowestMeters, FieldMap.WidestMeters);
 
     /// <summary>The page that is up, for checks.</summary>
     internal MenuPage Page => _menu.Page;
@@ -159,6 +173,12 @@ public sealed class GameUi
     /// <summary>Escape: one step back, or into the pause menu.</summary>
     public void Back()
     {
+        if (IsMapOpen)
+        {
+            ToggleMap();
+            return;
+        }
+
         _sound = IsPlaying ? _sound : Leads(MenuCommand.Cancel);
         switch (Screen)
         {
@@ -260,11 +280,17 @@ public sealed class GameUi
             Show(GameScreen.Result);
         }
 
+        IsMapOpen &= IsPlaying && _session.Scene is null && _session.Health.IsAlive;
+
         RenderFrameState frame = HasMusic
             ? _session.BuildMenuFrame(isOverview: Screen is GameScreen.Briefing or GameScreen.Orders, (float)_clock.Elapsed.TotalSeconds)
-            : _session.BuildRenderFrame(part, look);
+            : IsMapOpen ? _session.BuildMapFrame(_mapMeters) : _session.BuildRenderFrame(part, look);
         _canvas.Begin(pixelWidth, pixelHeight, isMenu: !IsPlaying);
-        if (IsPlaying)
+        if (IsMapOpen)
+        {
+            FieldMap.Draw(_canvas, _session, _mapMeters);
+        }
+        else if (IsPlaying)
         {
             Hud.Draw(_canvas, _session, frame.Camera);
         }

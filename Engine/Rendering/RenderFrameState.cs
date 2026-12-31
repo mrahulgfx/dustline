@@ -20,6 +20,9 @@ public readonly record struct RenderFrameState(
     /// <summary>Vertical field of view in radians for models that belong to the viewer. 0 uses the camera's.</summary>
     public float ViewModelFieldOfViewRadians { get; init; }
 
+    /// <summary>Whether the air is left out, as in a picture from high above.</summary>
+    public bool IsHazeless { get; init; }
+
     /// <summary>The HUD or a menu, drawn over everything in this order.</summary>
     public ArraySegment<OverlayQuad> Overlay { get; init; }
 }

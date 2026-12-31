@@ -211,6 +211,14 @@ public static class EnvironmentMeshBuilder
         return new LoadedModelAsset("manifest", [new ModelLodLevel(0, [cover, pages])], cover.LocalBounds, new Dictionary<string, DecodedTextureData>());
     }
 
+    /// <summary>A tiny lamp that is lit by itself.</summary>
+    internal static LoadedModelAsset CreateLight(string name, Vector3 color, float halfMeters)
+    {
+        ModelPrimitivePart part = CreateBoxes(name, new SurfaceMaterialDefinition { Name = $"{name}_{color.X}", BaseColorFactor = new Vector4(0f, 0f, 0f, 1f), EmissiveFactor = color },
+            new AxisAlignedBox(new Vector3(-halfMeters), new Vector3(halfMeters)));
+        return new LoadedModelAsset($"{name}_{color.X}", [new ModelLodLevel(0, [part])], part.LocalBounds, new Dictionary<string, DecodedTextureData>());
+    }
+
     /// <summary>Boxes with a flat picture on every side, one meter to a repeat.</summary>
     private static ModelPrimitivePart CreateBoxes(string name, SurfaceMaterialDefinition material, params ReadOnlySpan<AxisAlignedBox> boxes)
     {

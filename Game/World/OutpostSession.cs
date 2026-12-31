@@ -98,6 +98,9 @@ public sealed class OutpostSession
     /// <summary>Whether a raid ends, and may begin, with a film.</summary>
     public bool ShowsScenes { get; set; }
 
+    /// <summary>The cameras that watch the place, or null where there are none.</summary>
+    public SecurityCameras? Cameras => _pieces?.Cameras;
+
     /// <summary>What the raid asks for.</summary>
     public RaidPlan RaidPlan => _raidPlan ??= RaidPlan.Load(OutpostAssets.Root);
 
@@ -154,6 +157,12 @@ public sealed class OutpostSession
         PlayedSeconds += isInFilm ? 0f : deltaSeconds;
         if (!Health.IsAlive)
         {
+            input = MovementInputState.Zero;
+        }
+
+        if (Raid?.Work is not null)
+        {
+            // Both hands are on the keys.
             input = MovementInputState.Zero;
         }
 
@@ -466,12 +475,39 @@ public sealed class OutpostSession
     private FirstPersonCamera SceneCamera() => Scene!.CreateCamera(Combat!.CreateCamera(Player, CollisionWorld, HorizontalFocalScale),
         _pieces?.HelicopterMiddle ?? default, CollisionWorld.RayDistance, CollisionWorld.GroundHeight);
 
+    /// <summary>From the player's eyes to right before a screen.</summary>
+    private FirstPersonCamera LeanTo(Vector3 middle, Vector3 faces, float part)
+    {
+        FirstPersonCamera eye = Combat!.CreateCamera(Player, CollisionWorld, HorizontalFocalScale);
+        Vector3 from = Vector3.Lerp(eye.WorldPosition, middle + (faces * ScreenMeters), part);
+        float turn = MathF.IEEERemainder(MathF.Atan2(-faces.X, faces.Z) - eye.YawRadians, MathF.Tau);
+        return new FirstPersonCamera(new Vector2(from.X, from.Z), from.Y, eye.YawRadians + (turn * part), eye.HorizontalFocalScale, pitchRadians: eye.PitchRadians * (1f - part));
+    }
+
+    /// <summary>The place from straight above, as a satellite sees it now. North is up.</summary>
+    /// <param name="widthMeters">How much of it fits from left to right.</param>
+    public RenderFrameState BuildMapFrame(float widthMeters)
+    {
+        Vector2 at = Player.Position;
+        var camera = new FirstPersonCamera(at, CollisionWorld.GroundHeight(at) + MapMeters, 0f, MapMeters / widthMeters, 20f, MapMeters + 60f, -(MathF.PI / 2f) + 0.0005f);
+        return new RenderFrameState(camera, CollisionWorld.Boxes, _soldierModels) { IsHazeless = true };
+    }
+
+    /// <summary>How high over the ground <see cref="BuildMapFrame"/> looks down from.</summary>
+    public const float MapMeters = 260f;
+    private const float ScreenMeters = 0.3f;
+
     private RenderFrameState BuildStepFrame()
     {
         if (Scene is not null)
         {
             DynamicModel[] shown = Scene.IsInBriefing ? [] : _soldierModels;
             return new RenderFrameState(SceneCamera(), CollisionWorld.Boxes, _cast is null ? shown : [.. shown, .. _cast.Shown(Scene)]) { Sprites = Combat!.Effects.Sprites };
+        }
+
+        if (Raid is { AtScreen: > 0f, Screen: (Vector3 middle, Vector3 faces) } && Combat is not null)
+        {
+            return new RenderFrameState(LeanTo(middle, faces, Raid.AtScreen), CollisionWorld.Boxes, _soldierModels) { Sprites = Combat.Effects.Sprites };
         }
 
         if (Combat is not null)

@@ -46,6 +46,12 @@ internal static class Hud
             return;
         }
 
+        if (session.Raid?.Work is float work)
+        {
+            DrawScreen(canvas, session, work);
+            return;
+        }
+
         if (combat.Weapon.IsScoped)
         {
             DrawScope(canvas);
@@ -83,7 +89,15 @@ internal static class Hud
         float bar = canvas.Height * 0.11f * film.Bars;
         canvas.Box(0f, 0f, canvas.Width, bar, Black);
         canvas.Box(0f, canvas.Height - bar, canvas.Width, bar, Black);
-        DrawLine(canvas, film.Line);
+        if (film.Line is RaidPlan.RadioLine line)
+        {
+            // In the black below the picture, so that nothing covers it.
+            float label = canvas.LineHeight(TextStyle.Label);
+            float top = canvas.Height - bar + ((bar - label - canvas.LineHeight(TextStyle.Body)) / 2f);
+            canvas.Text(canvas.Width / 2f, top, TextStyle.Label, line.Speaker, Palette.Gold, TextAlign.Middle, 1.1f);
+            canvas.Text(canvas.Width / 2f, top + label + 1f, TextStyle.Body, line.Words, Palette.White, TextAlign.Middle, 0f);
+        }
+
         if (film.ShowsPlace)
         {
             float opacity = Math.Clamp((film.PartSeconds - 0.6f) * 2f, 0f, 1f);
@@ -92,6 +106,32 @@ internal static class Hud
             canvas.Text(left, foot, TextStyle.Body, session.RaidPlan.Location, Palette.Pale.Faded(opacity), spacing: 0f, hasShadow: true);
             canvas.Text(left, foot - canvas.LineHeight(TextStyle.Large), TextStyle.Large, "OUTPOST 07", Palette.White.Faded(opacity), spacing: 0.75f, hasShadow: true);
         }
+    }
+
+    /// <summary>The screen of a computer: the pictures of the cameras go out one after the other.</summary>
+    private static void DrawScreen(Canvas canvas, OutpostSession session, float work)
+    {
+        float near = MathF.Max(0f, (session.Raid!.AtScreen - 0.9f) * 10f);
+        int count = Math.Max(1, session.Cameras?.Count ?? 0);
+        float width = canvas.Height * 0.62f;
+        float left = (canvas.Width - width) / 2f;
+        float top = canvas.Height * 0.36f;
+        const float gap = 14f;
+        float each = (width - ((count - 1) * gap)) / count;
+        float height = each * 0.62f;
+        for (int i = 0; i < count; i++)
+        {
+            float x = left + (i * (each + gap));
+            bool isOn = work < (i + 1f) / (count + 0.5f);
+            canvas.Box(x, top, each, height, (isOn ? new Vector4(0.05f, 0.35f, 0.3f, 1f) : new Vector4(0.02f, 0.03f, 0.03f, 1f)).Faded(near));
+            float line = top + ((work * 9f % 1f) * height);
+            canvas.Box(x, isOn ? line : top + (height / 2f), each, 2f, (isOn ? new Vector4(0.5f, 1f, 0.85f, 0.7f) : new Vector4(1f, 0.33f, 0.2f, 0.9f)).Faded(near));
+            canvas.Box(x, top, each, height, (isOn ? Palette.White : Palette.Tomato).Faded(0.7f * near), border: 1.5f);
+        }
+
+        float bar = top + height + 26f;
+        canvas.Box(left, bar, width, 9f, Palette.White.Faded(0.25f * near));
+        canvas.Box(left, bar, width * work, 9f, Palette.Amber.Faded(near));
     }
 
     /// <summary>What is seen through a telescope: a round picture with fine lines across.</summary>
@@ -292,6 +332,14 @@ internal static class Hud
     /// <summary>An arc towards everybody who is about to notice the player, redder the surer they are.</summary>
     private static void DrawNotices(Canvas canvas, OutpostSession session)
     {
+        if (session.Cameras?.Nearest is { Awareness: > 0.04f } camera)
+        {
+            Vector2 way = new Vector2(camera.Place.X, camera.Place.Z) - session.Player.Position;
+            canvas.TurnedPicture(Icon.Notice, new Vector2(canvas.Width, canvas.Height) / 2f, NoticeWidth * 0.86f,
+                MathF.Atan2(Vector2.Dot(way, Right(session.Player)), Vector2.Dot(way, session.Player.Forward)),
+                Vector4.Lerp(Palette.White, Palette.Tomato, camera.Awareness).Faded(0.35f + (0.65f * camera.Awareness)));
+        }
+
         Span<Vector2> sides = stackalloc Vector2[MostNotices];
         int count = 0;
         Guard[] guards = session.Squad!.Guards;

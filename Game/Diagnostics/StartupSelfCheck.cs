@@ -19,7 +19,7 @@ namespace Dustline.Game.Diagnostics;
 public static class StartupSelfCheck
 {
     // The level file has 216. The fuel truck and the table with the manifest come from raid.json.
-    private const int ExpectedOutpostBoxCount = 216 + 2;
+    private const int ExpectedOutpostBoxCount = 216 + 6;
 
     public static void Run(GameWindow window, string configDirectory)
     {

@@ -30,6 +30,7 @@ internal static class RaidTests
         runner.Run("Raid: at the helicopter, under fire, steps and pictures allocate nothing", AllocatesNothing);
         runner.Run("Raid: the films show the place and the way home, and nobody is hurt or acts meanwhile", FilmsRun);
         runner.Run("Raid: a bot with a steady hand plays it from the gate to the helicopter", BotFinishes);
+        runner.Run("Cameras: they see whoever stands before them, call the guards, and stop when shot or switched off", CamerasWatch);
         runner.Run("Raid: the radio speaks three lines one after the other", RadioSpeaks);
     }
 
@@ -92,6 +93,11 @@ internal static class RaidTests
                 Stand(session, new Vector2(-2f, 0f), step.Place);
                 Run(session, step.Seconds + 0.1f);
                 break;
+            case RaidGoal.Computer:
+                Stand(session, step.Place + new Vector2(1.3f, 0f), step.Place);
+                session.StepSimulation(Use, Step);
+                Run(session, step.Seconds + 1.3f);
+                break;
             case RaidGoal.Hold:
                 Stand(session, new Vector2(13f, -8f), step.Place);
                 for (int i = 0; i < 60 * 60 && session.Raid.StepNumber == number; i++)
@@ -126,13 +132,13 @@ internal static class RaidTests
         RaidPlan plan = RaidPlan.Load(OutpostAssets.Root);
         TestRunner.AssertTrue(plan.Steps.Select(step => step.Text).SequenceEqual(
         [
-            "INFILTRATE OUTPOST 07", "RECOVER THE AIRCRAFT'S CARGO MANIFEST", "PHOTOGRAPH THE UNIDENTIFIED MILITARY EQUIPMENT",
+            "INFILTRATE OUTPOST 07", "DISABLE THE SECURITY CAMERAS", "RECOVER THE AIRCRAFT'S CARGO MANIFEST", "PHOTOGRAPH THE UNIDENTIFIED MILITARY EQUIPMENT",
             "DESTROY THE FUEL TRUCK", "REACH THE EXTRACTION POINT", "BOARD THE HELICOPTER"
         ]), "The steps are not the approved ones.");
         TestRunner.AssertTrue(plan.Steps.Select(step => step.Prompt).Where(prompt => prompt.Length > 0).SequenceEqual(
         [
-            "PRESS E TO TAKE THE MANIFEST", "PRESS E TO TAKE THE PHOTOGRAPH", "PRESS E TO PLANT THE CHARGE", "PRESS E TO CLIMB ABOARD"
-        ]) && plan.Steps[3] is { Note: "CHARGE SET. GET CLEAR", Seconds: 7f } && plan.Steps[4].Seconds == 50f, "The prompts and times are not the approved ones.");
+            "PRESS E TO SHUT DOWN THE CAMERAS", "PRESS E TO TAKE THE MANIFEST", "PRESS E TO TAKE THE PHOTOGRAPH", "PRESS E TO PLANT THE CHARGE", "PRESS E TO CLIMB ABOARD"
+        ]) && plan.Steps[4] is { Note: "CHARGE SET. GET CLEAR", Seconds: 7f } && plan.Steps[5].Seconds == 50f, "The prompts and times are not the approved ones.");
         TestRunner.AssertTrue(Vector2.Distance(new Vector2(plan.Truck[0], plan.Truck[1]), Helicopter) > 14f, "The truck must not blow up the way home.");
 
         OutpostSession session = NewRaid();
@@ -165,12 +171,12 @@ internal static class RaidTests
     {
         OutpostSession session = NewRaid();
         ClearOutpost(session);
-        TestRunner.AssertTrue(session.Raid is { StepNumber: 0, StepCount: 6, Prompt: "" }, "A raid starts at its first step.");
+        TestRunner.AssertTrue(session.Raid is { StepNumber: 0, StepCount: 7, Prompt: "" }, "A raid starts at its first step.");
         Stand(session, new Vector2(-16.2f, 3.4f), new Vector2(-17.6f, 2.2f));
         session.StepSimulation(Use, Step);
         TestRunner.AssertTrue(session.Raid!.StepNumber == 0, "The manifest cannot be taken before its turn.");
 
-        for (int number = 0; number < 6; number++)
+        for (int number = 0; number < 7; number++)
         {
             Stand(session, new Vector2(0f, 26f), new Vector2(0f, 40f));
             TestRunner.AssertTrue(session.Raid.Prompt.Length == 0, $"At the gate nothing can be done for '{session.Raid.Current!.Text}'.");
@@ -188,7 +194,7 @@ internal static class RaidTests
 
     private static void PhotographNeedsView()
     {
-        OutpostSession session = RaidAt(2);
+        OutpostSession session = RaidAt(3);
         Stand(session, new Vector2(6f, -5f), new Vector2(6f, 10f));
         TestRunner.AssertTrue(session.Raid!.Prompt.Length == 0, "Nobody photographs what is behind them.");
         Stand(session, new Vector2(-17f, 4f), Crates);
@@ -196,12 +202,12 @@ internal static class RaidTests
         Stand(session, new Vector2(6f, -5f), Crates);
         TestRunner.AssertTrue(session.Raid.Prompt == "PRESS E TO TAKE THE PHOTOGRAPH", "Looking at the crates offers the photograph.");
         session.StepSimulation(Use, Step);
-        TestRunner.AssertTrue(session.Raid.StepNumber == 3, "The photograph counts.");
+        TestRunner.AssertTrue(session.Raid.StepNumber == 4, "The photograph counts.");
     }
 
     private static void TruckBlowsUp()
     {
-        OutpostSession session = RaidAt(3);
+        OutpostSession session = RaidAt(4);
         Stand(session, new Vector2(9f, 23.6f), Truck);
         TestRunner.AssertTrue(session.Raid!.Prompt == "PRESS E TO PLANT THE CHARGE", "At the truck the charge can be planted.");
         session.StepSimulation(Use, Step);
@@ -209,17 +215,17 @@ internal static class RaidTests
         Run(session, 3f);
         session.StepSimulation(Use, Step);
         Run(session, 3.8f);
-        TestRunner.AssertTrue(session.Raid.StepNumber == 3 && session.Health.Health == PlayerHealthFull, "It goes off after seven seconds, not before.");
+        TestRunner.AssertTrue(session.Raid.StepNumber == 4 && session.Health.Health == PlayerHealthFull, "It goes off after seven seconds, not before.");
         Run(session, 0.4f);
-        TestRunner.AssertTrue(session.Raid is { StepNumber: 4, IsTruckWrecked: true, Note: "" }, "The truck has to be a wreck.");
+        TestRunner.AssertTrue(session.Raid is { StepNumber: 5, IsTruckWrecked: true, Note: "" }, "The truck has to be a wreck.");
         TestRunner.AssertTrue(session.Health.Health < 60f, $"Whoever stays beside it is badly hurt, not at {session.Health.Health:F0}.");
 
-        OutpostSession away = RaidAt(3);
+        OutpostSession away = RaidAt(4);
         Finish(away);
         TestRunner.AssertTrue(away.Health.Health == PlayerHealthFull, "Whoever gets clear is unhurt.");
 
         // Far guards who know nothing yet come to look.
-        OutpostSession heard = RaidAt(3);
+        OutpostSession heard = RaidAt(4);
         Guard guard = heard.Squad!.Guards[1];
         guard.Hunt(heard.Squad, new Vector2(-22f, -1f), 0f);
         guard.Reset();
@@ -231,7 +237,7 @@ internal static class RaidTests
 
     private static void LastStand()
     {
-        OutpostSession session = RaidAt(4);
+        OutpostSession session = RaidAt(5);
         int Alive() => session.Squad!.Guards.Count(guard => guard.Body.IsAlive);
         ClearOutpost(session);
         Stand(session, new Vector2(13f, -8f), Helicopter);
@@ -267,7 +273,7 @@ internal static class RaidTests
         TestRunner.AssertTrue(Alive() == 8, $"The second four have to come as well: {Alive()} attack.");
         TestRunner.AssertTrue(session.Squad.Guards.Where(guard => guard.Body.IsAlive).All(guard => guard.Alert == GuardAlert.Fight), "Nobody gives up.");
         Wait(40f);
-        TestRunner.AssertTrue(session.Raid.StepNumber == 5 && Alive() == 8, "Nobody else comes, and the helicopter is ready.");
+        TestRunner.AssertTrue(session.Raid.StepNumber == 6 && Alive() == 8, "Nobody else comes, and the helicopter is ready.");
 
         // Whoever is still on patrol joins in.
         OutpostSession calm = NewRaid();
@@ -310,7 +316,7 @@ internal static class RaidTests
 
     private static void StartsAgain()
     {
-        OutpostSession session = RaidAt(3);
+        OutpostSession session = RaidAt(4);
         Stand(session, new Vector2(9f, 23.6f), Truck);
         session.StepSimulation(Use, Step);
         session.Health.Hurt(1000f, Vector3.One);
@@ -329,6 +335,44 @@ internal static class RaidTests
         TestRunner.AssertTrue(session.Waves is null && session.Raid!.StepNumber == 0, "A raid has no waves.");
         session.StartPatrols(Difficulty.Normal);
         TestRunner.AssertTrue(session.Raid is null && session.Soldiers.Any(soldier => soldier.IsPresent && !soldier.IsHostile), "Behind the menus Kestrel is back.");
+    }
+
+    private static void CamerasWatch()
+    {
+        OutpostSession session = NewRaid();
+        SecurityCameras cameras = Pieces.Cameras;
+        for (int i = 0; i < 60 * 20; i++)
+        {
+            session.Health.Reset();
+            session.StepSimulation(MovementInputState.Zero, Step);
+            TestRunner.AssertTrue(cameras.Nearest.Awareness == 0f, "None of them sees the gate.");
+        }
+
+        (Vector3 place, float yaw, _) = cameras.All.First();
+        var ahead = new Vector2(MathF.Sin(yaw), MathF.Cos(yaw));
+        Guard[] near = [.. session.Squad!.Guards.Where(guard => guard.Body.IsAlive && Vector2.Distance(guard.Body.Position, new Vector2(place.X, place.Z)) < 40f)];
+        void Before(float meters)
+        {
+            Stand(session, new Vector2(place.X, place.Z) + (ahead * meters), new Vector2(place.X, place.Z));
+        }
+
+        Before(7f);
+        bool hasCalled = false;
+        for (int i = 0; i < 60 * 5 && !hasCalled; i++)
+        {
+            session.Health.Reset();
+            session.StepSimulation(MovementInputState.Zero, Step);
+            hasCalled = cameras.Nearest.Awareness >= 1f;
+        }
+
+        TestRunner.AssertTrue(hasCalled && near.All(guard => guard.Alert != GuardAlert.Calm), "Within five seconds it is sure and calls whoever is near.");
+        Pieces.OnHit(place);
+        TestRunner.AssertTrue(cameras.Working == cameras.Count - 1, "A bullet ends that.");
+        session.Restart();
+        TestRunner.AssertTrue(cameras.Working == cameras.Count, "A new start has them back.");
+        Finish(session);
+        Finish(session);
+        TestRunner.AssertTrue(cameras.IsOff && cameras.Working == 0 && session.Raid!.StepNumber == 2, "The computer switches all of them off.");
     }
 
     private static void FilmsRun()
@@ -361,7 +405,7 @@ internal static class RaidTests
         session.StepSimulation(MovementInputState.Zero, Step);
         TestRunner.AssertTrue(session.Scene is null, "Any key skips it.");
 
-        while (session.Raid!.StepNumber < 6)
+        while (session.Raid!.StepNumber < 7)
         {
             Finish(session);
         }
@@ -384,7 +428,7 @@ internal static class RaidTests
         var route = new List<Vector2>();
         var dice = new Random(4);
         float reaction = 0f;
-        float[] times = new float[6];
+        float[] times = new float[7];
         for (int i = 0; i < 60 * 60 * 12 && session.Outcome is null; i++)
         {
             RaidPlan.Step step = session.Raid!.Current!;
@@ -434,7 +478,7 @@ internal static class RaidTests
 
     private static void AllocatesNothing()
     {
-        OutpostSession session = RaidAt(4);
+        OutpostSession session = RaidAt(5);
         var ui = new GameUi(session, HudTests.Sheet.Value, new PlayerSettings());
         ui.Play();
         Stand(session, new Vector2(13f, -8f), Helicopter);
@@ -462,7 +506,7 @@ internal static class RaidTests
 
     private static void RadioSpeaks()
     {
-        OutpostSession session = RaidAt(2);
+        OutpostSession session = RaidAt(3);
         session.Combat!.Sounds.Pending.Clear();
         Finish(session);
         var spoken = new List<string>();

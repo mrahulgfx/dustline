@@ -188,6 +188,7 @@ internal static class BriefingTests
         string start = Next();
         session.Raid!.Skip();
         session.Raid.Skip();
+        session.Raid.Skip();
         string manifest = Next();
         session.Raid.Skip();
         session.Raid.Skip();

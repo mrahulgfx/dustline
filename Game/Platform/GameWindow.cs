@@ -133,6 +133,12 @@ public sealed class GameWindow : Form
                 return;
             }
 
+            if (e.KeyCode == Keys.M && _ui is not null)
+            {
+                _ui.ToggleMap();
+                return;
+            }
+
             _inputCollector.OnKeyDown(e.KeyCode);
         };
         Activated += (_, _) =>
@@ -190,7 +196,11 @@ public sealed class GameWindow : Form
         };
         MouseWheel += (_, e) =>
         {
-            if (_mouseCaptured)
+            if (_ui is { IsMapOpen: true })
+            {
+                _ui.ZoomMap(-Math.Sign(e.Delta));
+            }
+            else if (_mouseCaptured)
             {
                 _inputCollector.OnMouseWheel(e.Delta);
             }
@@ -452,6 +462,12 @@ public sealed class GameWindow : Form
     private void StepSimulation(float stepDeltaSeconds)
     {
         MovementInputState input = _inputCollector.ConsumeStepInput(_session.Combat?.Weapon.Aim ?? 0f, _session.Combat?.Weapon.IsScoped ?? false);
+        if (_ui is { IsMapOpen: true })
+        {
+            // One hand holds the computer. Walking on is possible, shooting is not.
+            input = input with { Fire = false, FirePressed = false, Aim = false, UsePressed = false, WeaponNumber = 0 };
+        }
+
         _session.StepSimulation(input, stepDeltaSeconds);
     }
 
