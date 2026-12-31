@@ -84,7 +84,8 @@ GOSHAWK now plays at natural speed or slightly faster. The guard firing interval
 remains 0.115 s. Its three reports were rebuilt on 31 December 2026 after figures measured
 from the AK in Project IGI, because the earlier ones had lost nearly everything above 1 kHz
 and below 60 Hz. They use the project's CC0 AK-47 recordings only. The distant report is
-duller on purpose. The fallback takes are unchanged.
+duller on purpose. The fallback takes are unchanged. The owner approved the new sound after
+playing it the same day.
 
 All six player weapons lead individual guard shots by at least 0.4 dB in loudness (K-weighted)
 and 0.5 dB in the loudest sliding 10 ms. SHIKRA is the closest. The offline check sampled
