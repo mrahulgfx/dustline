@@ -2,7 +2,7 @@
   // Bearing clockwise from north (-Z); height above the horizon.
   "sunAzimuthDegrees": 137.6,
   "sunElevationDegrees": 51.4,
-  "hazeDistanceMeters": 230,
+  "hazeDistanceMeters": 150,
 
   // The roadblock in the southern pass stands on this line.
   "playableHalfExtentMeters": 41,

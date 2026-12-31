@@ -5,6 +5,8 @@
 
 float3 EncodeDisplay(float3 linearColor)
 {
+    // Hazy light is a little dimmer. Much less, and guards in the shade are hard to see.
+    linearColor *= 0.9f;
     // Lift what lies in the dark without washing out sunlit sand.
     float luminance = dot(linearColor, float3(0.2126f, 0.7152f, 0.0722f));
     float3 c = max(0, linearColor * (1 + 1.15f * exp(-18 * luminance)));
