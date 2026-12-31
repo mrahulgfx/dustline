@@ -382,7 +382,7 @@ public sealed class GameWindow : Form
     private void Listen(in RenderFrameState frame)
     {
         Audio?.Pause(_ui is { IsPlaying: false });
-        Audio?.Draw(frame.Camera, _ui is { HasMusic: true }, _session.Squad is { IsFighting: true }, _ui?.TakeSound());
+        Audio?.Draw(frame.Camera, _ui is { HasMusic: true }, _ui?.TakeSound());
     }
 
     /// <summary>Forgets held keys and gives the pointer back.</summary>

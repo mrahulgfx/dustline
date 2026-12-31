@@ -20,16 +20,9 @@ internal sealed class GameAudio : IDisposable
     private float _shelter;
     private readonly PlayerSettings? _settings;
     private bool _isPaused;
-    private float _heat;
-    private float _score = 1f;
-    // Of the music setting. At half of it, under wind and steps, the owner did not hear the tune at all.
-    private const float CalmScore = 0.8f;
-    private const float FightScore = 1f;
-    // Under a voice the tune steps back by six decibels, while everything else goes down by ten.
-    private const float SpokenScore = 0.5f;
     private const float MenuVolume = 0.5f;
 
-    /// <summary>Whether there is the tune that plays all the time. Without it the title has one of its own, and missions none.</summary>
+    /// <summary>Whether the menus have the tune from Google Flow. Without it they play the older one.</summary>
     internal bool HasScore { get; init; }
 
     internal GameAudio(OutpostSession session, AudioConfig config, Func<IAudioOutput>? open = null, PlayerSettings? settings = null)
@@ -74,10 +67,9 @@ internal sealed class GameAudio : IDisposable
 
     /// <summary>Sounds one frame.</summary>
     /// <param name="camera">The listener.</param>
-    /// <param name="hasMusic">Whether the title is up, which has a tune.</param>
-    /// <param name="isFight">Whether guards are after the player.</param>
+    /// <param name="hasMusic">Whether the title or a page that leads from it is up. Only they have a tune.</param>
     /// <param name="menuSound">What a menu has just been asked for, or null.</param>
-    internal void Draw(in FirstPersonCamera camera, bool hasMusic = false, bool isFight = false, string? menuSound = null)
+    internal void Draw(in FirstPersonCamera camera, bool hasMusic = false, string? menuSound = null)
     {
         long now = Stopwatch.GetTimestamp();
         float seconds = (float)Stopwatch.GetElapsedTime(_last, now).TotalSeconds;
@@ -86,13 +78,7 @@ internal sealed class GameAudio : IDisposable
         {
             // The game was mixed at 80 percent.
             _mixer.Master = _settings.Volume / 100f;
-            // It swells within two seconds and takes ten to calm down.
-            _heat = Math.Clamp(_heat + (isFight ? seconds / 2f : -seconds / 10f), 0f, 1f);
-            // The mixer brings the rest down to 0.3 while somebody speaks.
-            float voice = float.Lerp(SpokenScore, 1f, (_mixer.Duck - 0.3f) / 0.7f);
-            float wanted = hasMusic ? 1f : float.Lerp(CalmScore, FightScore, _heat) * voice;
-            _score += Math.Clamp(wanted - _score, -seconds, seconds);
-            _mixer.Play(HasScore ? "music_game" : "music_menu", hasMusic || HasScore, _settings.Music / 100f * _score, seconds);
+            _mixer.Play(HasScore ? "music_game" : "music_menu", hasMusic, _settings.Music / 100f, seconds);
             if (menuSound is not null)
             {
                 _mixer.Click(menuSound, MenuVolume);

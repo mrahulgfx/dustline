@@ -29,7 +29,7 @@ internal static class AudioTests
         runner.Run("Audio: no device logs once and drains silently", Silent);
         runner.Run("Audio: pooled playback allocates nothing", Allocations);
         runner.Run("Audio: without a tune of the game the title's fades in, plays on while the game is held, follows its settings and fades out", Music);
-        runner.Run("Audio: one tune from the title through the mission, always heard, louder in a fight, and menus click over it", Score);
+        runner.Run("Audio: the tune plays in the menus, and stops once the game starts", Score);
         runner.Run("Audio: approved clips exist and decode without a device", Files);
     }
 
@@ -160,39 +160,24 @@ internal static class AudioTests
         var output = new Output();
         var settings = new PlayerSettings { Volume = 100f, Music = 100f };
         using var audio = new GameAudio(session, new AudioConfig(), () => output, settings) { HasScore = true };
-        void Frames(bool hasMusic, bool isFight, int count = 90)
+        void Frames(bool hasMusic, Func<bool> isDone)
         {
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < 2000 && !isDone(); i++)
             {
                 Thread.Sleep(2);
-                audio.Draw(Ear, hasMusic, isFight: isFight);
+                audio.Draw(Ear, hasMusic);
             }
         }
 
-        Frames(hasMusic: true, isFight: false, count: 1000);
-        float title = output.Level("music_game");
-        AssertTrue(title > 0.95f && output.Find("music_menu") < 0, $"The title has the tune of the game: {title:F2}.");
-        int slot = output.Find("music_game");
-        float lowest = 1f;
-        for (int i = 0; i < 200; i++)
-        {
-            Frames(hasMusic: false, isFight: false, count: 1);
-            AssertTrue(output.Find("music_game") == slot, "It plays on into the mission.");
-            lowest = MathF.Min(lowest, output.Level("music_game"));
-        }
-
-        AssertTrue(lowest > 0.7f, $"The owner did not hear it when it was at half: {lowest:F2}.");
-        Frames(hasMusic: false, isFight: true, count: 1000);
-        float fight = output.Level("music_game");
-        AssertTrue(fight > lowest * 1.15f && fight <= 1f, $"A fight is louder than sneaking: {lowest:F2}, {fight:F2}.");
-        session.Combat!.Sounds.Speak("talk1_0_0");
-        Frames(hasMusic: false, isFight: true, count: 300);
-        float under = output.Level("music_game");
-        AssertTrue(under > 0.4f && under < fight * 0.7f, $"Under a voice it steps back but stays: {under:F2}.");
         audio.Pause(true);
-        audio.Draw(Ear, menuSound: "menu_move");
-        audio.Draw(Ear, menuSound: "menu_choose");
-        AssertTrue(output.Find("menu_move") < 0 && output.Find("menu_choose") >= 0 && !output.IsHeld[output.Find("menu_choose")], "Behind a menu its own clicks are heard, the last one at once.");
+        Frames(hasMusic: true, () => output.Find("music_game") >= 0 && output.Level("music_game") > 0.99f);
+        AssertTrue(output.Find("music_game") >= 0 && output.Level("music_game") > 0.99f, "The menus have the tune at the full setting.");
+        audio.Draw(Ear, hasMusic: true, menuSound: "menu_move");
+        audio.Draw(Ear, hasMusic: true, menuSound: "menu_choose");
+        AssertTrue(output.Find("menu_move") < 0 && output.Find("menu_choose") >= 0 && !output.IsHeld[output.Find("menu_choose")], "Clicks are heard over it, the last one at once.");
+        audio.Pause(false);
+        Frames(hasMusic: false, () => output.Find("music_game") < 0);
+        AssertTrue(output.Find("music_game") < 0, "Once the game starts no tune plays.");
     }
 
     private static void Shots()
