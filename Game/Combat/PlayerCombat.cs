@@ -33,9 +33,18 @@ public sealed class PlayerCombat
     private const float PelletWeakestAtMeters = 32f;
     private const float PelletWeakest = 0.2f;
     private const float PelletHeadFactor = 2f;
-    // Size of the flash against the M4A1's.
-    private const float PistolFlash = 0.75f;
+    // Size of the player's own flash against a guard's. The flame fills a little less than half of its picture. A gun that keeps firing would hide what it is fired at.
+    private const float SingleFlash = 2.3f;
+    private const float AutomaticFlash = 2f;
     private const float QuietFlash = 0.25f;
+    // Behind sights that hide the muzzle it has to show around them, behind a pistol's it must not hide the target.
+    private const float AimedSingle = 0.5f;
+    private const float AimedAutomatic = 0.8f;
+    // How hard a hit throws the head, in radians per second, and the spring that brings it back.
+    private const float JoltSpeed = 0.75f;
+    private const float JoltStiffness = 190f;
+    private const float JoltDamping = 17f;
+    private const int JoltStepsPerSecond = 240;
 
     // How brass leaves the gun, seen from the eye.
     private static readonly Vector3 EjectionVelocity = new(1.65f, 1.7f, 0.4f);
@@ -56,6 +65,8 @@ public sealed class PlayerCombat
     private readonly List<Struck> _struck = new(8);
     private int _slot;
     private int? _next;
+    private Vector2 _jolt;
+    private Vector2 _joltSpeed;
     private float _low;
     private bool _sliding;
 
@@ -224,7 +235,12 @@ public sealed class PlayerCombat
         LastMark = default;
         ShotsFired = ShotsHit = Kills = 0;
         DownSeconds = 0f;
+        _jolt = _joltSpeed = Vector2.Zero;
     }
+
+    /// <summary>A hit throws the head back and to the side. The aim is left alone.</summary>
+    /// <param name="push">Unit direction the hit pushes, to the right and ahead.</param>
+    public void Jolt(Vector2 push) => _joltSpeed = new Vector2(-push.Y, -push.X) * JoltSpeed;
 
     /// <summary>Advances the gun by one step after the player has moved, and fires it.</summary>
     public void Update(in MovementInputState input, float deltaSeconds, PlayerController player, CollisionWorld world, float focalScale,
@@ -233,6 +249,7 @@ public sealed class PlayerCombat
         LastShot = null;
         LastMark = LastMark with { SecondsLeft = MathF.Max(0f, LastMark.SecondsLeft - deltaSeconds) };
         Effects.Update(deltaSeconds);
+        Settle(deltaSeconds);
         _casings.Update(deltaSeconds, world, Sounds);
 
         ChangeGun(input, deltaSeconds);
@@ -264,16 +281,7 @@ public sealed class PlayerCombat
         Quaternion facing = Facing(player);
         if (fires)
         {
-            // Only the rifle has a report of its own for rooms.
-            if (Weapon.Definition.Sound == "rifle")
-            {
-                Sounds.PlayerShot(eye);
-            }
-            else
-            {
-                Sounds.Play(Sounds.Take(Weapon.ShotSounds), 0.55f, 0.96f + (Sounds.Roll() * 0.08f));
-            }
-
+            Sounds.PlayerShot(eye, Weapon.ShotSounds, Weapon.Definition.IsQuiet);
             Fire(eye, facing, world, focalScale);
         }
 
@@ -301,10 +309,20 @@ public sealed class PlayerCombat
             float.Lerp(eye.Y, world.GroundHeight(player.Position) + FallenEyeMeters, down),
             player.YawRadians - Weapon.Drift.X,
             focalScale * zoom,
-            pitchRadians: player.PitchRadians + Weapon.Drift.Y + (Weapon.Definition.CameraKick * Weapon.Shake * Weapon.Shake))
+            pitchRadians: player.PitchRadians + Weapon.Drift.Y + (Weapon.Definition.CameraKick * Weapon.Shake * Weapon.Shake) + _jolt.X)
         {
-            RollRadians = FallenRollRadians * down
+            RollRadians = (FallenRollRadians * down) + _jolt.Y
         };
+    }
+
+    private void Settle(float deltaSeconds)
+    {
+        int steps = Math.Max(1, (int)MathF.Ceiling(deltaSeconds * JoltStepsPerSecond));
+        for (int i = 0; i < steps; i++)
+        {
+            _joltSpeed -= ((_jolt * JoltStiffness) + (_joltSpeed * JoltDamping)) * (deltaSeconds / steps);
+            _jolt += _joltSpeed * (deltaSeconds / steps);
+        }
     }
 
     /// <summary>The gun slips from the hands ahead of the body and tips over.</summary>
@@ -325,7 +343,7 @@ public sealed class PlayerCombat
         WeaponDefinition gun = Weapon.Definition;
         Vector3 direction = Vector3.Transform(Weapon.NextShotDirection(), facing);
         Vector3 muzzle = InWorld(View.MuzzleFromEye);
-        Effects.MuzzleFlash(muzzle, direction, gun.IsQuiet ? QuietFlash : gun.Feed == WeaponFeed.Pistol ? PistolFlash : 1f);
+        Effects.MuzzleFlash(muzzle, direction, (gun.IsQuiet ? QuietFlash : gun.Automatic ? AutomaticFlash : SingleFlash) * float.Lerp(1f, gun.Automatic ? AimedAutomatic : AimedSingle, Weapon.Aim));
         _casings.Eject(InWorld(View.EjectionFromEye), Vector3.Transform(EjectionVelocity, facing), Sounds.Generation);
         ShotsFired++;
         _struck.Clear();

@@ -18,6 +18,8 @@ public sealed class PlayerWeapon
     private const float BurstEndsAfterSeconds = 0.22f;
     private const float ClimbSettlesAfterSeconds = 0.03f;
     private const float MostClimbRadians = 0.12f;
+    // The rest stays until the player brings the gun down.
+    private const float SettlesByItself = 0.3f;
     private const int SpringStepsPerSecond = 240;
     // A gun that has just come up fires after this long.
     private const float DrawSeconds = 0.22f;
@@ -277,7 +279,7 @@ public sealed class PlayerWeapon
             Punch += _punchSpeed * step;
         }
 
-        // What a shot does to the view reaches it over a few frames, and most of the climb comes down again.
+        // What a shot does to the view reaches it over a few frames, and a little of the climb comes down again.
         Vector2 now = _push * Ease(45f, deltaSeconds);
         _push -= now;
         float back = _cooldown < -ClimbSettlesAfterSeconds ? ClimbLeft * Ease(7f, deltaSeconds) : 0f;
@@ -376,7 +378,7 @@ public sealed class PlayerWeapon
         float rise = (Aim > 0.5f ? 0.007f : 0.014f) * steady * Definition.Climb * hardness[Math.Min(Burst, 3)];
         float pull = Definition.Pull[Burst % Definition.Pull.Length];
         Burst++;
-        ClimbLeft = MathF.Min(MostClimbRadians, ClimbLeft + (rise * 0.7f));
+        ClimbLeft = MathF.Min(MostClimbRadians, ClimbLeft + (rise * SettlesByItself));
         float roll = (_dice.NextSingle() - 0.5f) * 2.4f;
         Vector3 punch = Definition.Feed == WeaponFeed.Pistol
             ? new Vector3(1.5f, 3.8f, roll)

@@ -8,7 +8,7 @@ using Dustline.Tests.Rendering;
 [
     ("world", [FixedTimestepLoopTests.Register, CollisionAndMovementTests.Register, RunTests.Register, SmoothMotionTests.Register, TerrainAndEnvironmentTests.Register, CameraMathTests.Register]),
     ("soldiers", [SoldierTests.Register]),
-    ("combat", [CombatTests.Register]),
+    ("combat", [CombatTests.Register, ShotTests.Register]),
     ("guns", [ArsenalTests.Register]),
     ("audio", [AudioTests.Register]),
     ("guards", [GuardTests.Register]),

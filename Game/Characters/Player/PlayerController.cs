@@ -23,6 +23,7 @@ public sealed class PlayerController
     // Whoever stands has a foot in the air soon: the first footfall comes after 0.08 seconds.
     private const float StrideAtRest = MathF.Tau - 0.7f;
     private const float RestsAfterSeconds = 0.3f;
+    private const float ShoveMetersPerSecond = 3.2f;
 
     public PlayerController(PlayerMovementSettings settings, Vector2? spawnPosition = null, float initialYawRadians = 0f)
     {
@@ -135,6 +136,14 @@ public sealed class PlayerController
     /// <summary>Moves by this much without a step of their own, as when somebody stands in the way.</summary>
     public void Push(Vector2 by, CollisionWorld collisionWorld) => Position = collisionWorld.ResolveHorizontalMovement(
         Position, by, Settings.CollisionRadiusMeters, Settings.StandingHeightMeters - Drop);
+
+    /// <summary>A hit throws the player off their step. Many at once shove no harder than one.</summary>
+    /// <param name="away">Unit direction from where it came.</param>
+    public void Shove(Vector2 away)
+    {
+        float along = Vector2.Dot(_velocity, away);
+        _velocity += away * Math.Clamp(ShoveMetersPerSecond - along, 0f, ShoveMetersPerSecond);
+    }
 
     /// <summary>Puts the player somewhere else at once, if there is room.</summary>
     public bool TryStandAt(Vector2 place, float yawRadians, float pitchRadians, CollisionWorld collisionWorld)

@@ -7,7 +7,7 @@ namespace Dustline.Game.Audio;
 /// <summary>One simulation's sounds, retained across fixed steps until the next draw.</summary>
 public sealed class SoundCues
 {
-    internal readonly record struct Cue(string Name, float Volume, float Speed, Vector3 At, float Reach, bool Radio);
+    internal readonly record struct Cue(string Name, float Volume, float Speed, Vector3 At, float Reach, bool Radio, float Echo = 0f);
 
     internal const float Effects = 0.7f;
     private readonly Dictionary<string, float> _last = new(10);
@@ -52,10 +52,12 @@ public sealed class SoundCues
 
     internal bool HasFlowReports { get; set; }
 
-    internal void PlayerShot(Vector3 eye)
+    internal void PlayerShot(Vector3 eye, string[] takes, bool isQuiet)
     {
-        string report = HasFlowReports && Indoors(eye) ? "flow_indoor" : Take(Takes.Rifle);
-        Play(report, 0.55f, 0.96f + (Roll() * 0.08f));
+        // Only the rifle has a report of its own for rooms, with the room in it. Outside, the hills answer.
+        bool isRoom = Indoors(eye);
+        string report = HasFlowReports && isRoom && takes[0] == Takes.Rifle[0] ? "flow_indoor" : Take(takes);
+        Add(new(report, 0.55f, 0.96f + (Roll() * 0.08f), default, 0f, false, isRoom || isQuiet ? 0f : 1f));
     }
 
     internal void GuardShot(Vector3 muzzle, float distance)
@@ -64,7 +66,7 @@ public sealed class SoundCues
         string report = !HasFlowReports ? Take(Takes.RifleFar)
             : distance > reach ? "flow_distant"
             : Indoors(muzzle) ? "flow_indoor" : "flow_close";
-        PlayAt(report, muzzle, 0.75f, reach);
+        Add(new(report, 0.75f, 0.95f + (Roll() * 0.1f), muzzle, reach, false, Indoors(muzzle) ? 0f : 1f));
     }
 
     internal float Roll() => _random.NextSingle();

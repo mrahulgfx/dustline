@@ -34,8 +34,8 @@ public sealed class AudioMixer(IAudioOutput output, float master, float effects,
         }
     }
 
-    /// <summary>Play an effect. Offset is in meters, right is the listener's unit right vector.</summary>
-    public void Play(string name, float volume, float speed, Vector3 offset, Vector3 right, float reach)
+    /// <summary>Play an effect. Offset is in meters, right is the listener's unit right vector. Echo is how much of it comes back, from 0 to 1.</summary>
+    public void Play(string name, float volume, float speed, Vector3 offset, Vector3 right, float reach, float echo = 0f)
     {
         float pan = 0f;
         if (reach > 0f)
@@ -59,7 +59,7 @@ public sealed class AudioMixer(IAudioOutput output, float master, float effects,
         _next = (slot + 1) % Music;
         Vector2 gain = new Vector2(MathF.Min(1f, 1f - pan), MathF.Min(1f, 1f + pan)) * (Master * effects * volume);
         _gains[slot] = gain;
-        output.Start(slot, name, speed, gain.X * Duck, gain.Y * Duck, false);
+        output.Start(slot, name, speed, gain.X * Duck, gain.Y * Duck, false, echo);
     }
 
     /// <summary>Advance speech and ducking once per draw. Returns true on a new line.</summary>

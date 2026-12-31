@@ -28,7 +28,7 @@ internal static class CombatTests
         runner.Run("Weapons: the M4A1 keeps its approved values and broken data is rejected", WeaponData);
         runner.Run("Weapons: automatic fire keeps its rate, empties the magazine and stops", RateAndAmmunition);
         runner.Run("Weapons: reloading keeps a chambered round and takes longer when dry", Reloading);
-        runner.Run("Weapons: aiming and standing still shoot straighter, recoil climbs and settles", SpreadAndRecoil);
+        runner.Run("Weapons: aiming and standing still shoot straighter, recoil climbs and mostly stays", SpreadAndRecoil);
         runner.Run("Weapons: sights line up with the eye", SightsLineUp);
         runner.Run("Weapons: both hands stay with the gun and nothing jumps in a reload", ReloadIsSmooth);
         runner.Run("Combat: a guard takes three body shots or one to the head, a friend none", DamageRules);
@@ -179,7 +179,8 @@ internal static class CombatTests
             highest = MathF.Max(highest, pitch);
         }
 
-        TestRunner.AssertTrue(highest > 0.08f && pitch < highest - 0.05f, $"The muzzle climbed {highest} and settled at {pitch} radians.");
+        // The player brings the gun down again; only a little of it settles by itself.
+        TestRunner.AssertTrue(highest > 0.08f && pitch > highest * 0.6f && pitch < highest * 0.85f, $"The muzzle climbed {highest} and settled at {pitch} radians.");
     }
 
     private static FirstPersonWeapon LoadView(out PlayerWeapon gun)

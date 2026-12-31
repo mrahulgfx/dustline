@@ -57,6 +57,20 @@ Numbers come from `GameInRust/native/src/`.
   toward 0.3 at 3.5 per second, recovering at 1 per second. Playback uses actual
   clip completion instead of subtitle durations.
 
+## Echo
+
+Shots outside echo: the player's and the guards', but not from quiet guns, and not in rooms, whose recording has its own. `XAudioOutput` sends them to Windows' own reverb as well. No file is changed and no package was added.
+
+Measured on 31 December 2026 with a level meter in the same graph, time until the sound is 20 dB below its loudest 10 ms:
+
+| | Without | With echo |
+|---|---:|---:|
+| `rifle0` | 0.22 s | 0.49 s |
+| `flow_close` | 0.12 s | 0.51 s |
+| `pistol0` | 0.03 s | 0.26 s |
+
+In a burst at 570 rounds a minute the sound still drops by 9 dB between shots, 18 dB without echo.
+
 ## Flow rifle previews
 
 With all three local Flow clips installed, a guard within the original 15 m half-volume

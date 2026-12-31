@@ -84,6 +84,8 @@ The player runs at 6.2 m/s, 4.9 sideways and backwards, and gets there and stops
 
 The run is modelled on measurements of an older tactical shooter: 2.86 steps a second, in every second one a dip to 80 percent of the speed; the head 5 cm down and up, lowest 0.11 s after the foot lands; the gun swinging 90 pixels wide at 1080p once in 0.96 s, slower than the feet. `PlayerController.Stride` is the one clock for all of it. `Tests/Engine/RunTests.cs` holds the figures.
 
+The shot, modelled on the same game: only 30 percent of the climb settles by itself, the player brings down the rest. The flame of a pistol fills about a quarter of the picture's width, that of an automatic gun less. A hit shoves the player about 14 cm away from the shooter and jolts the view by up to three degrees, but leaves the aim alone. `Tests/Engine/ShotTests.cs` holds the figures.
+
 ### Character movement review
 
 - The rig supports a rifle or empty hands. A non-hostile character entry may set `"unarmed": true`. Existing level files have not changed. No weapon or magazine mesh is submitted in this mode.

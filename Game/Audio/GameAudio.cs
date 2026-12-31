@@ -99,7 +99,7 @@ internal sealed class GameAudio : IDisposable
             }
             else
             {
-                _mixer.Play(cue.Name, cue.Volume * SoundCues.Effects, cue.Speed, cue.At - ear, right, cue.Reach);
+                _mixer.Play(cue.Name, cue.Volume * SoundCues.Effects, cue.Speed, cue.At - ear, right, cue.Reach, cue.Echo);
             }
         }
 

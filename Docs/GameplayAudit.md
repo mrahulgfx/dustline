@@ -44,7 +44,8 @@ The game is fast enough. It feels bad because of input delay, movement without w
 
 - **1 and 2**, on `claude/response`: 49.2 to 16.5 ms from input to screen, and the mouse is read directly. The owner found it better. Figures: `Docs/Rendering.md`.
 - **5 and 6**, same branch: speed builds up and fades within 0.1 s, and frames are drawn between steps: 7 repeated and 7 doubled frames in a bad stretch became none. Waits for the owner's playtest.
-- **The run**, asked for after that playtest: 6.2 m/s, a stride that pulses, a calm view and a gun that swings with the hand. Figures: `Docs/DevelopmentRoadmap.md`. Waits for the owner's playtest. Next in the agreed order: the shot, the guards' stagger, then screen and light.
+- **The run**, asked for after that playtest: 6.2 m/s, a stride that pulses, a calm view and a gun that swings with the hand. Figures: `Docs/DevelopmentRoadmap.md`. The owner approved it.
+- **The shot**: recoil that stays, a bigger flash, an echo outside, and a shove when hit. Waits for the owner's playtest. Next: the guards' stagger, then screen and light.
 
 ## Order of work
 

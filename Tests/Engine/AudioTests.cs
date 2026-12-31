@@ -23,6 +23,7 @@ internal static class AudioTests
         runner.Run("Audio: radio order, ducking, release and restart", Radio);
         runner.Run("Audio: one report per shot across empty and multi-step draws", Shots);
         runner.Run("Audio: rifle distance, rooms and original fallback", Reports);
+        runner.Run("Audio: shots outside echo, those in rooms, quiet ones and everything else do not", Echoes);
         runner.Run("Audio: wound, fatal hit and fall", GuardHits);
         runner.Run("Audio: dry and tactical reload contacts", Reload);
         runner.Run("Audio: no device logs once and drains silently", Silent);
@@ -35,6 +36,7 @@ internal static class AudioTests
     {
         internal readonly string?[] Names = new string?[AudioMixer.Slots];
         internal readonly Vector2[] Gains = new Vector2[AudioMixer.Slots];
+        internal readonly float[] Echoes = new float[AudioMixer.Slots];
         internal int Shots;
 
         public bool Playing(int slot) => Names[slot] is not null;
@@ -44,8 +46,9 @@ internal static class AudioTests
         internal readonly bool[] IsHeld = new bool[AudioMixer.Slots];
         public void SetGain(int slot, float left, float right) => Gains[slot] = new(left, right);
 
-        public void Start(int slot, string name, float speed, float left, float right, bool loop)
+        public void Start(int slot, string name, float speed, float left, float right, bool loop, float echo = 0f)
         {
+            Echoes[slot] = echo;
             if (Playing(slot)) throw new InvalidOperationException("Occupied voice.");
             Names[slot] = name;
             SetGain(slot, left, right);
@@ -177,14 +180,36 @@ internal static class AudioTests
         sounds.GuardShot(Ear.WorldPosition, 15f);
         sounds.GuardShot(Ear.WorldPosition, 15.1f);
         sounds.GuardShot(room, 5f);
-        sounds.PlayerShot(room);
+        sounds.PlayerShot(room, Takes.Rifle, isQuiet: false);
         sounds.HasFlowReports = false;
         sounds.GuardShot(room, 5f);
-        sounds.PlayerShot(room);
+        sounds.PlayerShot(room, Takes.Rifle, isQuiet: false);
         var cues = sounds.Pending;
         AssertTrue(cues.Count == 6 && cues[0].Name == "flow_close" && cues[1].Name == "flow_distant"
             && cues[2].Name == "flow_indoor" && cues[3].Name == "flow_indoor"
             && Takes.RifleFar.Contains(cues[4].Name) && Takes.Rifle.Contains(cues[5].Name), "Wrong rifle report.");
+    }
+
+    private static void Echoes()
+    {
+        var session = Session();
+        Vector3 outside = Ear.WorldPosition, room = new(-13, 1.6f, 5);
+        float EchoOf(Action<SoundCues> play)
+        {
+            var output = new Output();
+            using var audio = new GameAudio(session, new AudioConfig(), () => output);
+            play(session.Combat!.Sounds);
+            audio.Drain(Ear, Step);
+            return Enumerable.Range(0, AudioMixer.Slots).Where(slot => output.Names[slot] is not (null or "wind")).Max(slot => output.Echoes[slot]);
+        }
+
+        AssertTrue(EchoOf(sounds => sounds.PlayerShot(outside, Takes.Rifle, false)) == 1f, "A rifle has to echo outside.");
+        AssertTrue(EchoOf(sounds => sounds.PlayerShot(outside, ["pistol0"], false)) == 1f, "A pistol has to echo outside.");
+        AssertTrue(EchoOf(sounds => sounds.GuardShot(outside, 5f)) == 1f, "A guard's shot has to echo outside.");
+        AssertTrue(EchoOf(sounds => sounds.PlayerShot(room, Takes.Rifle, false)) == 0f, "The recording for rooms has its own echo.");
+        AssertTrue(EchoOf(sounds => sounds.GuardShot(room, 5f)) == 0f, "A guard's shot in a room has its own echo.");
+        AssertTrue(EchoOf(sounds => sounds.PlayerShot(outside, ["smg_sd0"], true)) == 0f, "A quiet gun does not echo.");
+        AssertTrue(EchoOf(sounds => sounds.Play("mag_in", 0.6f)) == 0f, "Only shots echo.");
     }
 
     private static void GuardHits()

@@ -131,6 +131,7 @@ public sealed class OutpostSession
         }
 
         Squad.Update(Player, deltaSeconds);
+        FeelHits();
         Health.Update(deltaSeconds);
         if (Health.IsAlive)
         {
@@ -202,6 +203,26 @@ public sealed class OutpostSession
         _gunModels = Combat?.Models;
         _dynamicModels = [.. _soldierModels, .. _gunModels ?? []];
         _modelsBehindScope = [.. _soldierModels, .. Combat?.ModelsBehindScope ?? []];
+    }
+
+    /// <summary>Whatever has just hit the player shoves them and jolts their view.</summary>
+    private void FeelHits()
+    {
+        if (!Health.IsAlive || Health.SecondsSinceHurt > 0f)
+        {
+            return;
+        }
+
+        foreach (ref readonly PlayerHealth.Wound wound in Health.Wounds)
+        {
+            var away = Player.Position - new Vector2(wound.From.X, wound.From.Z);
+            if (wound.Strength == 1f && away.LengthSquared() > 1e-6f)
+            {
+                away = Vector2.Normalize(away);
+                Player.Shove(away);
+                Combat!.Jolt(new Vector2(Vector2.Dot(away, Engine.Mathematics.PlanarOrientation.GetRight(Player.YawRadians)), Vector2.Dot(away, Player.Forward)));
+            }
+        }
     }
 
     private void FallAndStartOver(float deltaSeconds)
