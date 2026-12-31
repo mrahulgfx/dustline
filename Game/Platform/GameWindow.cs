@@ -135,6 +135,9 @@ public sealed class GameWindow : Form
 
     public OutpostSession Session => _session;
 
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal Audio.GameAudio? Audio { get; init; }
+
     public IRenderer Renderer => _renderer;
 
     protected override void OnShown(EventArgs e)
@@ -188,6 +191,7 @@ public sealed class GameWindow : Form
 
         _renderer.Resize(ClientSize.Width, ClientSize.Height);
         RenderFrameState frame = _session.BuildRenderFrame();
+        Audio?.Draw(frame.Camera);
         _renderer.Render(frame);
         _presentToSurface?.Invoke(e.Graphics);
     }
@@ -223,6 +227,7 @@ public sealed class GameWindow : Form
             if (WindowState != FormWindowState.Minimized)
             {
                 RenderFrameState frame = _session.BuildRenderFrame();
+                Audio?.Draw(frame.Camera);
                 _renderer.Render(frame);
             }
             else

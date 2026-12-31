@@ -47,6 +47,7 @@ internal static class Program
         LiveRefresh? live = liveArgument >= 0 && liveArgument + 1 < args.Length ? new LiveRefresh(args[liveArgument + 1]) : null;
         live?.ReturnToPlace(session);
 
+        using var audio = isCheck ? null : new Audio.GameAudio(session, configuration.Audio);
         using var window = new GameWindow(
             session,
             configuration,
@@ -62,7 +63,7 @@ internal static class Program
                 configuration.Graphics.VerticalSync,
                 forceSoftware,
                 requestDebugLayer),
-            live);
+            live) { Audio = audio };
 
         if (isCheck)
         {

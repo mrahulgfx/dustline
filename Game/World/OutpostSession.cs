@@ -37,7 +37,7 @@ public sealed class OutpostSession
         Combat = combat;
         if (combat is not null)
         {
-            Squad = new GuardSquad(Soldiers, CollisionWorld, combat.Targets, combat.Effects, Health);
+            Squad = new GuardSquad(Soldiers, CollisionWorld, combat.Targets, combat.Effects, Health, combat.Sounds);
         }
 
         _dynamicModels = [.. Soldiers.SelectMany(soldier => soldier.Models), .. combat?.Models ?? []];

@@ -9,6 +9,7 @@ using Dustline.Tests.Rendering;
     ("world", [FixedTimestepLoopTests.Register, CollisionAndMovementTests.Register, TerrainAndEnvironmentTests.Register, CameraMathTests.Register]),
     ("soldiers", [SoldierTests.Register]),
     ("combat", [CombatTests.Register]),
+    ("audio", [AudioTests.Register]),
     ("guards", [GuardTests.Register]),
     ("editor", [EditorTests.Register]),
     ("rendering", [AssetAndConfigTests.Register, GraphicsResourcesAndMeshTests.Register, AssetPipelineFoundationTests.Register,
