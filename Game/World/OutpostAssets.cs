@@ -17,6 +17,8 @@ public static class OutpostAssets
     // Props the environment adds stand on the lowest ground within this reach, so no corner hangs in the air.
     private const float FootingReachMeters = 1.2f;
     private const float GrassDistanceMeters = 60f;
+    // The headquarters are only drawn from inside. The ground over them is farther away than this.
+    private const float RoomDistanceMeters = 12f;
     private const float ShrubDistanceMeters = 110f;
     private const float TruckHalfWidthMeters = 1.2f;
     private const float TruckHalfLengthMeters = 3.75f;
@@ -85,7 +87,7 @@ public static class OutpostAssets
         yield return new(GlbModelLoader.LoadFromFile(Path.Combine(root, "Maps", "Headquarters", "headquarters.glb"), "headquarters",
             name => DustlineMaterialCatalog.TryResolveSharedFinish(name) is SurfaceMaterialDefinition finish
                 ? finish with { Weathering = 0f, BaseColorFactor = name == "floor" ? new Vector4(0.30f, 0.32f, 0.34f, 1f) : new Vector4(0.62f, 0.68f, 0.74f, 1f) } : null),
-            [Matrix4x4.CreateTranslation(RaidCast.Room)]);
+            [Matrix4x4.CreateTranslation(RaidCast.Room)]) { MaxDistanceMeters = RoomDistanceMeters };
 
         var paths = Directory.EnumerateFiles(Path.Combine(root, "Models"), "*.glb", SearchOption.AllDirectories)
             .ToDictionary(path => Path.GetFileNameWithoutExtension(path), StringComparer.OrdinalIgnoreCase);
