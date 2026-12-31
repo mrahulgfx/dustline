@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using Dustline.Engine.Graphics.DirectX12.Commands;
 using Dustline.Engine.Graphics.DirectX12.Pipeline;
+using Dustline.Engine.Graphics.DirectX12.Presentation;
 using Dustline.Engine.Graphics.DirectX12.Resources;
 using Dustline.Engine.Graphics.DirectX12.Textures;
 using Dustline.Engine.Rendering;
@@ -55,7 +56,7 @@ internal sealed class OverlayRenderer : IDisposable
                 PrimitiveTopologyType = PrimitiveTopologyType.Triangle,
                 RenderTargetFormats = [SolidGeometryPipeline.RenderTargetFormat],
                 DepthStencilFormat = DepthStencilBuffer.DepthFormat,
-                SampleDescription = SampleDescription.Default
+                SampleDescription = new SampleDescription(MultisampledTarget.SampleCount, 0)
             }));
 
             _quads = Own(new FrameInstanceBufferRing(device, commands.FramesInFlight, MaxQuads));
