@@ -32,7 +32,7 @@ internal sealed class GameMenu(OutpostSession session, PlayerSettings settings)
     // Only what works in this version.
     private static readonly (string Keys, string Action)[] Controls =
     [
-        ("W A S D", "MOVE"), ("SHIFT", "SPRINT"), ("C", "CROUCH"), ("SHIFT C", "SLIDE"),
+        ("W A S D", "MOVE"), ("SHIFT", "WALK"), ("C", "CROUCH"), ("W C", "SLIDE"),
         ("LMB", "FIRE"), ("RMB", "AIM"), ("R", "RELOAD"), ("1-8", "WEAPONS"), ("ESC", "PAUSE")
     ];
 

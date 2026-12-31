@@ -80,7 +80,9 @@ Each phase produces a working, verified build before moving to the next. No phas
 
 Standing characters straighten through the spine and hips while foot planting limits leg extension. Level aim keeps the gaze horizontal. Lowering the rifle returns the feet to a narrower stagger and removes the sideways head tilt. The rifle rides lower during patrol. Matched DirectX 12 captures are in D:\workspace\StanceComparison (Stance.png and six full-frame pairs). The shared M4A1 grip has revised right ring and little finger angles.
 
-The player walks at 4 m/s and aims at 2.7 m/s. Shift with forward movement reaches 5.6 m/s. Hold C to crouch at 1.6 m/s or press C during a sprint for a 0.6-second slide. Standing requires headroom. Weapon bob follows actual travel and stops during slides. Sprint speed, crouch speed and slide duration are adjustable in Config/Input.json.
+The player runs at 6.2 m/s, 4.9 sideways and backwards, and gets there and stops within a fifth of a second. Shift walks at 2.7 m/s, the pace behind the sights. Hold C to crouch at 1.6 m/s, or press it while running forward for a 0.6-second slide. Standing requires headroom. Crouch speed and slide duration are adjustable in Config/Input.json.
+
+The run is modelled on measurements of an older tactical shooter: 2.86 steps a second, in every second one a dip to 80 percent of the speed; the head 5 cm down and up, lowest 0.11 s after the foot lands; the gun swinging 90 pixels wide at 1080p once in 0.96 s, slower than the feet. `PlayerController.Stride` is the one clock for all of it. `Tests/Engine/RunTests.cs` holds the figures.
 
 ### Character movement review
 

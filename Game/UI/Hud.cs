@@ -185,7 +185,7 @@ internal static class Hud
         if (!isAimed && !isBusy)
         {
             // As wide as shots may stray, at a field of view near the usual one.
-            float open = 6.5f + (weapon.Spread * 650f) + (weapon.Recoil * 4f) + (player.Sprint * 8f);
+            float open = 6.5f + (weapon.Spread * 650f) + (weapon.Recoil * 4f);
             for (int i = 0; i < 4; i++)
             {
                 Vector2 way = i switch { 0 => Vector2.UnitX, 1 => -Vector2.UnitX, 2 => Vector2.UnitY, _ => -Vector2.UnitY };

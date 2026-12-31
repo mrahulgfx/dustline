@@ -17,6 +17,10 @@ internal sealed class WeaponPose
     private static readonly Vector3 RifleGrip = new(0f, -0.17f, -0.39f);
     private static readonly Vector3 PistolGrip = new(0.02f, -0.15f, -0.77f);
     private const float Quickness = 38f;
+    // The hands swing slower than the feet step: once to both sides in 0.96 seconds of a run.
+    private const float SwingsPerStride = 0.73f;
+    private const float SwingWidth = 0.031f;
+    private const float SwingDepth = 0.0115f;
 
     private Follower _place;
     private Follower _turn;
@@ -40,9 +44,9 @@ internal sealed class WeaponPose
         float aim = weapon.Aim;
         float hip = 1f - aim;
         float motion = weapon.Motion;
-        float stride = MathF.Sin(weapon.Bob);
-        float sway = MathF.Sin(weapon.Bob * 0.5f);
-        float step = motion * stride * hip;
+        (float sway, float middle) = MathF.SinCos(weapon.Bob * SwingsPerStride);
+        // Like a pendulum, lowest halfway between the sides.
+        float swing = motion * hip * ((middle * middle) - (sway * sway));
         float breath = MathF.Sin(weapon.Seconds * 1.7f) * (1f - motion) * (1f - (0.7f * aim));
         float lift = reload.Lift;
         float seat = reload.Seat;
@@ -72,12 +76,12 @@ internal sealed class WeaponPose
         }
 
         var place = new Vector3(
-            ((Pick(0.215f, 0.21f) + (sway * 0.014f * motion)) * hip) + (raise.X * lift) + (lag.X * 0.12f),
-            -sight - (Pick(0.146f, 0.135f) * hip) + (0.014f * step) + (raise.Y * lift) + (0.0025f * breath) + (Pick(0.035f, 0.014f) * seat),
+            ((Pick(0.215f, 0.21f) + (sway * SwingWidth * motion)) * hip) + (raise.X * lift) + (lag.X * 0.12f),
+            -sight - (Pick(0.146f, 0.135f) * hip) - (SwingDepth * swing) + (raise.Y * lift) + (0.0025f * breath) + (Pick(0.035f, 0.014f) * seat),
             (raise.Z * lift) + (0.03f * rack) - (0.02f * snap));
         var turn = new Vector3(
-            (over.X * lift) + (0.018f * step) + lag.Y + (Pick(0.05f, 0.03f) * seat) + (0.04f * rack) - (0.05f * snap),
-            (Pick(0.185f, 0.115f) * hip) + (over.Y * lift) + (0.023f * motion * sway * hip) + lag.X,
+            (over.X * lift) + lag.Y + (Pick(0.05f, 0.03f) * seat) + (0.04f * rack) - (0.05f * snap),
+            (Pick(0.185f, 0.115f) * hip) + (over.Y * lift) + lag.X,
             (-0.045f * hip) + (over.Z * lift) + (0.04f * motion * sway * hip) - (0.07f * weapon.Strafe * hip) + (0.005f * breath * hip));
 
         // Move both hands with the rifle and leave the sights and reload paths clear.

@@ -21,7 +21,10 @@ public sealed class PlayerCombat
     private const float MarkSeconds = 0.14f;
     // The gun needs this much room between the eye and a wall.
     private const float RoomMeters = 0.75f;
-    private const float StepBobMeters = 0.015f;
+    // The head of a runner: lower than standing, and lowest 0.11 seconds after each footfall.
+    private const float RunLowersMeters = 0.041f;
+    private const float StepDipMeters = 0.025f;
+    private const float DipsAfterFootfall = 1.95f;
     // How the gun goes down to be changed for another, and comes up again, per second.
     private const float LowerPerSecond = 9f;
     private const float RaisePerSecond = 4.2f;
@@ -241,9 +244,9 @@ public sealed class PlayerCombat
         bool isBlocked = Targets.Trace(eye, Vector3.Transform(-Vector3.UnitZ, Facing(player)), RoomMeters) is not null;
         float pace = player.IsSliding ? 0f : player.Speed / player.Settings.MovementSpeedMetersPerSecond;
         bool ready = input.Aim || input.Fire || input.FirePressed || input.ReloadPressed || Weapon.IsReloading;
-        float carry = ready ? 0f : player.IsSliding ? 0.65f : player.Sprint;
+        float carry = player.IsSliding && !ready ? 0.65f : 0f;
         float bob = Weapon.Bob;
-        bool fires = Weapon.Update(hands, deltaSeconds, isBlocked, pace, carry);
+        bool fires = Weapon.Update(hands, deltaSeconds, isBlocked, pace, carry, player.Stride);
 
         if (player.IsSliding && !_sliding)
         {
@@ -251,10 +254,10 @@ public sealed class PlayerCombat
         }
 
         _sliding = player.IsSliding;
-        if (!_sliding && (int)(Weapon.Bob / MathF.PI) != (int)(bob / MathF.PI))
+        if (!_sliding && player.Speed > 0f && (int)(Weapon.Bob / MathF.PI) != (int)(bob / MathF.PI))
         {
             Sounds.Play(Sounds.Take(Sounds.Indoors(eye) ? Takes.Step : Takes.StepSand),
-                0.22f + (player.Sprint * 0.14f), 0.9f + (player.Sprint * 0.1f));
+                0.1f + (0.12f * Weapon.Motion), 0.9f);
         }
 
         // The shot goes where the sights stood, and only then does the recoil move them.
@@ -442,7 +445,8 @@ public sealed class PlayerCombat
 
     private Vector3 Eye(PlayerController player, CollisionWorld world) => new(
         player.Position.X,
-        world.GroundHeight(player.Position) + player.EyeHeightMeters + (MathF.Sin(Weapon.Bob) * Weapon.Motion * StepBobMeters),
+        world.GroundHeight(player.Position) + player.EyeHeightMeters
+            - (Weapon.Motion * (RunLowersMeters + (StepDipMeters * MathF.Cos((2f * Weapon.Bob) - DipsAfterFootfall)))),
         player.Position.Y);
 
     private Quaternion Facing(PlayerController player) =>

@@ -11,14 +11,11 @@ public sealed class InputConfig
     public float MouseSensitivityRadiansPerPixel { get; init; } = 0.0021f;
     public float KeyboardTurnSpeedRadiansPerStep { get; init; } = 0.035f;
 
-    public float SprintSpeed { get; init; } = PlayerMovementSettings.Default.SprintSpeed;
     public float CrouchSpeed { get; init; } = PlayerMovementSettings.Default.CrouchSpeed;
     public float SlideSeconds { get; init; } = PlayerMovementSettings.Default.SlideSeconds;
 
     public void Validate(string filePath)
     {
-        if (!(SprintSpeed > PlayerMovementSettings.Default.MovementSpeedMetersPerSecond && SprintSpeed <= 8f))
-            throw new ConfigurationValidationException(filePath, "SprintSpeed", "Must exceed walking speed and be at most 8 m/s.");
         if (!(CrouchSpeed > 0f && CrouchSpeed <= PlayerMovementSettings.Default.AimingSpeedMetersPerSecond))
             throw new ConfigurationValidationException(filePath, "CrouchSpeed", "Must be positive and at most aiming speed.");
         if (!(SlideSeconds is >= 0.2f and <= 1f))

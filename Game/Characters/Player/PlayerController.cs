@@ -11,8 +11,18 @@ namespace Dustline.Game.Characters.Player;
 /// </summary>
 public sealed class PlayerController
 {
-    // From standing to walking takes a tenth of a second.
-    private const float AccelerationMetersPerSecondSquared = 40f;
+    // From standing to running takes a fifth of a second.
+    private const float AccelerationMetersPerSecondSquared = 31f;
+    private const float StepsPerSecond = 2.86f;
+    // Slower walkers take shorter steps, not only fewer.
+    private const float RhythmPower = 0.35f;
+    // In every second step the body sinks into the stride before it pushes on. Parts of two steps.
+    private const float SinksFrom = 0.195f;
+    private const float SinksUntil = 0.415f;
+    private const float SinkingSpeed = 0.8f;
+    // Whoever stands has a foot in the air soon: the first footfall comes after 0.08 seconds.
+    private const float StrideAtRest = MathF.Tau - 0.7f;
+    private const float RestsAfterSeconds = 0.3f;
 
     public PlayerController(PlayerMovementSettings settings, Vector2? spawnPosition = null, float initialYawRadians = 0f)
     {
@@ -55,7 +65,7 @@ public sealed class PlayerController
         if (deltaSeconds <= 0f) return;
 
         bool busy = input.Aim || input.Fire || input.FirePressed || input.ReloadPressed || aim > 0.05f;
-        if (input.CrouchPressed && !busy && Sprint > 0.75f && Speed > Settings.MovementSpeedMetersPerSecond)
+        if (input.CrouchPressed && !busy && input.MoveAxes.Y > 0f && Speed > Settings.SideSpeed)
         {
             _slideDirection = Vector2.Normalize(_travel);
             _slideLeft = Settings.SlideSeconds;
@@ -65,13 +75,14 @@ public sealed class PlayerController
         bool low = input.Crouch || IsSliding || (_stance > 0f &&
             collisionWorld.IsBlocked(Position, Settings.CollisionRadiusMeters, Settings.StandingHeightMeters));
         _stance = Math.Clamp(_stance + ((low ? 1f : -1f) * deltaSeconds / 0.2f), 0f, 1f);
-        bool run = input.Sprint && input.MoveAxes.Y > 0f && !busy && !low && _stance == 0f;
-        Sprint = run ? MathF.Min(1f, Sprint + (deltaSeconds / 0.25f)) : 0f;
 
-        Vector2 direction = ((Forward * input.MoveAxes.Y) + (PlanarOrientation.GetRight(YawRadians) * input.MoveAxes.X))
-            / MathF.Max(1f, input.MoveAxes.Length());
-        float walk = float.Lerp(Settings.MovementSpeedMetersPerSecond, Settings.AimingSpeedMetersPerSecond, aim);
-        float speed = float.Lerp(float.Lerp(walk, Settings.SprintSpeed, Sprint), Settings.CrouchSpeed, _stance);
+        Vector2 axes = input.MoveAxes / MathF.Max(1f, input.MoveAxes.Length());
+        Vector2 direction = (Forward * axes.Y) + (PlanarOrientation.GetRight(YawRadians) * axes.X);
+        float ahead = MathF.Max(0f, axes.Y);
+        float run = float.Lerp(Settings.SideSpeed, Settings.MovementSpeedMetersPerSecond, ahead * ahead);
+        float upright = float.Lerp(run, Settings.AimingSpeedMetersPerSecond, input.Walk ? 1f : aim);
+        float stride = Stride / MathF.Tau % 1f;
+        float speed = float.Lerp(upright, Settings.CrouchSpeed, _stance) * (stride is > SinksFrom and < SinksUntil ? SinkingSpeed : 1f);
         if (IsSliding)
         {
             // Preserve momentum even when the player turns to look across the slide.
@@ -92,7 +103,17 @@ public sealed class PlayerController
         if (Speed < _velocity.Length() * 0.5f)
         {
             _slideLeft = 0f;
-            Sprint = 0f;
+        }
+
+        if (!IsSliding)
+        {
+            Stride += MathF.PI * StepsPerSecond * MathF.Pow(Speed / Settings.MovementSpeedMetersPerSecond, RhythmPower) * deltaSeconds;
+        }
+
+        _rested = Speed == 0f ? _rested + deltaSeconds : 0f;
+        if (_rested > RestsAfterSeconds)
+        {
+            Stride = StrideAtRest;
         }
     }
 
@@ -102,10 +123,12 @@ public sealed class PlayerController
     private float _slideSpeed;
     private float _slideLeft;
     private float _stance;
+    private float _rested;
 
     public bool IsSliding => _slideLeft > 0f;
     public bool IsCrouched => _stance > 0.5f;
-    public float Sprint { get; private set; }
+    /// <summary>The round of steps in radians: one footfall at every multiple of pi.</summary>
+    public float Stride { get; private set; }
     public float Speed { get; private set; }
     private float Drop => _stance * 0.6f;
     public float EyeHeightMeters => Settings.EyeHeightMeters - Drop;
@@ -134,7 +157,8 @@ public sealed class PlayerController
         Position = _startPosition;
         YawRadians = _startYawRadians;
         PitchRadians = 0f;
-        _stance = _slideLeft = Speed = Sprint = 0f;
+        _stance = _slideLeft = _rested = Speed = 0f;
+        Stride = StrideAtRest;
         _travel = _velocity = Vector2.Zero;
     }
 

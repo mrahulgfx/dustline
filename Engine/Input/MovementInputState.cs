@@ -28,8 +28,8 @@ public readonly record struct MovementInputState(Vector2 MoveAxes, float TurnDel
     /// <summary>Whether a reload was asked for since the last step.</summary>
     public bool ReloadPressed { get; init; }
 
-    /// <summary>Forward sprint requested.</summary>
-    public bool Sprint { get; init; }
+    /// <summary>A slow, quiet walk instead of the usual run.</summary>
+    public bool Walk { get; init; }
 
     /// <summary>Low stance held.</summary>
     public bool Crouch { get; init; }

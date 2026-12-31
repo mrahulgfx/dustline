@@ -36,7 +36,6 @@ internal static class Program
             outpostLevel,
             playerSettings: Characters.Player.PlayerMovementSettings.Default with
             {
-                SprintSpeed = configuration.Input.SprintSpeed,
                 CrouchSpeed = configuration.Input.CrouchSpeed,
                 SlideSeconds = configuration.Input.SlideSeconds
             },

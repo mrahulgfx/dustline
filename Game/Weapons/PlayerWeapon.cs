@@ -129,7 +129,7 @@ public sealed class PlayerWeapon
         get
         {
             float hip = 0.005f + (0.013f * Motion) + (0.0018f * Math.Min(Burst, 6)) + (Definition.HasScope ? ScopeHipSpread : 0f);
-            float aimed = (Burst == 0 ? 0f : 0.0003f) + (0.0035f * Motion);
+            float aimed = (Burst == 0 ? 0f : 0.0003f) + (0.0054f * Motion);
             return float.Lerp(hip, aimed, Ramp(Aim, 0.5f, 0.8f)) * MathF.Sqrt(Definition.Climb);
         }
     }
@@ -140,13 +140,15 @@ public sealed class PlayerWeapon
     /// <param name="input">Trigger, sights, reload, movement and look input of this step.</param>
     /// <param name="deltaSeconds">Length of the step.</param>
     /// <param name="isBlocked">Whether a wall is so close ahead that the gun has no room.</param>
-    /// <param name="pace">Actual walking speed relative to a normal step, zero during a slide.</param>
-    /// <param name="carry">Amount to lower the rifle while sprinting or sliding.</param>
-    public bool Update(in MovementInputState input, float deltaSeconds, bool isBlocked = false, float? pace = null, float carry = 0f)
+    /// <param name="pace">Actual speed relative to a run, zero during a slide.</param>
+    /// <param name="carry">Amount to lower the rifle while sliding.</param>
+    /// <param name="stride">The player's round of steps, or null to step at the pace of a run.</param>
+    public bool Update(in MovementInputState input, float deltaSeconds, bool isBlocked = false, float? pace = null, float carry = 0f,
+        float? stride = null)
     {
         _time += deltaSeconds;
         Carry += (carry - Carry) * Ease(12f, deltaSeconds);
-        Follow(input, deltaSeconds, isBlocked, pace ?? (input.MoveAxes == Vector2.Zero ? 0f : 1f));
+        Follow(input, deltaSeconds, isBlocked, pace ?? (input.MoveAxes == Vector2.Zero ? 0f : 1f), stride);
         Settle(deltaSeconds);
         bool isShells = Definition.Feed == WeaponFeed.Shells;
         float tilt = IsReloading && isShells ? 1f : 0f;
@@ -234,15 +236,12 @@ public sealed class PlayerWeapon
 
     public float Carry { get; private set; }
 
-    private void Follow(in MovementInputState input, float deltaSeconds, bool isBlocked, float pace)
+    private void Follow(in MovementInputState input, float deltaSeconds, bool isBlocked, float pace, float? stride)
     {
         bool moves = pace > 0.001f;
         Motion += (MathF.Min(1f, pace) - Motion) * Ease(12f, deltaSeconds);
         Strafe += ((moves ? input.MoveAxes.X : 0f) - Strafe) * Ease(7f, deltaSeconds);
-        if (moves)
-        {
-            Bob += deltaSeconds * 9.2f * pace;
-        }
+        Bob = stride ?? (Bob + (deltaSeconds * 9f * pace));
 
         Aim += ((input.Aim && !IsReloading ? 1f : 0f) - Aim) * Ease(Definition.AimSpeed, deltaSeconds);
         WallRaise += ((isBlocked ? 1f : 0f) - WallRaise) * Ease(10f, deltaSeconds);

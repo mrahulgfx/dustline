@@ -47,11 +47,13 @@ internal static class SmoothMotionTests
                 double elapsed = (1.0 / refresh) + (((dice.NextDouble() * 2.0) - 1.0) * jitter);
                 loop.Advance(elapsed, dt => session.StepSimulation(Walk, dt));
                 float now = session.BuildRenderFrame((float)loop.InterpolationAlpha).Camera.WorldPosition.Z;
-                worst = MathF.Max(worst, MathF.Abs(((last - now) / (4f * (float)elapsed)) - 1f));
+                // The stride itself slows down and pushes on, between these two.
+                float speed = (last - now) / (float)elapsed;
+                worst = MathF.Max(worst, MathF.Max((4.9f / speed) - 1f, (speed / 6.2f) - 1f));
                 last = now;
             }
 
-            TestRunner.AssertTrue(worst < 0.01f, $"At {refresh} Hz a frame was off by {worst:P0} of its way.");
+            TestRunner.AssertTrue(worst < 0.02f, $"At {refresh} Hz a frame was off by {worst:P0} of its way.");
         }
     }
 

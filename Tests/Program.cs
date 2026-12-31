@@ -6,7 +6,7 @@ using Dustline.Tests.Rendering;
 // All tests that use the graphics card are in the last part: never start that one twice at the same time.
 (string Name, Action<TestRunner>[] Suites)[] parts =
 [
-    ("world", [FixedTimestepLoopTests.Register, CollisionAndMovementTests.Register, SmoothMotionTests.Register, TerrainAndEnvironmentTests.Register, CameraMathTests.Register]),
+    ("world", [FixedTimestepLoopTests.Register, CollisionAndMovementTests.Register, RunTests.Register, SmoothMotionTests.Register, TerrainAndEnvironmentTests.Register, CameraMathTests.Register]),
     ("soldiers", [SoldierTests.Register]),
     ("combat", [CombatTests.Register]),
     ("guns", [ArsenalTests.Register]),

@@ -158,6 +158,7 @@ Tests/                          Zero-dependency automated test suite (Dustline.T
   Engine/
     FixedTimestepLoopTests.cs
     CollisionAndMovementTests.cs
+    RunTests.cs                 What the player sees of their own run
     CameraMathTests.cs
     AssetAndConfigTests.cs
   Rendering/

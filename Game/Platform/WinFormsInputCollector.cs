@@ -108,7 +108,7 @@ public sealed class WinFormsInputCollector
             Fire = _fireHeld,
             FirePressed = _firePressed,
             Aim = _aimHeld,
-            Sprint = _heldKeys.Contains(Keys.ShiftKey),
+            Walk = _heldKeys.Contains(Keys.ShiftKey),
             Crouch = _heldKeys.Contains(Keys.C),
             CrouchPressed = _crouchPressed,
             ReloadPressed = _reloadPressed,

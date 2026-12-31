@@ -114,7 +114,7 @@ public sealed class OutpostSession
 
         if (Combat?.Weapon.IsReloading == true)
         {
-            input = input with { Sprint = false, CrouchPressed = false };
+            input = input with { CrouchPressed = false };
         }
 
         var facing = new Vector2(Player.YawRadians, Player.PitchRadians);
