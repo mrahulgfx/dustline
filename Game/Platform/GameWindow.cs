@@ -175,6 +175,9 @@ public sealed class GameWindow : Form
 
     public OutpostSession Session => _session;
 
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal Audio.GameAudio? Audio { get; init; }
+
     public IRenderer Renderer => _renderer;
 
     protected override void OnShown(EventArgs e)
@@ -228,6 +231,7 @@ public sealed class GameWindow : Form
 
         _renderer.Resize(ClientSize.Width, ClientSize.Height);
         RenderFrameState frame = BuildFrame();
+        Listen(frame);
         _renderer.Render(frame);
         _presentToSurface?.Invoke(e.Graphics);
     }
@@ -263,10 +267,12 @@ public sealed class GameWindow : Form
             if (WindowState != FormWindowState.Minimized)
             {
                 RenderFrameState frame = BuildFrame();
+                Listen(frame);
                 _renderer.Render(frame);
             }
             else
             {
+                Audio?.Pause(true);
                 // Avoid spinning CPU while minimized and skipping presentation.
                 Thread.Sleep(16);
             }
@@ -295,6 +301,13 @@ public sealed class GameWindow : Form
     }
 
     private RenderFrameState BuildFrame() => _ui?.BuildFrame(ClientSize.Width, ClientSize.Height) ?? _session.BuildRenderFrame();
+
+    /// <summary>Sounds the frame. Behind a menu everything holds its breath.</summary>
+    private void Listen(in RenderFrameState frame)
+    {
+        Audio?.Pause(_ui is { IsPlaying: false });
+        Audio?.Draw(frame.Camera);
+    }
 
     private bool PointAt(Point at) => _ui!.Point(at.X, at.Y, ClientSize.Height);
 

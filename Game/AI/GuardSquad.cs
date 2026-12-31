@@ -1,6 +1,7 @@
 using System.Numerics;
 using Dustline.Engine.Navigation;
 using Dustline.Engine.Physics;
+using Dustline.Game.Audio;
 using Dustline.Game.Characters.Player;
 using Dustline.Game.Characters.Soldiers;
 using Dustline.Game.Combat;
@@ -38,19 +39,24 @@ public sealed class GuardSquad
     private readonly List<Vector2> _rushRoute = new(256);
     private readonly List<Guard> _calls = new(16);
     private int _fighting;
+    private float _soundTime;
+    internal SoundCues Sounds { get; }
 
     /// <param name="soldiers">Everybody in the level. The hostile ones become guards.</param>
     /// <param name="world">What stops people, sight and routes.</param>
     /// <param name="targets">What bullets meet.</param>
     /// <param name="effects">Shows their shots.</param>
     /// <param name="playerHealth">Takes the damage.</param>
-    public GuardSquad(IReadOnlyList<Soldier> soldiers, CollisionWorld world, ShotTargets targets, CombatEffects effects, PlayerHealth playerHealth)
+    /// <param name="sounds">Receives positional sounds for the next draw.</param>
+    public GuardSquad(IReadOnlyList<Soldier> soldiers, CollisionWorld world, ShotTargets targets, CombatEffects effects,
+        PlayerHealth playerHealth, SoundCues? sounds = null)
     {
         _soldiers = soldiers;
         World = world;
         Grid = new NavigationGrid(world);
         _targets = targets;
         _effects = effects;
+        Sounds = sounds ?? new SoundCues();
         _playerHealth = playerHealth;
         Guards = [.. soldiers.Where(soldier => soldier.IsHostile).Select((soldier, number) => new Guard(soldier, number))];
     }
@@ -112,6 +118,7 @@ public sealed class GuardSquad
             _fighting += guard.Body.IsAlive && guard.Alert == GuardAlert.Fight ? 1 : 0;
         }
 
+        _soundTime += deltaSeconds;
         AnswerCalls();
         for (int i = 0; i < _soldiers.Count; i++)
         {
@@ -124,6 +131,7 @@ public sealed class GuardSquad
         foreach (Guard guard in Guards)
         {
             guard.Update(this, deltaSeconds);
+            guard.Audio.Update(guard, this, _soundTime, deltaSeconds);
         }
 
         MakeRoom(deltaSeconds);
@@ -183,6 +191,7 @@ public sealed class GuardSquad
     {
         _calls.Clear();
         ShotsFired = 0;
+        _soundTime = 0f;
         for (int i = 0; i < _soldiers.Count; i++)
         {
             _soldiers[i].Reset();
@@ -268,14 +277,22 @@ public sealed class GuardSquad
         Vector3 way = aim / distance;
         ShotTargets.Hit? wall = _targets.TraceScenery(muzzle, way, ShotRangeMeters);
         bool lands = hits && !(wall?.Distance < distance - 0.3f);
+        Sounds.PlayAt(Sounds.Take(Takes.RifleFar), muzzle, 0.75f, 15f);
+        if (!lands && Vector3.Distance(PlayerEye, muzzle) > 3f && !(wall?.Distance < distance - 0.3f))
+        {
+            Sounds.PlayAt("whiz", PlayerEye + (Vector3.Normalize(muzzle - PlayerEye) * 0.7f), 0.6f, 3f);
+        }
+
         _effects.MuzzleFlash(muzzle, way);
         _effects.Tracer(muzzle, lands ? muzzle + (way * (distance - 0.4f)) : wall?.Point ?? muzzle + (way * ShotRangeMeters));
         if (lands)
         {
+            Sounds.Play("thud", 0.8f);
             _playerHealth.Hurt(ShotDamage, muzzle);
         }
         else if (wall is ShotTargets.Hit hit)
         {
+            Sounds.Impact(hit);
             _effects.Impact(hit.Point, hit.Normal, hit.Surface);
         }
     }

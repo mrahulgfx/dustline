@@ -103,6 +103,8 @@ public sealed class Soldier
 
     public bool IsAlive => Health > 0f;
 
+    internal bool CriesOnDeath { get; private set; }
+
     /// <summary>Whether they have a route instead of a post.</summary>
     public bool Patrols => _route.Length > 0;
 
@@ -117,6 +119,7 @@ public sealed class Soldier
         Velocity = Vector2.Zero;
         Health = FullHealth;
         _fall = null;
+        CriesOnDeath = false;
         _flinch = _spin = _pause = _looked = 0f;
         _next = 0;
         _way.Reset();
@@ -266,6 +269,7 @@ public sealed class Soldier
             return false;
         }
 
+        CriesOnDeath = damage < FullHealth;
         SoldierDeath death = _rig.IsKneeling ? SoldierDeath.Crouching : ChooseDeath(isHead, from);
         Vector2 travel = _rig.DeathTravel(death) * 1.4f;
         (float sin, float cos) = MathF.SinCos(YawRadians);

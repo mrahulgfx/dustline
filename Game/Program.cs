@@ -62,6 +62,7 @@ internal static class Program
             }
         }
 
+        using var audio = isCheck ? null : new Audio.GameAudio(session, configuration.Audio);
         using var window = new GameWindow(
             session,
             configuration,
@@ -79,7 +80,7 @@ internal static class Program
                 forceSoftware,
                 requestDebugLayer),
             live,
-            ui);
+            ui) { Audio = audio };
 
         if (isCheck)
         {

@@ -128,7 +128,10 @@ public sealed class GuardFight
         _modeSeconds -= deltaSeconds;
         if (_wantsCover && _mode != Mode.Cover)
         {
-            TakeCover(squad, isForward: false);
+            if (TakeCover(squad, isForward: false))
+            {
+                _guard.Audio.IfQuiet("say_cover0", 0.3f);
+            }
         }
 
         _wantsCover = false;
@@ -378,6 +381,7 @@ public sealed class GuardFight
             _shots = 0;
             IsFiring = false;
             _reloadLeft = SoldierRig.ReloadSeconds;
+            _guard.Audio.Queue("say_reload0", 0.2f);
             _wantsCover |= squad.Roll() < 0.6f;
         }
 

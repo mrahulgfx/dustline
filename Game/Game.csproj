@@ -7,6 +7,8 @@
     <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Engine.Audio.XAudio2/Engine.Audio.XAudio2.csproj" />
+    <InternalsVisibleTo Include="Dustline.Tests" />
     <ProjectReference Include="../Engine/Engine.csproj" />
     <ProjectReference Include="../Engine.Graphics.DirectX12/Engine.Graphics.DirectX12.csproj" />
     <None Include="../Assets/**/*" Link="Assets/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

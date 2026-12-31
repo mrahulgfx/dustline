@@ -5,6 +5,7 @@ using Dustline.Engine.Rendering;
 using Dustline.Engine.Resources.Materials;
 using Dustline.Engine.Resources.Models;
 using Dustline.Engine.Resources.Textures;
+using Dustline.Game.Audio;
 
 namespace Dustline.Game.Combat;
 
@@ -23,6 +24,7 @@ public sealed class ShellCasings
         public Vector3 Velocity;
         public Vector3 Turn;
         public bool Moves;
+        public int Generation;
     }
 
     private readonly Casing[] _casings = new Casing[MaxCasings];
@@ -39,13 +41,13 @@ public sealed class ShellCasings
 
     public IReadOnlyList<DynamicModel> Models => _models;
 
-    public void Eject(Vector3 position, Vector3 velocity)
+    public void Eject(Vector3 position, Vector3 velocity, int generation = 0)
     {
-        _casings[_next] = new Casing { Position = position, Velocity = velocity, Moves = true };
+        _casings[_next] = new Casing { Position = position, Velocity = velocity, Moves = true, Generation = generation };
         _next = (_next + 1) % MaxCasings;
     }
 
-    public void Update(float deltaSeconds, CollisionWorld world)
+    public void Update(float deltaSeconds, CollisionWorld world, SoundCues? sounds = null)
     {
         for (int i = 0; i < MaxCasings; i++)
         {
@@ -62,6 +64,11 @@ public sealed class ShellCasings
             if (casing.Position.Y < ground)
             {
                 casing.Position.Y = ground;
+                if (casing.Velocity.Y < -1.2f && sounds?.Generation == casing.Generation)
+                {
+                    sounds.PlayAt(sounds.Take(Takes.Shell), casing.Position, 0.25f * MathF.Min(1f, -casing.Velocity.Y / 4f), 3f);
+                }
+
                 casing.Velocity *= new Vector3(0.45f, -0.3f, 0.45f);
                 if (casing.Velocity.Length() < 0.4f)
                 {

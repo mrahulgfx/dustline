@@ -92,6 +92,8 @@ public sealed class SoldierRig
     private float _lookPitch;
     private BoneTransform _rifleInHand;
     private bool _fresh = true;
+    private float _lastHipHeight = float.MaxValue;
+    internal bool Stepped { get; private set; }
 
     /// <param name="skeleton">The soldiers' skeleton with its skin.</param>
     /// <param name="rifle">The rifle's nodes, with <c>Grip_L</c> and <c>Grip_R</c> where the palms lie and
@@ -234,6 +236,8 @@ public sealed class SoldierRig
     public void Reset()
     {
         _fresh = true;
+        _lastHipHeight = float.MaxValue;
+        Stepped = false;
         _leftArm.Hand.Close(Unarmed ? _relaxed : _leftFingers, _local);
     }
 
@@ -252,7 +256,9 @@ public sealed class SoldierRig
         _fresh |= Vector2.Distance(Flat(motion.Position), Flat(_place)) > JumpMeters;
         _place = motion.Position;
         SoldierMotion action = Unarmed ? motion with { AimPitchRadians = null, Kick = 0f, ReloadLeft = 0f } : motion;
+        float before = _movement.Cycle;
         _movement.Update(action, deltaSeconds, _fresh, _pose);
+        Stepped = _movement.Pace > 0.5f && (_movement.Cycle < before || (before < 0.5f && _movement.Cycle >= 0.5f));
         float pitch = action.AimPitchRadians ?? 0f;
         _pitch = _fresh ? pitch : _pitch + ((pitch - _pitch) * MathF.Min(1f, deltaSeconds * 9f));
 
@@ -396,6 +402,8 @@ public sealed class SoldierRig
         _mix.Clear();
         _mix.Add(clip, fall.Seconds * DeathSpeed / clip.Seconds, 1f);
         _mix.WriteTo(_pose);
+        Stepped = _pose.Hips.Y < 0.42f && _lastHipHeight >= 0.42f;
+        _lastHipHeight = _pose.Hips.Y;
         _pose.Hips *= new Vector3(fall.Room, 1f, fall.Room);
         Vector3 body = motion.Position + Vector3.Transform(_pose.Hips, Heading(motion));
         float rise = Math.Clamp(groundHeight(Flat(body)) - motion.Position.Y, -0.6f, 0.6f);
