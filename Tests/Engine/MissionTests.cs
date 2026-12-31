@@ -182,6 +182,10 @@ internal static class MissionTests
         var route = new List<Vector2>();
         var dice = new Random(4);
         float reaction = 0f;
+        float patience = 4f;
+        float isMoving = 0f;
+        float stuck = 0f;
+        float isAside = 0f;
         var times = new float[plan.Steps.Length];
         var clock = new Stopwatch();
         double slowest = 0;
@@ -194,6 +198,11 @@ internal static class MissionTests
             Vector3 eye = session.Combat!.CreateCamera(session.Player, session.CollisionWorld, session.HorizontalFocalScale).WorldPosition;
             Guard? target = session.Raid.Work is not null ? null : session.Squad.Guards.Where(guard => guard.Body.IsAlive && Vector2.Distance(guard.Body.Position, at) < 45f
                 && session.CollisionWorld.IsLineClear(eye, guard.Body.Feet + new Vector3(0f, 1.25f, 0f))).MinBy(guard => Vector2.Distance(guard.Body.Position, at));
+            // Whoever kneels behind cover cannot be hit from here, so after a while it walks on.
+            patience = target is null ? MathF.Min(4f, patience + (Step * 2f)) : patience - Step;
+            target = patience < 0f || isMoving > 0f ? null : target;
+            isMoving = patience < 0f ? 1.5f : isMoving - Step;
+            patience = patience < 0f ? 4f : patience;
             // A human needs a moment before every new target.
             reaction = target is null ? 0.35f : reaction - Step;
 
@@ -220,6 +229,15 @@ internal static class MissionTests
             bool isOn = MathF.Abs(yaw) < 0.02f && MathF.Abs(pitch) < 0.03f;
             bool shoots = target is not null && isOn && reaction <= 0f && !session.Combat.Weapon.IsReloading;
             Vector2 walk = target is null ? way : Vector2.Zero;
+            // At the corner of a table it steps aside, as anybody would.
+            stuck = walk != Vector2.Zero && session.Player.Speed < 0.3f ? stuck + Step : MathF.Max(0f, stuck - Step);
+            if (stuck > 0.5f || isAside > 0f)
+            {
+                isAside = isAside > 0f ? isAside - Step : 0.5f;
+                stuck = isAside > 0f ? 0f : stuck;
+                walk = new Vector2(-way.Y, way.X) * ((i / 200) % 2 == 0 ? 1f : -1f);
+            }
+
             var input = new MovementInputState(new Vector2(Vector2.Dot(walk, PlanarOrientation.GetRight(session.Player.YawRadians)), Vector2.Dot(walk, session.Player.Forward)), Math.Clamp(yaw, -turn, turn))
             {
                 PitchDeltaRadians = Math.Clamp(pitch, -turn, turn),

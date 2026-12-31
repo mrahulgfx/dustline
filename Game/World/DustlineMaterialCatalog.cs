@@ -148,7 +148,7 @@ public static class DustlineMaterialCatalog
     public static SurfaceMaterialDefinition? TryResolvePropFinish(string? materialName) => materialName switch
     {
         "transparent" or "transparentExt" => TryResolveSharedFinish("glass"),
-        "grass" or "lamp" => TryResolveSharedFinish(materialName),
+        "grass" or "plant" or "lamp" => TryResolveSharedFinish(materialName),
         _ => null
     };
 }

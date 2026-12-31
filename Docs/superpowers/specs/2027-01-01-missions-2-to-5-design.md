@@ -31,3 +31,12 @@ handles the game... Don't make it too much copied... it should be complete... Do
 ## Left out
 
 Driving, gunships, ladders, zip lines, searching bodies, grenades. The old game had them; each would need its own system here.
+
+## State of the work (updated as it goes)
+
+- Done and committed: tune only in menus; jump; cameras, computer, live map (M); `RaidPlan.Missions`; `LoadedMission`; `Lands`; weather in the shader and
+  `Weather`; missions 2 to 5 with voices; the missions page; `MissionTests` (parts `mission2` to `mission5`, each with a bot).
+- `D:\Dustline-Pictures\Headquarters\missions.py` writes the three JSON files of missions 2 to 5. Keep changes there, or edit the files and stop using it.
+- Pictures of a mission: `MISSION=Northgate bash D:/Dustline-Pictures/Headquarters/film.sh tour m5`. Tests side by side: `t.sh mission2 mission3 ...` in the same folder.
+- Still to do: bullets through needles; look at every mission again; test the missions page and loading in the background in the real window; speed and
+  memory of every mission; the way home films; full test run; CREDITS and docs; `CLAUDE.md`; summary for the owner with the list of new lines.
