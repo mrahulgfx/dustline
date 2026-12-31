@@ -68,7 +68,7 @@ internal static class Program
         // Characters, their rifle and their movement (retargeted clips, not raw recordings)
         // Made by Tools/soldiers.py from the artist's original. The archive's version is worse and must not come back.
         new(null, "Models/Characters/characters_guard.glb", "Character", "CC-BY-4.0 artist-made soldier (modified), see CREDITS.txt"),
-        new("models/characters_kestrel.glb", "Models/Characters/characters_kestrel.glb", "Character", "CC-BY-4.0 artist-made soldier (modified), see CREDITS.txt"),
+        new(null, "Models/Characters/characters_kestrel.glb", "Character", "CC-BY-4.0 artist-made soldier (modified), see CREDITS.txt"),
         new("models/rifle.glb", "Models/Weapons/rifle.glb", "Weapon", "CC-BY-4.0 AR-15 by IVA (modified), third-person M4A1"),
         new("models/fp_m4a1.glb", "Models/Weapons/fp_m4a1.glb", "Weapon", "CC-BY-4.0 AR-15 by IVA (modified) with first-person arms, see CREDITS.txt"),
         new("models/fp_p226.glb", "Models/Weapons/fp_p226.glb", "Weapon", "First-person P226 with arms, source not recorded: ask the owner before any release"),

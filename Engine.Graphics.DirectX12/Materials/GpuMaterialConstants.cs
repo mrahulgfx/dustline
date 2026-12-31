@@ -57,6 +57,11 @@ public readonly record struct GpuMaterialConstants(
             flags |= 8u;
         }
 
+        if (definition.MayShowSkin)
+        {
+            flags |= 16u;
+        }
+
         return new GpuMaterialConstants(
             BaseColorFactor: definition.BaseColorFactor,
             MetallicRoughnessAoNormalScale: new Vector4(

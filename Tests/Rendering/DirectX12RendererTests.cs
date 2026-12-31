@@ -26,6 +26,7 @@ internal static class DirectX12RendererTests
     {
         runner.Run("DirectX12: initializes hardware GPU and verifies clear, depth test, and Outpost 07", HardwareMilestonesAndDepth);
         runner.Run("DirectX12: handles resize, minimize, restore, repeated launches, and disposal", ResizeMinimizeAndLifecycle);
+        runner.Run("DirectX12: edges are drawn smooth", SmoothEdges);
         runner.Run("DirectX12: off-axis caster shadows the floor under a vertical camera", SunShadow);
         runner.Run("DirectX12: textured Outpost, hardware instancing and scene replacement", TexturedOutpost);
         runner.Run("DirectX12: steady-state Outpost 07 rendering allocates zero managed bytes", SteadyStateZeroAllocations);
@@ -82,6 +83,38 @@ internal static class DirectX12RendererTests
 
         TestRunner.AssertTrue(renderer.Metrics.Latest.DrawCallCount == 1, "Expected 1 batched Outpost 07 draw call.");
         TestRunner.AssertTrue(renderer.Metrics.Latest.TriangleCount == 2594, $"Expected 2594 Outpost 07 triangles, got {renderer.Metrics.Latest.TriangleCount}.");
+    }
+
+    private static void SmoothEdges()
+    {
+        using var host = CreateHostForm(320, 180);
+        using var renderer = new DirectX12SceneRenderer(host.Handle, 320, 180, ShaderPath, verticalSync: false) { ClearColor = new Color4(0f, 0f, 0f, 1f) };
+        renderer.LoadMesh(MeshBuilder.CreateDepthTestScene());
+        // Tilted, so that the sides of the box cross the pixels.
+        var camera = new FirstPersonCamera(new Vector2(0f, 0.5f), 1.2f, 0f) { RollRadians = 0.12f };
+        CapturedFrameData picture = renderer.RenderAndCapture(new RenderFrameState(camera, []));
+        int Brightness(int x, int y)
+        {
+            int at = ((y * picture.Width) + x) * 4;
+            return picture.RgbaPixels[at] + picture.RgbaPixels[at + 1] + picture.RgbaPixels[at + 2];
+        }
+
+        int edges = 0;
+        int smooth = 0;
+        for (int y = 0; y < picture.Height; y++)
+        {
+            for (int x = 0; x + 2 < picture.Width; x++)
+            {
+                (int outside, int edge, int inside) = (Brightness(x, y), Brightness(x + 1, y), Brightness(x + 2, y));
+                if (outside == 0 && inside > 60)
+                {
+                    edges++;
+                    smooth += edge > inside / 8 && edge < inside * 7 / 8 ? 1 : 0;
+                }
+            }
+        }
+
+        TestRunner.AssertTrue(edges > 20 && smooth > edges / 4, $"Only {smooth} of {edges} edge pixels lie between both sides.");
     }
 
     private static void ResizeMinimizeAndLifecycle()

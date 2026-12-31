@@ -25,9 +25,9 @@ public sealed class Soldier
     private const float RadiusMeters = 0.3f;
     private const float HeightMeters = 1.8f;
     private const float EyeMeters = 1.55f;
-    // Whoever watches the player notices them this close, and turns the body when the neck alone would strain.
+    // Whoever watches the player notices them this close. A glance needs only the head; beyond it the body comes round.
     private const float WatchMeters = 9f;
-    private const float WatchTurnRadians = 1f;
+    private const float WatchTurnRadians = 0.35f;
     private const float PlayerEyeMeters = 1.6f;
     // After this the body lies still and need not be posed any more.
     private const float FallSeconds = 4.5f;

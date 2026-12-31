@@ -160,3 +160,7 @@ GTX 1650, 1920x1080, VSync off, 600 frames per view, with both soldiers:
 **View models.** Models with `DynamicModel.IsViewModel` belong to the viewer. They are drawn after the scene with their own lens (`RenderFrameState.ViewModelFieldOfViewRadians`), a near plane of 12 mm, and a viewport whose depth ends at 0.05. World geometry only gets that near within 8.4 cm of the eye, so nothing can cut into the gun. They receive shadows and cast none.
 
 **Sprites.** `EffectSprite` is a flat picture with a middle and two half edges, computed on the CPU, 64 bytes like a matrix, so it travels in the same per-frame buffers and through the same t6 slot. `Shaders/Effects/Sprites.hlsli` draws every kind without textures. Colour is premultiplied: smoke and holes carry alpha, light carries none and only adds. Sprites test depth but do not write it, and they are not sorted, only drawn in the order they come: holes, particles, crosshair.
+
+## Smooth edges and shade
+
+The scene goes into a target with four samples per pixel, which every DirectX 12 card supports for these formats, and is resolved into the backbuffer at the end of the frame. The first pass over shade and skin is described in `Shaders/Materials/TexturedEnvironment.hlsl` next to each function. All light that is not the sun's still comes from two colours, one for the sky and one for the sand: change them in `PSMain` if a level has other ground.
