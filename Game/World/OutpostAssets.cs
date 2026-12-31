@@ -57,7 +57,10 @@ public static class OutpostAssets
     private static (Vector2 Place, float Meters)[] KeptClear(RaidPlan plan) =>
     [
         (new Vector2(plan.Start[0], plan.Start[1]), 6f), .. plan.Arrival.Select(point => (new Vector2(point[0], point[1]), 6f)),
-        .. plan.Steps.Select(step => (step.Place, step.Goal is RaidGoal.Hold or RaidGoal.Board ? 15f : 4f)), .. plan.Cameras.Select(post => (new Vector2(post[0], post[1]), 3f))
+        .. plan.Steps.Select(step => (step.Place, step.Goal is RaidGoal.Hold or RaidGoal.Board ? 15f : 7f)), .. plan.Cameras.Select(post => (new Vector2(post[0], post[1]), 5f)),
+        .. plan.Opening.SelectMany(shot => new[] { 0f, 0.3f, 0.6f }.Select(part =>
+            (new Vector2(float.Lerp(shot.From[0], shot.To[0], part), float.Lerp(shot.From[2], shot.To[2], part)), 6f))),
+        (new Vector2(plan.ClosingFrom[0], plan.ClosingFrom[2]), 8f)
     ];
 
     /// <summary>What nobody walks through where the environment has put a vehicle.</summary>
@@ -72,7 +75,7 @@ public static class OutpostAssets
             SetPieces.DrumModel => new(0.3f, 0.45f, 0.3f),
             _ => default
         };
-        return half == default ? [] : [Turned(new Vector3(prop.X, ground.HeightAt(new Vector2(prop.X, prop.Z)), prop.Z), half * prop.Scale, prop.YawDegrees)];
+        return half == default ? [] : [Turned(new Vector3(prop.X, ground.HeightAt(new Vector2(prop.X, prop.Z)), prop.Z), prop.ModelId == SetPieces.HelicopterModel ? half : half * prop.Scale, prop.YawDegrees)];
     }
 
     /// <summary>A box that stands square to the world around one that is turned.</summary>

@@ -292,6 +292,8 @@ void Soak(inout Surface surface, float3 position, float3 normal)
 
     float drift = Noise(position.xz * 0.6f) * 0.24f + Noise(position.xz * 3.1f + position.y) * 0.16f;
     float cover = SNOW * smoothstep(0.50f, 0.74f, normal.y - 0.2f + drift);
+    // Needles show through what lies on them.
+    cover *= (MaterialFlags.x & 2u) != 0u ? 0.25f + 0.65f * smoothstep(0.35f, 0.6f, Noise(position.xz * 4.3f + position.y * 2.1f)) : 1;
     float glint = Noise(position.xz * 21.0f);
     surface.Albedo = lerp(surface.Albedo, float3(0.80f, 0.84f, 0.90f) * (0.93f + 0.07f * glint), cover);
     surface.Roughness = lerp(surface.Roughness, 0.72f, cover);

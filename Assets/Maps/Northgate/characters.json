@@ -9,7 +9,7 @@
     },
     {
       "modelId": "characters_arctic",
-      "position": [-7, -100],
+      "position": [-7, -101.5],
       "yawDegrees": 0.0,
       "hostile": true
     },
@@ -21,7 +21,7 @@
     },
     {
       "modelId": "characters_arctic",
-      "position": [-17, -108],
+      "position": [-17, -109.5],
       "yawDegrees": 40.1,
       "hostile": true
     },

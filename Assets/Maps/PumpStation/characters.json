@@ -9,7 +9,7 @@
     },
     {
       "modelId": "characters_guard",
-      "position": [75, 24],
+      "position": [75, 22.5],
       "yawDegrees": 0.0,
       "hostile": true
     },

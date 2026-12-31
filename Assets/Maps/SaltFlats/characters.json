@@ -63,11 +63,11 @@
     },
     {
       "modelId": "characters_guard",
-      "position": [54, -72],
+      "position": [54.5, -73.5],
       "yawDegrees": 0,
       "hostile": true,
       "route": [
-        [54, -72, 4],
+        [54.5, -73.5, 4],
         [88, -65],
         [89, -47, 4],
         [62, -47]

@@ -286,6 +286,8 @@ public sealed class DirectX12SceneRenderer : IRenderer
                     : frame.Camera.ComputeVerticalFieldOfViewRadians(aspectRatio);
                 SceneFrameConstants own = constants with
                 {
+                    // Snow does not settle on what is in the player's hands.
+                    FogColorAndDistance = constants.FogColorAndDistance with { Y = 0f },
                     ViewProjection = frame.Camera.CreateViewMatrix()
                         * Matrix4x4.CreatePerspectiveFieldOfView(fieldOfView, aspectRatio, ViewModelNearMeters, ViewModelFarMeters)
                 };

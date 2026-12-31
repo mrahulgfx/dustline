@@ -147,8 +147,8 @@
     [-9, 101]
   ],
   "trucks": [
-    [3.5, -111, 8],
-    [5.4, -133, 8]
+    [2.5, -97, 0],
+    [2.7, -143, 0]
   ],
   "cameras": [
     [-6, -96, 0],
@@ -168,14 +168,14 @@
       "viewDegrees": 50
     },
     {
-      "from": [-22, 9, -98],
-      "to": [3, 6, -111],
+      "from": [-14, 10, -88],
+      "to": [2, 5, -106],
       "slide": [0.4, 0, -0.3],
       "seconds": 2.8,
       "viewDegrees": 46
     },
     {
-      "from": [-22, 8, -130],
+      "from": [-20, 7.5, -126],
       "to": [-36, 5, -118],
       "slide": [-0.4, 0, 0.3],
       "seconds": 2.8,
@@ -216,7 +216,7 @@
     {
       "goal": "Destroy",
       "text": "DESTROY THE LEAD TRUCK",
-      "position": [3.5, -111],
+      "position": [2.5, -97],
       "radiusMeters": 5.2,
       "prompt": "PRESS E TO PLANT THE CHARGE",
       "note": "CHARGE SET. GET CLEAR",
@@ -225,7 +225,7 @@
     {
       "goal": "Destroy",
       "text": "DESTROY THE LAST TRUCK",
-      "position": [5.4, -133],
+      "position": [2.7, -143],
       "radiusMeters": 5.2,
       "prompt": "PRESS E TO PLANT THE CHARGE",
       "note": "CHARGE SET. GET CLEAR",
