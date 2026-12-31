@@ -11,6 +11,9 @@ namespace Dustline.Game.Characters.Player;
 /// </summary>
 public sealed class PlayerController
 {
+    // From standing to walking takes a tenth of a second.
+    private const float AccelerationMetersPerSecondSquared = 40f;
+
     public PlayerController(PlayerMovementSettings settings, Vector2? spawnPosition = null, float initialYawRadians = 0f)
     {
         Settings = settings;
@@ -77,11 +80,16 @@ public sealed class PlayerController
             _slideLeft = MathF.Max(0f, _slideLeft - deltaSeconds);
         }
 
+        // A body gathers speed and loses it again. A slide carries its own.
+        Vector2 change = (direction * speed) - _velocity;
+        float most = AccelerationMetersPerSecondSquared * deltaSeconds;
+        _velocity += IsSliding || change.Length() <= most ? change : change * (most / change.Length());
+
         Vector2 before = Position;
-        if (direction != Vector2.Zero) Push(direction * (speed * deltaSeconds), collisionWorld);
+        if (_velocity != Vector2.Zero) Push(_velocity * deltaSeconds, collisionWorld);
         _travel = Position - before;
         Speed = _travel.Length() / deltaSeconds;
-        if (Speed < speed * 0.5f)
+        if (Speed < _velocity.Length() * 0.5f)
         {
             _slideLeft = 0f;
             Sprint = 0f;
@@ -89,6 +97,7 @@ public sealed class PlayerController
     }
 
     private Vector2 _travel;
+    private Vector2 _velocity;
     private Vector2 _slideDirection;
     private float _slideSpeed;
     private float _slideLeft;
@@ -126,7 +135,7 @@ public sealed class PlayerController
         YawRadians = _startYawRadians;
         PitchRadians = 0f;
         _stance = _slideLeft = Speed = Sprint = 0f;
-        _travel = Vector2.Zero;
+        _travel = _velocity = Vector2.Zero;
     }
 
     /// <summary>Turns the view, by the mouse or by the recoil of a gun.</summary>
