@@ -124,7 +124,7 @@ public sealed class PlayerCombat
         _sliding = player.IsSliding;
         if (!_sliding && (int)(Weapon.Bob / MathF.PI) != (int)(bob / MathF.PI))
         {
-            Sounds.Play(Sounds.Take(Targets.UnderRoof(eye) ? Takes.Step : Takes.StepSand),
+            Sounds.Play(Sounds.Take(Sounds.Indoors(eye) ? Takes.Step : Takes.StepSand),
                 0.22f + (player.Sprint * 0.14f), 0.9f + (player.Sprint * 0.1f));
         }
 

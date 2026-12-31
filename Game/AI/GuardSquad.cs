@@ -131,7 +131,7 @@ public sealed class GuardSquad
         foreach (Guard guard in Guards)
         {
             guard.Update(this, deltaSeconds);
-            guard.Audio.Update(guard, this, _targets, _soundTime, deltaSeconds);
+            guard.Audio.Update(guard, this, _soundTime, deltaSeconds);
         }
 
         MakeRoom(deltaSeconds);

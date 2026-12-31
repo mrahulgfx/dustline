@@ -60,8 +60,6 @@ public sealed class ShotTargets(IReadOnlyList<Soldier> soldiers)
             ? new Hit(origin + (direction * wall.Distance), wall.Normal, wall.Distance, (SurfaceKind)wall.Surface, null, false)
             : null;
 
-    internal bool UnderRoof(Vector3 eye) => TraceScenery(eye, Vector3.UnitY, float.MaxValue) is not null;
-
     private static SurfaceKind KindOf(string material)
     {
         bool Has(string part) => material.Contains(part, StringComparison.OrdinalIgnoreCase);

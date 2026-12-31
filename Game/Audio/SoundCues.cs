@@ -1,4 +1,5 @@
 using System.Numerics;
+using Dustline.Engine.Scene;
 using Dustline.Game.Combat;
 
 namespace Dustline.Game.Audio;
@@ -30,6 +31,23 @@ public sealed class SoundCues
         {
             Pending.Add(cue);
         }
+    }
+
+    internal IReadOnlyList<LevelEnvironment.Room> Rooms { get; set; } = [];
+
+    internal bool Indoors(Vector3 at)
+    {
+        for (int i = 0; i < Rooms.Count; i++)
+        {
+            var room = Rooms[i];
+            if (at.X > room.Min[0] && at.X < room.Max[0] && at.Y > room.Min[1] && at.Y < room.Max[1]
+                && at.Z > room.Min[2] && at.Z < room.Max[2])
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     internal float Roll() => _random.NextSingle();

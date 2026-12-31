@@ -1,7 +1,6 @@
 using System.Numerics;
 using Dustline.Game.Audio;
 using Dustline.Game.Characters.Soldiers;
-using Dustline.Game.Combat;
 
 namespace Dustline.Game.AI;
 
@@ -34,7 +33,7 @@ internal sealed class GuardSounds
         }
     }
 
-    internal void Update(Guard guard, GuardSquad squad, ShotTargets targets, float now, float dt)
+    internal void Update(Guard guard, GuardSquad squad, float now, float dt)
     {
         Soldier body = guard.Body;
         SoundCues sounds = squad.Sounds;
@@ -95,7 +94,7 @@ internal sealed class GuardSounds
         else if (Vector3.Distance(body.Feet, squad.PlayerEye) < 25f)
         {
             float volume = guard.Alert == GuardAlert.Fight ? 0.13f * body.Velocity.Length() : 0.2f;
-            sounds.PlayAt(sounds.Take(targets.UnderRoof(body.Eye) ? Takes.Step : Takes.StepSand), body.Feet, volume, 5f);
+            sounds.PlayAt(sounds.Take(sounds.Indoors(body.Eye) ? Takes.Step : Takes.StepSand), body.Feet, volume, 5f);
         }
     }
 

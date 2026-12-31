@@ -112,9 +112,11 @@ public sealed class XAudioOutput : IAudioOutput
     {
         foreach (var voice in _voices)
         {
+            voice?.DestroyVoice();
             voice?.Dispose();
         }
 
+        _master?.DestroyVoice();
         _master?.Dispose();
         _engine.Dispose();
         foreach (var buffer in _clips.Values)
