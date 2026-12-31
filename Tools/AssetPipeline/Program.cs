@@ -40,6 +40,7 @@ internal static class Program
     [
         "rifle0", "rifle1", "rifle2", "pistol0", "pistol1", "pistol2", "smg_sd0", "smg_sd1", "smg_sd2",
         "marksman0", "marksman1", "marksman2", "shotgun0", "shotgun1", "shotgun2",
+        "magnum0", "magnum1", "magnum2", "sniper0", "sniper1", "sniper2",
         "goshawk_close", "goshawk_distant", "goshawk_indoor", "goshawk_far0", "goshawk_far1",
         "mag_release", "mag_out", "mag_in", "bolt", "bolt_pull", "clip_out", "clip_in", "slide_home",
         "shell_in0", "shell_in1", "shell_in2", "shell_in3", "shell_bolt", "draw", "empty"
@@ -85,6 +86,7 @@ internal static class Program
         new("models/fp_p226.glb", "Models/Weapons/fp_p226.glb", "Weapon", "First-person P226 with arms, source not recorded: ask the owner before any release"),
         new("models/fp_ak.glb", "Models/Weapons/fp_ak.glb", "Weapon", "CC-BY-4.0 AKM by kennethtzh (modified) with first-person arms, see CREDITS.txt"),
         new("models/fp_mp5.glb", "Models/Weapons/fp_mp5.glb", "Weapon", "CC-BY-4.0 MP5SD by ecler (modified) with first-person arms, see CREDITS.txt"),
+        new(null, "Models/Weapons/fp_saker.glb", "Weapon", "CC-BY-4.0 M110 by D_U, changed suppressor and finish, see CREDITS.txt"),
         new("models/fp_m110.glb", "Models/Weapons/fp_m110.glb", "Weapon", "CC-BY-4.0 M110 SASS by D_U (modified) with first-person arms, see CREDITS.txt"),
         new("models/fp_eagle.glb", "Models/Weapons/fp_eagle.glb", "Weapon", "CC-BY-4.0 Desert Eagle by drcrazzie (modified) with first-person arms, see CREDITS.txt"),
         new("models/fp_m1014.glb", "Models/Weapons/fp_m1014.glb", "Weapon", "CC-BY-4.0 Benelli M4 by drollShark (modified) with first-person arms, see CREDITS.txt"),

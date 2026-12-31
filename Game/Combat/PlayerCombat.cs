@@ -34,6 +34,7 @@ public sealed class PlayerCombat
     private const float PelletWeakest = 0.2f;
     private const float PelletHeadFactor = 2f;
     // Size of the player's own flash against a guard's. The flame fills a little less than half of its picture. A gun that keeps firing would hide what it is fired at.
+    private const float PistolFlash = 2.6f;
     private const float SingleFlash = 2.3f;
     private const float AutomaticFlash = 2f;
     private const float QuietFlash = 0.25f;
@@ -303,7 +304,7 @@ public sealed class PlayerCombat
         Quaternion facing = Facing(player);
         if (fires)
         {
-            Sounds.PlayerShot(eye, Weapon.ShotSounds, Weapon.Definition.IsQuiet);
+            Sounds.PlayerShot(eye, Weapon.ShotSounds, Weapon.Definition.IsQuiet, Weapon.Definition.ShotVolume);
             Fire(eye, facing, world, focalScale);
         }
 
@@ -365,7 +366,8 @@ public sealed class PlayerCombat
         WeaponDefinition gun = Weapon.Definition;
         Vector3 direction = Vector3.Transform(Weapon.NextShotDirection(), facing);
         Vector3 muzzle = InWorld(View.MuzzleFromEye);
-        Effects.MuzzleFlash(muzzle, direction, (gun.IsQuiet ? QuietFlash : gun.Automatic ? AutomaticFlash : SingleFlash) * float.Lerp(1f, gun.Automatic ? AimedAutomatic : AimedSingle, Weapon.Aim));
+        float flash = gun.IsQuiet ? QuietFlash : gun.Automatic ? AutomaticFlash : gun.Feed == WeaponFeed.Pistol ? PistolFlash : SingleFlash;
+        Effects.MuzzleFlash(muzzle, direction, flash * float.Lerp(1f, gun.Automatic ? AimedAutomatic : AimedSingle, Weapon.Aim));
         _casings.Eject(InWorld(View.EjectionFromEye), Vector3.Transform(EjectionVelocity, facing), Sounds.Generation);
         ShotsFired++;
         _struck.Clear();

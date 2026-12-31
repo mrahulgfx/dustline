@@ -13,6 +13,7 @@
   "noiseMeters": 9,
   "isQuiet": true,
   "sound": "smg_sd",
+  "shotVolume": 1.0,
   "reloadSeconds": 1.75,
   "emptyReloadFactor": 1.35,
   "aimZoomDegrees": 17,

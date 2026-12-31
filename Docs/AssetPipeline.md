@@ -41,9 +41,11 @@ These hard-won art rules from the preserved Rust implementation apply directly t
 
 `Tools/AssetPipeline/Dustline.AssetPipeline.csproj` copies approved runtime assets from the preserved read-only `GameInRust/native/assets/` archive into `Assets/` and writes SHA-256 verification metadata to `Assets/asset-manifest.json`, preserving `Assets/CREDITS.txt` and keeping `Game` free of any runtime dependency on `GameInRust/`.
 
-Before importing, install the 35 approved weapon clips from
-`D:\Dustline-Pictures\Gun-Sounds\approved` in `Assets/Audio`. The importer checks
-and hashes each `GunAudio` file in place. See [Audio.md](Audio.md) for the local audio bank.
+Before importing, restore the weapon audio described in [Audio.md](Audio.md).
+Run `python Tools/saker.py` with `Assets/Models/Weapons/fp_m110.glb` present to build
+`fp_saker.glb` on a fresh checkout. This variant of D_U's credited M110 (CC BY 4.0)
+has a longer suppressor and darker finish. The importer checks the variant and
+the local `GunAudio` files in place.
 
 Run from the solution root whenever new approved assets are added to the import profile.
 

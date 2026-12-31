@@ -33,7 +33,7 @@ internal static class ArsenalTests
 
     public static void Register(TestRunner runner)
     {
-        runner.Run("Guns: the five of the rack have their approved names and numbers", NumbersAreApproved);
+        runner.Run("Guns: the six guns have their approved names and numbers", NumbersAreApproved);
         runner.Run("Guns: each kicks after its own kind, stays up, and shoots as straight as before", KicksAfterItsKind);
         runner.Run("Guns: every gun's sights line up with the eye", SightsLineUp);
         runner.Run("Guns: the fingers close round the front of the pistol's grip", PistolIsGripped);
@@ -50,8 +50,9 @@ internal static class ArsenalTests
     {
         (string, string, int, float, float, float, float, int)[] approved =
         [
-            ("m4a1", "LANNER", 30, 0.105f, 36f, 1.9f, 55f, 120), ("p226", "MERLIN", 15, 0.21f, 34f, 1.9f, 35f, 45), ("mp5", "SHIKRA", 30, 0.078f, 27f, 1.75f, 9f, 90),
-            ("m110", "ALTAI", 20, 0.3f, 96f, 2.1f, 24f, 40), ("m1014", "BUZZARD", 7, 0.26f, 19f, 0.62f, 60f, 28)
+            ("m4a1", "LANNER", 30, 0.105f, 36f, 1.9f, 55f, 120), ("eagle", "MERLIN", 7, 0.34f, 78f, 1.9f, 65f, 28), ("mp5", "SHIKRA", 30, 0.078f, 27f, 1.75f, 9f, 90),
+            ("m110", "ALTAI", 20, 0.3f, 96f, 2.1f, 24f, 40), ("m1014", "BUZZARD", 7, 0.26f, 19f, 0.62f, 60f, 28),
+            ("saker", "SAKER", 5, 0.92f, 125f, 2.4f, 22f, 20)
         ];
         AssertTrue(Rack.Value.Select(entry => (entry.Id, entry.Gun.Label, entry.Gun.MagazineCapacity, entry.Gun.SecondsPerShot, entry.Gun.Damage,
             entry.Gun.ReloadSeconds, entry.Gun.NoiseMeters, entry.Gun.ReserveRounds)).SequenceEqual(approved), "A gun differs from its approved numbers.");
@@ -76,12 +77,12 @@ internal static class ArsenalTests
             return (most, pitch, stray);
         }
 
-        // The pistol of Project IGI, as measured.
-        (float most, float stays, float straight) = Shot("p226");
-        AssertNear(most, 1.4f, 0.1f, "Kick of the pistol in degrees");
-        AssertNear(stays, 1f, 0.1f, "What stays of it");
+        // The heavy pistol kicks harder but keeps the previous accuracy.
+        (float most, float stays, float straight) = Shot("eagle");
+        AssertNear(most, 1.67f, 0.1f, "Kick of the pistol in degrees");
+        AssertNear(stays, 1.17f, 0.1f, "What stays of it");
         AssertNear(straight, 0.005f, 1e-5f, "A harder kick must not make the pistol less exact");
-        string[] byWeight = ["mp5", "m4a1", "p226", "m1014"];
+        string[] byWeight = ["mp5", "m4a1", "eagle", "m1014"];
         AssertTrue(byWeight.Zip(byWeight.Skip(1)).All(pair => Shot(pair.First).Most < Shot(pair.Second).Most * 0.8f), "Each has to kick clearly harder than the one before.");
     }
 
@@ -106,7 +107,7 @@ internal static class ArsenalTests
 
     private static void PistolIsGripped()
     {
-        (_, WeaponDefinition gun, LoadedModelAsset model) = Rack.Value.First(entry => entry.Id == "p226");
+        (_, WeaponDefinition gun, LoadedModelAsset model) = Rack.Value.First(entry => entry.Id == "eagle");
         var view = new FirstPersonWeapon(model, gun, 0);
         view.Update(new PlayerWeapon(gun), Step, Matrix4x4.Identity);
         // The last bones of the middle, ring and little finger lie in front of the grip or on its far side.
@@ -243,12 +244,12 @@ internal static class ArsenalTests
             return [.. sounds.Pending.Select(cue => cue.Name.TrimEnd('0', '1', '2', '3'))];
         }
 
-        AssertTrue(Heard("p226", 600).SequenceEqual(["mag_release", "clip_out", "clip_in", "slide_home"]), "A pistol sounds wrong.");
+        AssertTrue(Heard("eagle", 600).SequenceEqual(["mag_release", "clip_out", "clip_in", "slide_home"]), "A pistol sounds wrong.");
         AssertTrue(Heard("mp5", 600).SequenceEqual(["mag_release", "mag_out", "mag_in", "bolt_pull", "bolt"]), "The bolt of the SHIKRA is pulled by hand.");
         AssertTrue(Heard("m110", 600).SequenceEqual(["mag_release", "mag_out", "mag_in", "bolt"]), "The ALTAI has a catch to slap.");
         AssertTrue(Heard("m1014", 78).SequenceEqual(["shell_in", "shell_bolt", "shell_in"]), $"Shells sound wrong: {string.Join(", ", Heard("m1014", 78))}");
         // These recordings take about 80 ms to reach the contact, one tick longer than a magazine.
-        AssertTrue(!Heard("p226", 109).Contains("slide_home") && Heard("p226", 110).Contains("slide_home"),
+        AssertTrue(!Heard("eagle", 109).Contains("slide_home") && Heard("eagle", 110).Contains("slide_home"),
             "MERLIN slide cue must start on reload tick 110.");
         AssertTrue(!Heard("m1014", 35).Contains("shell_bolt") && Heard("m1014", 36).Contains("shell_bolt"),
             "BUZZARD bolt cue must start on reload tick 36.");
@@ -296,7 +297,7 @@ internal static class ArsenalTests
 
         combat.Equip(hasWholeRack: true);
         combat.Reset();
-        AssertTrue(Round(-1).SequenceEqual(["BUZZARD", "ALTAI", "SHIKRA", "MERLIN"]), "Backwards through the whole rack.");
+        AssertTrue(Round(-1).SequenceEqual(["SAKER", "BUZZARD", "ALTAI", "SHIKRA"]), "Backwards through the whole rack.");
         Take(combat, 1, player, world);
         combat.Update(Click, Step, player, world, 0.425f);
         AssertTrue(combat.Weapon.Magazine == 29, "The carbine fires.");
@@ -359,21 +360,28 @@ internal static class ArsenalTests
         combat.Equip(hasWholeRack: true);
         OutpostSession session = new(OutpostAssets.LoadLevel(), combat: combat);
         session.StartWaves(Dustline.Game.Configuration.Difficulty.Normal);
-        session.StepSimulation(Rest with { WeaponNumber = 4 }, Step);
-        for (int i = 0; i < 40; i++)
-        {
-            session.StepSimulation(Rest, Step);
-        }
+        CheckScope(4, 0.21f);
+        CheckScope(6, 0.13f);
 
-        int withGun = session.BuildRenderFrame().DynamicModels!.Length;
-        AssertTrue(combat.Weapon.Spread > 0.02f, "From the hip a telescope is no help.");
-        for (int i = 0; i < 60; i++)
+        void CheckScope(int key, float maximumAngle)
         {
-            session.StepSimulation(Rest with { Aim = true }, Step);
-        }
+            session.StepSimulation(Rest with { WeaponNumber = key }, Step);
+            for (int i = 0; i < 40; i++)
+            {
+                session.StepSimulation(Rest, Step);
+            }
 
-        AssertTrue(combat.Weapon.IsScoped && combat.Weapon.Spread < 0.0001f, "Through the telescope it shoots straight.");
-        AssertTrue(session.BuildRenderFrame().DynamicModels!.Length == withGun - 4, "Arms and gun are out of the picture.");
-        AssertTrue(combat.GunFieldOfViewRadians < 0.21f, "The telescope brings things closer.");
+            int withGun = session.BuildRenderFrame().DynamicModels!.Length;
+            AssertTrue(combat.Weapon.Spread > 0.02f, "From the hip a telescope is no help.");
+            for (int i = 0; i < 60; i++)
+            {
+                session.StepSimulation(Rest with { Aim = true }, Step);
+            }
+
+            AssertTrue(combat.Weapon.IsScoped && combat.Weapon.Spread < 0.0001f, "Through the telescope it shoots straight.");
+            AssertTrue(session.BuildRenderFrame().DynamicModels!.Length == withGun - 4, "Arms and gun are out of the picture.");
+            AssertTrue(combat.GunFieldOfViewRadians < maximumAngle, "The telescope brings things closer.");
+            AssertTrue(combat.Slot == key - 1 && combat.Weapon.Definition.IsQuiet, "A scoped rifle must be suppressed.");
+        }
     }
 }

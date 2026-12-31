@@ -37,7 +37,7 @@ internal static class ShotTests
         }
 
         float sum = 0f;
-        const int shots = 12;
+        int shots = Math.Min(12, combat.Weapon.Magazine);
         for (int shot = 0; shot < shots; shot++)
         {
             combat.Update(hold with { Fire = true, FirePressed = true }, Step, player, world, focalScale);
@@ -48,12 +48,6 @@ internal static class ShotTests
             {
                 combat.Update(hold, Step, player, world, focalScale);
             }
-
-            combat.Weapon.AddReserve(1);
-            if (combat.Weapon.Magazine < 2)
-            {
-                break;
-            }
         }
 
         return sum / shots;
@@ -61,9 +55,9 @@ internal static class ShotTests
 
     private static void FlashIsSeen()
     {
-        float pistol = FlashOf("p226", aim: false);
+        float pistol = FlashOf("eagle", aim: false);
         float rifle = FlashOf("m4a1", aim: false);
-        float aimed = FlashOf("p226", aim: true);
+        float aimed = FlashOf("eagle", aim: true);
         TestRunner.AssertTrue(pistol is > 0.42f and < 0.56f, $"The pistol's flash fills {pistol:P0} of the width.");
         // Ten a second of that size would hide what is being shot at, and hurt the eyes.
         TestRunner.AssertTrue(rifle is > 0.3f and < 0.42f, $"The rifle's flash fills {rifle:P0} of the width.");

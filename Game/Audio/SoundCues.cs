@@ -53,12 +53,13 @@ public sealed class SoundCues
     internal bool HasIndoorRifle { get; set; }
     internal bool HasGoshawkReports { get; set; }
 
-    internal void PlayerShot(Vector3 eye, string[] takes, bool isQuiet)
+    internal void PlayerShot(Vector3 eye, string[] takes, bool isQuiet, float volume)
     {
         // Only the rifle has a report of its own for rooms, with the room in it. Outside, the hills answer.
         bool isRoom = Indoors(eye);
         string report = HasIndoorRifle && isRoom && takes[0] == Takes.Rifle[0] ? "flow_indoor" : Take(takes);
-        Add(new(report, 0.55f, 0.90f + (Roll() * 0.08f), default, 0f, false, isRoom || isQuiet ? 0f : 1f));
+        float speed = (isQuiet ? 1f : 0.90f) + (Roll() * 0.08f);
+        Add(new(report, volume, speed, default, 0f, false, isRoom || isQuiet ? 0f : 1f));
     }
 
     internal void GuardShot(Vector3 muzzle, float distance)
@@ -68,8 +69,9 @@ public sealed class SoundCues
         string report = !HasGoshawkReports ? Take(Takes.GoshawkFar)
             : distance > reach ? "goshawk_distant"
             : isRoom ? "goshawk_indoor" : "goshawk_close";
-        // Leave even the suppressed SHIKRA above a nearby guard before distance attenuation.
-        Add(new(report, 0.17f, 0.85f + (Roll() * 0.1f), muzzle, reach, false, isRoom ? 0f : 1f));
+        // The distant take starts beyond half volume. The two fallback recordings are hotter.
+        float volume = !HasGoshawkReports ? 0.29f : distance > reach ? 0.43f : 0.34f;
+        Add(new(report, volume, 0.83f + (Roll() * 0.08f), muzzle, reach, false, isRoom ? 0f : 1f));
     }
 
     internal float Roll() => _random.NextSingle();

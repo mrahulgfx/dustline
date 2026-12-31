@@ -43,6 +43,9 @@ public sealed class WeaponDefinition
     /// <summary>Name of its shots among the sounds, without the number of the take.</summary>
     public string Sound { get; init; } = string.Empty;
 
+    /// <summary>Local playback gain, independent of the distance at which guards notice the shot.</summary>
+    public float ShotVolume { get; init; } = 0.55f;
+
     /// <summary>An empty magazine falls out by itself.</summary>
     public bool DropsMagazine { get; init; }
 
@@ -120,6 +123,7 @@ public sealed class WeaponDefinition
         Within(ResupplyRounds, 0, 5000, nameof(ResupplyRounds));
         Within(Pellets, 1, 20, nameof(Pellets));
         Require(!string.IsNullOrWhiteSpace(Sound), nameof(Sound), "Must name a sound.");
+        Within(ShotVolume, 0f, 1f, nameof(ShotVolume));
         Require(Feed != WeaponFeed.Pistol || (MagazineWell.Length == 3 && MagazineWell.All(float.IsFinite)), nameof(MagazineWell),
             "A pistol needs the way out of its grip as [x, y, z].");
         Within(Damage, 0f, 1000f, nameof(Damage));

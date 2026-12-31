@@ -59,38 +59,45 @@ Numbers come from `GameInRust/native/src/`.
 
 ## Installed weapon mix
 
-All six guns use the approved local recordings. The C# mix supersedes the historical
-weapon levels above. Only shot playback runs lower for a heavier sound. Fire intervals,
-the simulation and hand animations are unchanged.
+The current C# mix supersedes the historical weapon levels above. Playback speed affects
+the sound alone. AI hearing still uses each weapon's noise radius.
 
-- Player shots use gain 0.55 and speed 0.90â€“0.98. LANNER uses `flow_indoor` in a room
-  when present. Otherwise it uses one of its three rifle takes.
-- GOSHAWK uses gain 0.17 and speed 0.85â€“0.95. Beyond 15 m it plays `goshawk_distant`.
-  At 15 m or closer it plays `goshawk_close` outside and `goshawk_indoor` inside.
-  Missing any of these three switches guards alone to `goshawk_far0` and `goshawk_far1`.
-- XAudio2 adds outdoor reverb except for SHIKRA and ALTAI. Indoors there is no reverb send.
-- Reload sounds start 60 ms before their contact targets. MERLIN's slide and BUZZARD's bolt
-  need 80 ms. With empty and partial reloads at 60 Hz, the largest change in contact onset
-  from the original bank was 7.7 ms. The check uses a 3 ms energy window crossing 20% of
-  its maximum at each cue's playback speed.
+| Weapon | Gain | Playback speed | Outdoor echo |
+|---|---:|---:|---|
+| LANNER, MERLIN, BUZZARD | 0.55 | 0.90–0.98 | Yes |
+| SHIKRA | 1.00 | 1.00–1.08 | No |
+| ALTAI | 0.65 | 1.00–1.08 | No |
+| SAKER | 0.60 | 1.00–1.08 | No |
+| GOSHAWK nearby / beyond 15 m / fallback | 0.34 / 0.43 / 0.29 | 0.83–0.91 | Yes |
 
-Offline checks used the Windows reverb impulse response, centred sources and no radio.
-At 5 m and midpoint pitch, LANNER take 0 exceeded GOSHAWK by 16.4 dB outdoors and
-the player's room report led by 13.4 dB indoors (loudest sliding 10 ms). Across all
-five player guns and guard variants sampled at 0.01 playback speed increments, the
-minimum lead was 4.9 dB for an isolated shot. Simultaneous fire can add up.
-MERLIN take 0 reached the last 10 ms block above âˆ’20 dB at 470 ms outdoors.
-The five-shot LANNER test dropped at least 6.3 dB between shots at speeds 0.90, 0.94 and 0.98.
+`shotVolume` in the weapon definition controls local gain. The quiet guns play a little
+faster to keep the attack distinct. SAKER combines local .30-06 and Blackout recordings
+with a mechanical action. MERLIN uses the new `magnum` takes. The old pistol files remain intact.
+
+In rooms there is no reverb send. LANNER uses `flow_indoor` there when available.
+GOSHAWK uses `goshawk_distant` beyond 15 m and `goshawk_close` or `goshawk_indoor`
+at closer ranges. If any of those are absent it uses `goshawk_far0` and `goshawk_far1`.
+The distant recording starts beyond half volume. The fallback recordings need less gain.
+
+At midpoint pitch, close GOSHAWK gained 6.1 dB and distant GOSHAWK gained 8.6 dB
+over the previous mix (loudest sliding 10 ms). All six player weapons led individual
+guard shots by at least 2.6 dB on that measure, including SHIKRA. The offline check
+sampled speeds at 0.01 intervals with centred sources, the Windows reverb impulse and
+no radio. Multiple guards firing together can be louder.
+
+Reload cues lead contact by 60 ms except for MERLIN's slide and BUZZARD's bolt, which
+lead by 80 ms. The new MERLIN keeps the previous reload duration.
 
 ## Assets and checks
 
 Git ignores the Ogg files. Restore the 35 approved files from
-`D:\Dustline-Pictures\Gun-Sounds\approved` to `Assets/Audio` before importing or building.
-The importer checks those files in place. It still copies the remaining `AudioNames`
-from the Rust archive. The three original Flow files are also separate local assets.
-The source lists for the CC0 recordings are `sources.txt`, `sources2.txt` and
-`heavy-sources.txt` in the same Gun-Sounds folder. See `mix-check.csv` and
-`reload-check.csv` for the installed levels and timing.
+`D:\Dustline-Pictures\Gun-Sounds\approved` and the six additional takes from
+`D:\Dustline-Pictures\Gun-Sounds\combat\proposal` into `Assets/Audio`.
+The latter folder contains only new files. The importer checks these 41 files in
+place and still copies the remaining `AudioNames` from the Rust archive. The three
+Flow files are separate local assets. See `combat/sources.txt` for the additional
+CC0 sources and `combat/mix.csv` for the levels. Run the local `combat/sounds.py`
+from the Gun-Sounds folder to regenerate the new takes there.
 
 Run `dotnet Tests/bin/Release/net10.0-windows/Dustline.Tests.dll audio` after the Release build.
 For a listening pass use `Dustline.bat --window` while holding the shared GPU lock.

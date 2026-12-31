@@ -180,18 +180,20 @@ internal static class AudioTests
         sounds.GuardShot(Ear.WorldPosition, 15f);
         sounds.GuardShot(Ear.WorldPosition, 15.1f);
         sounds.GuardShot(room, 5f);
-        sounds.PlayerShot(room, Takes.Rifle, isQuiet: false);
+        sounds.PlayerShot(room, Takes.Rifle, isQuiet: false, volume: 0.55f);
         sounds.HasGoshawkReports = false;
         sounds.GuardShot(room, 5f);
-        sounds.PlayerShot(room, Takes.Rifle, isQuiet: false);
+        sounds.PlayerShot(room, Takes.Rifle, isQuiet: false, volume: 0.55f);
         sounds.HasIndoorRifle = false;
-        sounds.PlayerShot(room, Takes.Rifle, isQuiet: false);
+        sounds.PlayerShot(room, Takes.Rifle, isQuiet: false, volume: 0.55f);
         var cues = sounds.Pending;
         AssertTrue(cues.Count == 7 && cues[0].Name == "goshawk_close" && cues[1].Name == "goshawk_distant"
             && cues[2].Name == "goshawk_indoor" && cues[3].Name == "flow_indoor"
             && Takes.GoshawkFar.Contains(cues[4].Name) && cues[5].Name == "flow_indoor"
             && Takes.Rifle.Contains(cues[6].Name), "Wrong rifle report.");
-        AssertTrue(cues[0].Volume <= cues[3].Volume / 3f, "Guard gain would mask a suppressed player shot.");
+        AssertNear(cues[0].Volume, 0.34f, 1e-6f, "Close guard level");
+        AssertTrue(cues[1].Volume > cues[0].Volume && cues[1].Volume < cues[3].Volume,
+            "Distant guards need compensation while the player stays louder.");
     }
 
     private static void Echoes()
@@ -207,12 +209,12 @@ internal static class AudioTests
             return Enumerable.Range(0, AudioMixer.Slots).Where(slot => output.Names[slot] is not (null or "wind")).Max(slot => output.Echoes[slot]);
         }
 
-        AssertTrue(EchoOf(sounds => sounds.PlayerShot(outside, Takes.Rifle, false)) == 1f, "A rifle has to echo outside.");
-        AssertTrue(EchoOf(sounds => sounds.PlayerShot(outside, ["pistol0"], false)) == 1f, "A pistol has to echo outside.");
+        AssertTrue(EchoOf(sounds => sounds.PlayerShot(outside, Takes.Rifle, false, 0.55f)) == 1f, "A rifle has to echo outside.");
+        AssertTrue(EchoOf(sounds => sounds.PlayerShot(outside, ["magnum0"], false, 0.55f)) == 1f, "A pistol has to echo outside.");
         AssertTrue(EchoOf(sounds => sounds.GuardShot(outside, 5f)) == 1f, "A guard's shot has to echo outside.");
-        AssertTrue(EchoOf(sounds => sounds.PlayerShot(room, Takes.Rifle, false)) == 0f, "The recording for rooms has its own echo.");
+        AssertTrue(EchoOf(sounds => sounds.PlayerShot(room, Takes.Rifle, false, 0.55f)) == 0f, "The recording for rooms has its own echo.");
         AssertTrue(EchoOf(sounds => sounds.GuardShot(room, 5f)) == 0f, "A guard's shot in a room has its own echo.");
-        AssertTrue(EchoOf(sounds => sounds.PlayerShot(outside, ["smg_sd0"], true)) == 0f, "A quiet gun does not echo.");
+        AssertTrue(EchoOf(sounds => sounds.PlayerShot(outside, ["smg_sd0"], true, 1f)) == 0f, "A quiet gun does not echo.");
         AssertTrue(EchoOf(sounds => sounds.Play("mag_in", 0.6f)) == 0f, "Only shots echo.");
     }
 
@@ -318,12 +320,12 @@ internal static class AudioTests
             "wind", "radio", "slide", "thud", "whiz", "empty", "mag_release", "mag_out", "mag_in", "bolt",
             "say_body0", "say_contact0", "say_cover0", "say_death0", "say_down0", "say_hurt0", "say_lost0", "say_reload0", "say_what0",
             .. Takes.Rifle, "rifle_far0", "rifle_far1", .. Takes.GoshawkFar, "goshawk_close", "goshawk_distant", "goshawk_indoor",
-            "pistol0", "pistol1", "pistol2", "smg_sd0", "smg_sd1", "smg_sd2", "marksman0", "marksman1", "marksman2",
+            "pistol0", "pistol1", "pistol2", "magnum0", "magnum1", "magnum2", "sniper0", "sniper1", "sniper2", "smg_sd0", "smg_sd1", "smg_sd2", "marksman0", "marksman1", "marksman2",
             "shotgun0", "shotgun1", "shotgun2", "clip_out", "clip_in", "slide_home", "draw", "bolt_pull", "shell_bolt", .. Takes.ShellIn,
             .. Takes.Fall, .. Takes.Shell, .. Takes.Step, .. Takes.StepSand,
             .. Takes.Stone, .. Takes.Glass, .. Takes.Earth, .. Takes.Metal, .. Takes.Body, .. Takes.Head, .. Takes.Ricochet,
             .. Directory.GetFiles(root, "talk*.ogg").Select(path => Path.GetFileNameWithoutExtension(path))];
-        AssertTrue(names.Distinct().Count() == 148, "Incomplete Outpost audio bank.");
+        AssertTrue(names.Distinct().Count() == 154, "Incomplete Outpost audio bank.");
         foreach (string name in names)
         {
             using var clip = XAudioOutput.Decode(Path.Combine(root, name + ".ogg"));

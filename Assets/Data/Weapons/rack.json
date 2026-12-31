@@ -1,7 +1,7 @@
 {
-  // Every gun of the player in the order of the keys 1 to 5. The waves hand out the whole rack.
-  // The owner took ak, eagle and m249 out on 31 December 2026. Their files stay, and a name here brings one back.
-  "guns": ["m4a1", "p226", "mp5", "m110", "m1014"],
+  // Every gun of the player in the order of the keys 1 to 6. The waves hand out the whole rack.
+  // The remaining weapon files are available for the editor.
+  "guns": ["m4a1", "eagle", "mp5", "m110", "m1014", "saker"],
   // What the player carries into a mission.
-  "carried": ["m4a1", "p226", "mp5"]
+  "carried": ["m4a1", "eagle", "mp5"]
 }
