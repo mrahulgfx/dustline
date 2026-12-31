@@ -1,6 +1,7 @@
 using Dustline.Engine.Animation;
 using Dustline.Engine.Resources.Models;
 using Dustline.Game.Characters.Soldiers;
+using Dustline.Game.Weapons;
 
 namespace Dustline.Game.World;
 
@@ -18,20 +19,29 @@ public sealed record OutpostCharacters(List<LoadedModelAsset> Models, IReadOnlyL
 
         List<LoadedModelAsset> models = LoadRifle(assetsRoot);
         Skeleton rifle = models[0].Skeleton!;
+        foreach (string id in placement.Soldiers.Select(entry => entry.ModelId).Distinct(StringComparer.Ordinal))
+        {
+            models.Add(GlbModelLoader.LoadFromFile(Path.Combine(assetsRoot, "Models", "Characters", id + ".glb"), id));
+        }
+
+        var gun = WeaponDefinition.Load(Path.Combine(assetsRoot, "Data", "Weapons", "ak.json"));
+        int guardRifle = models.Count;
+        AddGuardRifle(assetsRoot, gun.ModelId, models);
+        var guardGrip = new WeaponGrip
+        {
+            Left = gun.LeftFingers, Right = gun.RightFingers, Magazine = gun.MagazineFingers,
+            Open = gun.OpenFingers, Relaxed = gun.RelaxedFingers,
+            LeftOffset = gun.LeftOffset, RightOffset = gun.RightOffset, MagazineOffset = gun.MagazineOffset
+        };
         var soldiers = new List<Soldier>();
         foreach (var entry in placement.Soldiers)
         {
             int body = models.FindIndex(model => model.AssetPath == entry.ModelId);
-            if (body < 0)
-            {
-                body = models.Count;
-                models.Add(GlbModelLoader.LoadFromFile(
-                    Path.Combine(assetsRoot, "Models", "Characters", entry.ModelId + ".glb"), entry.ModelId));
-            }
-
+            int weapon = entry.Hostile ? guardRifle : 0;
             Skeleton skeleton = models[body].Skeleton!;
-            var rig = new SoldierRig(skeleton, rifle, grip, clips, startSeconds: soldiers.Count * 3.7f, unarmed: entry.Unarmed);
-            soldiers.Add(new Soldier(rig, skeleton, body, rifleModel: 0, entry));
+            var rig = new SoldierRig(skeleton, models[weapon].Skeleton!, entry.Hostile ? guardGrip : grip, clips,
+                startSeconds: soldiers.Count * 3.7f, unarmed: entry.Unarmed);
+            soldiers.Add(new Soldier(rig, skeleton, body, weapon, entry));
         }
 
         // The first soldier's body, relaxed and with empty hands.
@@ -45,7 +55,22 @@ public sealed record OutpostCharacters(List<LoadedModelAsset> Models, IReadOnlyL
         };
     }
 
-    /// <summary>The soldiers' rifle: its body and, because it leaves the rifle in a reload, the magazine as a model of its own.</summary>
+    private static void AddGuardRifle(string root, string id, List<LoadedModelAsset> models)
+    {
+        var gun = GlbModelLoader.LoadFromFile(Path.Combine(root, "Models", "Weapons", id + ".glb"), id);
+        // Keep the weapon sockets but leave the first-person arms and their skin out of the guard model.
+        var sockets = gun.Skeleton! with { Joints = [], InverseBinds = [] };
+        var parts = FirstPersonWeapon.SplitModel(gun);
+        void Add(string name, IReadOnlyList<ModelPrimitivePart> meshes) =>
+            models.Add(new LoadedModelAsset(id + name, [new ModelLodLevel(0, meshes)], gun.LocalBounds, gun.EmbeddedTextures)
+            {
+                Skeleton = sockets
+            });
+        Add("_body", [.. parts[1].LodLevels[0].Parts, .. parts[2].LodLevels[0].Parts]);
+        Add("_magazine", parts[3].LodLevels[0].Parts);
+    }
+
+    /// <summary>Loads the friendly soldier's rifle and its detachable magazine.</summary>
     public static List<LoadedModelAsset> LoadRifle(string assetsRoot)
     {
         LoadedModelAsset whole = GlbModelLoader.LoadFromFile(Path.Combine(assetsRoot, "Models", "Weapons", "rifle.glb"), "rifle");

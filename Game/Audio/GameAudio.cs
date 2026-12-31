@@ -28,9 +28,10 @@ internal sealed class GameAudio : IDisposable
         _sounds.Rooms = session.Level.Environment.Rooms;
         string directory = Path.Combine(OutpostAssets.Root, "Audio");
         // Runtime audio is distributed separately from the source checkout.
-        _sounds.HasFlowReports = File.Exists(Path.Combine(directory, "flow_close.ogg"))
-            && File.Exists(Path.Combine(directory, "flow_distant.ogg"))
-            && File.Exists(Path.Combine(directory, "flow_indoor.ogg"));
+        _sounds.HasIndoorRifle = File.Exists(Path.Combine(directory, "flow_indoor.ogg"));
+        _sounds.HasGoshawkReports = File.Exists(Path.Combine(directory, "goshawk_close.ogg"))
+            && File.Exists(Path.Combine(directory, "goshawk_distant.ogg"))
+            && File.Exists(Path.Combine(directory, "goshawk_indoor.ogg"));
         try
         {
             _output = open is null ? new XAudioOutput(directory) : open();

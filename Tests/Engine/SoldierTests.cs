@@ -20,6 +20,7 @@ internal static class SoldierTests
         runner.Run("Animation: a limb bends to a goal in reach and never stretches", LimbReach);
         runner.Run("Animation: bones compose like their matrices", BoneComposition);
         runner.Run("Soldiers: skins load with three detail levels and weights that add up", SkinsLoad);
+        runner.Run("Soldiers: only hostile guards carry GOSHAWK with a separate magazine", GuardRifles);
         runner.Run("Soldiers: broken movement and placement files are rejected", BrokenFiles);
         runner.Run("Soldiers: a patrol keeps its speed, its feet planted and both hands on the rifle", PatrolIsSound);
         runner.Run("Soldiers: hands stay on the rifle and it points where they aim, in every stance", HandsStayOn);
@@ -59,6 +60,22 @@ internal static class SoldierTests
         Vector3 byBones = (parent * child).Apply(point);
         Vector3 byMatrices = Vector3.Transform(point, child.ToMatrix() * parent.ToMatrix());
         TestRunner.AssertNear(Vector3.Distance(byBones, byMatrices), 0f, 1e-5f, "Composition");
+    }
+
+    private static void GuardRifles()
+    {
+        var characters = Characters.Value;
+        foreach (Soldier soldier in characters.Soldiers.Where(s => s.Models.Count > 1))
+        {
+            var body = characters.Models[soldier.Models[1].ModelIndex];
+            var magazine = characters.Models[soldier.Models[2].ModelIndex];
+            string id = soldier.IsHostile ? "fp_ak" : "rifle";
+            TestRunner.AssertTrue(body.AssetPath == id + "_body" && magazine.AssetPath == id + "_magazine",
+                "Wrong rifle or magazine for this soldier.");
+            TestRunner.AssertTrue(body.LodLevels[0].Parts.All(p => p.Influences.Length == 0)
+                && magazine.LodLevels[0].Parts.Any(p => p.Name.Contains("magazine", StringComparison.Ordinal)),
+                "A guard rifle must have a detachable magazine and no first-person arms.");
+        }
     }
 
     private static void SkinsLoad()

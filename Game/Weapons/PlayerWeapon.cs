@@ -297,10 +297,10 @@ public sealed class PlayerWeapon
             return;
         }
 
-        // The recordings lead hand contact by 60 ms (game.rs).
-        void At(float part, string name)
+        // Most contacts start 60 ms into the recording. The slide and shell bolt start near 80 ms.
+        void At(float part, string name, float leadSeconds = 0.06f)
         {
-            float left = ((1f - part) * ReloadSeconds) + 0.06f;
+            float left = ((1f - part) * ReloadSeconds) + leadSeconds;
             if (_reloadLeft > left && _reloadLeft - deltaSeconds <= left)
             {
                 Sounds?.Play(name, 0.6f, 1.07f - (LowerPerSlot * _slot));
@@ -313,7 +313,7 @@ public sealed class PlayerWeapon
                 At(0.7f, Takes.ShellIn[_dice.Next(Takes.ShellIn.Length)]);
                 if (IsDry)
                 {
-                    At(0.8f, "shell_bolt");
+                    At(ReloadMotion.ShellBoltHome, "shell_bolt", 0.08f);
                 }
 
                 break;
@@ -322,7 +322,7 @@ public sealed class PlayerWeapon
                 At(0.63f, "clip_in");
                 if (IsDry)
                 {
-                    At(0.74f, "slide_home");
+                    At(0.74f, "slide_home", 0.08f);
                 }
 
                 break;

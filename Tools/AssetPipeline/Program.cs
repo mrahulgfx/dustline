@@ -13,9 +13,8 @@ internal static class Program
 {
     private static readonly string[] AudioNames =
     [
-        "wind", "radio", "empty", "mag_release", "mag_out", "mag_in",
-        "bolt", "slide", "whiz", "thud", "rifle0", "rifle1",
-        "rifle2", "rifle_far0", "rifle_far1", "hit_earth0", "hit_earth1", "hit_earth2",
+        "wind", "radio", "slide", "whiz", "thud",
+        "rifle_far0", "rifle_far1", "hit_earth0", "hit_earth1", "hit_earth2",
         "hit_earth3", "hit_stone0", "hit_stone1", "hit_stone2", "hit_stone3", "hit_metal0",
         "hit_metal1", "hit_metal2", "hit_metal3", "hit_metal4", "hit_glass0", "hit_glass1",
         "hit_glass2", "hit_body0", "hit_body1", "hit_body2", "hit_body3", "hit_head0",
@@ -33,15 +32,23 @@ internal static class Program
         "talk6_8_0", "talk6_8_1", "talk6_8_2", "talk6_8_3", "talk7_9_0", "talk7_9_1",
         "talk7_9_2", "talk8_3_0", "talk8_3_1", "talk8_3_2", "talk9_8_0", "talk9_8_1",
         "talk9_8_2", "talk9_8_3", "talk9_8_4", "talk9_8_5", "music_menu",
-        "draw", "clip_out", "clip_in", "slide_home", "bolt_pull", "cover", "belt", "shell_bolt",
-        "shell_in0", "shell_in1", "shell_in2", "shell_in3", "pistol0", "pistol1", "pistol2", "ak0", "ak1", "ak2",
-        "smg_sd0", "smg_sd1", "smg_sd2", "marksman0", "marksman1", "marksman2", "eagle0", "eagle1", "eagle2",
-        "shotgun0", "shotgun1", "shotgun2", "lmg0", "lmg1", "lmg2"
+        "cover", "belt", "ak0", "ak1", "ak2", "eagle0", "eagle1", "eagle2", "lmg0", "lmg1", "lmg2"
+    ];
+
+    // The archive predates these mixes. Verify the installed copies instead of overwriting them.
+    private static readonly string[] GunAudio =
+    [
+        "rifle0", "rifle1", "rifle2", "pistol0", "pistol1", "pistol2", "smg_sd0", "smg_sd1", "smg_sd2",
+        "marksman0", "marksman1", "marksman2", "shotgun0", "shotgun1", "shotgun2",
+        "goshawk_close", "goshawk_distant", "goshawk_indoor", "goshawk_far0", "goshawk_far1",
+        "mag_release", "mag_out", "mag_in", "bolt", "bolt_pull", "clip_out", "clip_in", "slide_home",
+        "shell_in0", "shell_in1", "shell_in2", "shell_in3", "shell_bolt", "draw", "empty"
     ];
 
     private static readonly ImportEntry[] ApprovedOutpost07Entries =
     [
         .. AudioNames.Select(name => new ImportEntry($"sounds/{name}.ogg", $"Audio/{name}.ogg", "Audio", "Approved Dustline gameplay and radio audio")),
+        .. GunAudio.Select(name => new ImportEntry(null, $"Audio/{name}.ogg", "Audio", "Dustline weapons, CC0 recordings")),
 
         new(null, "Audio/flow_close.ogg", "Audio", "Google Flow, close rifle report"),
         new(null, "Audio/flow_distant.ogg", "Audio", "Google Flow, distant rifle report"),

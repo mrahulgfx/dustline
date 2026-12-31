@@ -247,6 +247,11 @@ internal static class ArsenalTests
         AssertTrue(Heard("mp5", 600).SequenceEqual(["mag_release", "mag_out", "mag_in", "bolt_pull", "bolt"]), "The bolt of the SHIKRA is pulled by hand.");
         AssertTrue(Heard("m110", 600).SequenceEqual(["mag_release", "mag_out", "mag_in", "bolt"]), "The ALTAI has a catch to slap.");
         AssertTrue(Heard("m1014", 78).SequenceEqual(["shell_in", "shell_bolt", "shell_in"]), $"Shells sound wrong: {string.Join(", ", Heard("m1014", 78))}");
+        // These recordings take about 80 ms to reach the contact, one tick longer than a magazine.
+        AssertTrue(!Heard("p226", 109).Contains("slide_home") && Heard("p226", 110).Contains("slide_home"),
+            "MERLIN slide cue must start on reload tick 110.");
+        AssertTrue(!Heard("m1014", 35).Contains("shell_bolt") && Heard("m1014", 36).Contains("shell_bolt"),
+            "BUZZARD bolt cue must start on reload tick 36.");
     }
 
     private static readonly Lazy<PlayerCombat> Whole = new(() => PlayerCombat.LoadRack(OutpostAssets.Root, [], new ShotTargets([])));

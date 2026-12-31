@@ -22,7 +22,7 @@ internal static class AudioTests
         runner.Run("Audio: reach, stereo direction, volumes and indoor wind", Levels);
         runner.Run("Audio: radio order, ducking, release and restart", Radio);
         runner.Run("Audio: one report per shot across empty and multi-step draws", Shots);
-        runner.Run("Audio: rifle distance, rooms and original fallback", Reports);
+        runner.Run("Audio: GOSHAWK distance, rooms, fallbacks and player priority", Reports);
         runner.Run("Audio: shots outside echo, those in rooms, quiet ones and everything else do not", Echoes);
         runner.Run("Audio: wound, fatal hit and fall", GuardHits);
         runner.Run("Audio: dry and tactical reload contacts", Reload);
@@ -168,7 +168,7 @@ internal static class AudioTests
         var squad = session.Squad!;
         squad.Fire(squad.PlayerEye + new Vector3(0, 0, 10), squad.PlayerEye, false);
         audio.Draw(Ear);
-        AssertTrue(output.Find("whiz") >= 0 && output.Find("flow_close") >= 0, "Missing guard report or miss.");
+        AssertTrue(output.Find("whiz") >= 0 && output.Find("goshawk_close") >= 0, "Missing guard report or miss.");
     }
 
     private static void Reports()
@@ -181,13 +181,17 @@ internal static class AudioTests
         sounds.GuardShot(Ear.WorldPosition, 15.1f);
         sounds.GuardShot(room, 5f);
         sounds.PlayerShot(room, Takes.Rifle, isQuiet: false);
-        sounds.HasFlowReports = false;
+        sounds.HasGoshawkReports = false;
         sounds.GuardShot(room, 5f);
         sounds.PlayerShot(room, Takes.Rifle, isQuiet: false);
+        sounds.HasIndoorRifle = false;
+        sounds.PlayerShot(room, Takes.Rifle, isQuiet: false);
         var cues = sounds.Pending;
-        AssertTrue(cues.Count == 6 && cues[0].Name == "flow_close" && cues[1].Name == "flow_distant"
-            && cues[2].Name == "flow_indoor" && cues[3].Name == "flow_indoor"
-            && Takes.RifleFar.Contains(cues[4].Name) && Takes.Rifle.Contains(cues[5].Name), "Wrong rifle report.");
+        AssertTrue(cues.Count == 7 && cues[0].Name == "goshawk_close" && cues[1].Name == "goshawk_distant"
+            && cues[2].Name == "goshawk_indoor" && cues[3].Name == "flow_indoor"
+            && Takes.GoshawkFar.Contains(cues[4].Name) && cues[5].Name == "flow_indoor"
+            && Takes.Rifle.Contains(cues[6].Name), "Wrong rifle report.");
+        AssertTrue(cues[0].Volume <= cues[3].Volume / 3f, "Guard gain would mask a suppressed player shot.");
     }
 
     private static void Echoes()
@@ -313,10 +317,13 @@ internal static class AudioTests
         string[] names = ["flow_close", "flow_distant", "flow_indoor",
             "wind", "radio", "slide", "thud", "whiz", "empty", "mag_release", "mag_out", "mag_in", "bolt",
             "say_body0", "say_contact0", "say_cover0", "say_death0", "say_down0", "say_hurt0", "say_lost0", "say_reload0", "say_what0",
-            .. Takes.Rifle, .. Takes.RifleFar, .. Takes.Fall, .. Takes.Shell, .. Takes.Step, .. Takes.StepSand,
+            .. Takes.Rifle, "rifle_far0", "rifle_far1", .. Takes.GoshawkFar, "goshawk_close", "goshawk_distant", "goshawk_indoor",
+            "pistol0", "pistol1", "pistol2", "smg_sd0", "smg_sd1", "smg_sd2", "marksman0", "marksman1", "marksman2",
+            "shotgun0", "shotgun1", "shotgun2", "clip_out", "clip_in", "slide_home", "draw", "bolt_pull", "shell_bolt", .. Takes.ShellIn,
+            .. Takes.Fall, .. Takes.Shell, .. Takes.Step, .. Takes.StepSand,
             .. Takes.Stone, .. Takes.Glass, .. Takes.Earth, .. Takes.Metal, .. Takes.Body, .. Takes.Head, .. Takes.Ricochet,
             .. Directory.GetFiles(root, "talk*.ogg").Select(path => Path.GetFileNameWithoutExtension(path))];
-        AssertTrue(names.Distinct().Count() == 121, "Incomplete Outpost audio bank.");
+        AssertTrue(names.Distinct().Count() == 148, "Incomplete Outpost audio bank.");
         foreach (string name in names)
         {
             using var clip = XAudioOutput.Decode(Path.Combine(root, name + ".ogg"));

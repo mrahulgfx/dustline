@@ -57,39 +57,40 @@ Numbers come from `GameInRust/native/src/`.
   toward 0.3 at 3.5 per second, recovering at 1 per second. Playback uses actual
   clip completion instead of subtitle durations.
 
-## Echo
+## Installed weapon mix
 
-Shots outside echo: the player's and the guards', but not from quiet guns, and not in rooms, whose recording has its own. `XAudioOutput` sends them to Windows' own reverb as well. No file is changed and no package was added.
+All six guns use the approved local recordings. The C# mix supersedes the historical
+weapon levels above. Only shot playback runs lower for a heavier sound. Fire intervals,
+the simulation and hand animations are unchanged.
 
-Measured on 31 December 2026 with a level meter in the same graph, time until the sound is 20 dB below its loudest 10 ms:
+- Player shots use gain 0.55 and speed 0.90–0.98. LANNER uses `flow_indoor` in a room
+  when present. Otherwise it uses one of its three rifle takes.
+- GOSHAWK uses gain 0.17 and speed 0.85–0.95. Beyond 15 m it plays `goshawk_distant`.
+  At 15 m or closer it plays `goshawk_close` outside and `goshawk_indoor` inside.
+  Missing any of these three switches guards alone to `goshawk_far0` and `goshawk_far1`.
+- XAudio2 adds outdoor reverb except for SHIKRA and ALTAI. Indoors there is no reverb send.
+- Reload sounds start 60 ms before their contact targets. MERLIN's slide and BUZZARD's bolt
+  need 80 ms. With empty and partial reloads at 60 Hz, the largest change in contact onset
+  from the original bank was 7.7 ms. The check uses a 3 ms energy window crossing 20% of
+  its maximum at each cue's playback speed.
 
-| | Without | With echo |
-|---|---:|---:|
-| `rifle0` | 0.22 s | 0.49 s |
-| `flow_close` | 0.12 s | 0.51 s |
-| `pistol0` | 0.03 s | 0.26 s |
-
-In a burst at 570 rounds a minute the sound still drops by 9 dB between shots, 18 dB without echo.
-
-## Flow rifle previews
-
-With all three local Flow clips installed, a guard within the original 15 m half-volume
-distance uses the close report, or the indoor report if firing inside a room. Beyond
-15 m the distant take plays. The indoor report also covers the player inside a room.
-Outdoor player shots keep the three original randomized takes. The existing gain, pitch,
-panning and ducking rules still apply. If any of these clips are absent, the original
-rifle selection applies to everyone.
+Offline checks used the Windows reverb impulse response, centred sources and no radio.
+At 5 m and midpoint pitch, LANNER take 0 exceeded GOSHAWK by 16.4 dB outdoors and
+the player's room report led by 13.4 dB indoors (loudest sliding 10 ms). Across all
+five player guns and guard variants sampled at 0.01 playback speed increments, the
+minimum lead was 4.9 dB for an isolated shot. Simultaneous fire can add up.
+MERLIN take 0 reached the last 10 ms block above −20 dB at 470 ms outdoors.
+The five-shot LANNER test dropped at least 6.3 dB between shots at speeds 0.90, 0.94 and 0.98.
 
 ## Assets and checks
 
-The 118 original Ogg files, including all 49 available mission lines, are ignored by Git.
-For another checkout, copy each stem in `AudioNames` in `Tools/AssetPipeline/Program.cs`
-from `GameInRust/native/assets/sounds/<stem>.ogg` to `Assets/Audio/<stem>.ogg` byte for byte
-before building. Also copy the separate Google Flow exports `flow_close.ogg`,
-`flow_distant.ogg` and `flow_indoor.ogg` into `Assets/Audio` for the full 121-file bank
-required by the audio tests and asset pipeline. These are trimmed, level-adjusted 44.1 kHz
-Vorbis versions of previews 01–03, with a high-frequency rolloff on the distant shot
-and a shortened indoor decay for automatic fire. No raw voice sources are required. The full import tool needs the complete archive.
+Git ignores the Ogg files. Restore the 35 approved files from
+`D:\Dustline-Pictures\Gun-Sounds\approved` to `Assets/Audio` before importing or building.
+The importer checks those files in place. It still copies the remaining `AudioNames`
+from the Rust archive. The three original Flow files are also separate local assets.
+The source lists for the CC0 recordings are `sources.txt`, `sources2.txt` and
+`heavy-sources.txt` in the same Gun-Sounds folder. See `mix-check.csv` and
+`reload-check.csv` for the installed levels and timing.
 
 Run `dotnet Tests/bin/Release/net10.0-windows/Dustline.Tests.dll audio` after the Release build.
 For a listening pass use `Dustline.bat --window` while holding the shared GPU lock.

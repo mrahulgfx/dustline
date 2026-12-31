@@ -41,7 +41,11 @@ These hard-won art rules from the preserved Rust implementation apply directly t
 
 `Tools/AssetPipeline/Dustline.AssetPipeline.csproj` copies approved runtime assets from the preserved read-only `GameInRust/native/assets/` archive into `Assets/` and writes SHA-256 verification metadata to `Assets/asset-manifest.json`, preserving `Assets/CREDITS.txt` and keeping `Game` free of any runtime dependency on `GameInRust/`.
 
-Run from the solution root whenever new approved assets are added to the import profile:
+Before importing, install the 35 approved weapon clips from
+`D:\Dustline-Pictures\Gun-Sounds\approved` in `Assets/Audio`. The importer checks
+and hashes each `GunAudio` file in place. See [Audio.md](Audio.md) for the local audio bank.
+
+Run from the solution root whenever new approved assets are added to the import profile.
 
 ```powershell
 dotnet run --project Tools/AssetPipeline -c Release

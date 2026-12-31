@@ -1,7 +1,7 @@
 {
   // Approved values from GameInRust/native/src/game.rs and arms.rs. Lengths in the gun's own space: one unit is 0.48 m.
   "modelId": "fp_ak",
-  "label": "AKM",
+  "label": "GOSHAWK",
   "feed": "magazine",
   "automatic": true,
   "secondsPerShot": 0.112,
