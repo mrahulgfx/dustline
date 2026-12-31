@@ -66,7 +66,7 @@ public sealed class WinFormsInputCollector
         }
     }
 
-    /// <summary>Adds a movement of the captured mouse in pixels, right and down.</summary>
+    /// <summary>Adds a movement of the captured mouse in its own steps, right and down.</summary>
     public void OnMouseMoved(int right, int down) => _pendingMousePixels += new Vector2(right, down);
 
     /// <summary>Adds a turn of the wheel. Towards the player brings the next gun.</summary>

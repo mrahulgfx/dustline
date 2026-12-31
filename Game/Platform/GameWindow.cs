@@ -29,7 +29,6 @@ public sealed class GameWindow : Form
     private readonly LiveRefresh? _live;
     private readonly GameUi? _ui;
     private readonly PlayerSettings? _settings;
-    private bool _pointerCentred;
 
     /// <summary>
     /// Creates the host window and initializes the graphics backend once the Win32 window handle exists.
@@ -192,7 +191,11 @@ public sealed class GameWindow : Form
                 return;
             }
 
-            FollowMouse(e.Location);
+            if (_mouseCaptured)
+            {
+                // Windows gives the pointer free now and then, for instance when another window opens.
+                HoldPointer();
+            }
         };
 
         _renderer.Resize(ClientSize.Width, ClientSize.Height);
@@ -204,6 +207,22 @@ public sealed class GameWindow : Form
     internal Audio.GameAudio? Audio { get; init; }
 
     public IRenderer Renderer => _renderer;
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        RawMouse.Listen(Handle);
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == RawMouse.Message && _mouseCaptured && RawMouse.TryRead(m.LParam, out int right, out int down))
+        {
+            _inputCollector.OnMouseMoved(right, down);
+        }
+
+        base.WndProc(ref m);
+    }
 
     protected override void OnShown(EventArgs e)
     {
@@ -430,9 +449,8 @@ public sealed class GameWindow : Form
         }
 
         _mouseCaptured = true;
-        _pointerCentred = false;
         Cursor.Hide();
-        Cursor.Position = PointToScreen(MiddleOfWindow);
+        HoldPointer();
     }
 
     private void ReleaseMouse()
@@ -440,32 +458,13 @@ public sealed class GameWindow : Form
         if (_mouseCaptured)
         {
             _mouseCaptured = false;
+            Cursor.Clip = Rectangle.Empty;
             Cursor.Show();
         }
     }
 
-    private void FollowMouse(Point at)
-    {
-        Point middle = MiddleOfWindow;
-        if (!_mouseCaptured)
-        {
-            return;
-        }
-
-        if (at == middle)
-        {
-            _pointerCentred = true;
-            return;
-        }
-
-        // Right after the capture Windows still reports where the pointer was before. That is no movement.
-        if (_pointerCentred)
-        {
-            _inputCollector.OnMouseMoved(at.X - middle.X, at.Y - middle.Y);
-        }
-
-        Cursor.Position = PointToScreen(middle);
-    }
+    /// <summary>Nails the pointer to the middle, so that a click never lands outside the window.</summary>
+    private void HoldPointer() => Cursor.Clip = new Rectangle(PointToScreen(MiddleOfWindow), new Size(1, 1));
 
     private static bool HasPendingWindowsMessages() =>
         PeekMessage(out _, nint.Zero, 0, 0, PmNoRemove);
