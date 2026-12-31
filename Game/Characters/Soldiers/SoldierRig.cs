@@ -46,6 +46,16 @@ public sealed class SoldierRig
     private const float ThrowRadians = 0.38f;
     private const float BendRadians = 0.72f;
     private const float KneesGiveMeters = 0.15f;
+    // At ease the rifle hangs from the right shoulder across the chest: how far to the left of it and down it points.
+    private const float EaseYaw = 1.15f;
+    private const float EasePitch = 0.6f;
+    // Behind the sights the neck bends until the cheek lies on the stock. The gaze stays level.
+    private const float CheekRadians = 0.5f;
+    private const float CantRadians = 0.16f;
+    // The end of the stock before the shoulder joint.
+    private const float StockAheadMeters = 0.14f;
+    // No arms swing a rifle up and down faster.
+    private const float MostPitchPerSecond = 5f;
     private const float LeftPalmThickness = 0.089f;
     private const float RightPalmThickness = 0.067f;
 
@@ -288,7 +298,8 @@ public sealed class SoldierRig
         _movement.Update(action, deltaSeconds, _fresh, _pose);
         Stepped = _movement.Pace > 0.5f && (_movement.Cycle < before || (before < 0.5f && _movement.Cycle >= 0.5f));
         float pitch = action.AimPitchRadians ?? 0f;
-        _pitch = _fresh ? pitch : _pitch + ((pitch - _pitch) * MathF.Min(1f, deltaSeconds * 9f));
+        float most = deltaSeconds * MostPitchPerSecond;
+        _pitch = _fresh ? pitch : _pitch + Math.Clamp((pitch - _pitch) * MathF.Min(1f, deltaSeconds * 9f), -most, most);
 
         _flinch = _fresh ? 0f : _flinch + Math.Clamp(motion.Flinch - _flinch, -deltaSeconds * 14f, deltaSeconds * 14f);
         Reel(motion.Stagger, deltaSeconds);
@@ -378,12 +389,13 @@ public sealed class SoldierRig
             standing * (1f - raise));
 
         // The recording tips an ear to the stock even at rest. Keep only a slight cant when aiming.
-        Quaternion level = Quaternion.CreateFromYawPitchRoll(0f, nod, 0.08f * raise);
+        Quaternion level = Quaternion.CreateFromYawPitchRoll(0f, nod, CantRadians * raise);
+        Quaternion bent = Quaternion.CreateFromYawPitchRoll(0f, nod + (CheekRadians * raise), CantRadians * raise);
         ref Quaternion neck = ref _pose.Turns[SoldierPose.Neck];
         ref Quaternion head = ref _pose.Turns[SoldierPose.Head];
         float steady = float.Lerp(0.65f * (1f - _movement.Low) + (0.35f * standing) + (0.3f * _movement.Running), 1f, raise);
         if (Unarmed) steady = MathF.Max(steady, 0.85f);
-        neck = Quaternion.Slerp(neck, level, steady * 0.8f);
+        neck = Quaternion.Slerp(neck, bent, steady * 0.8f);
         head = Quaternion.Slerp(head, level, steady);
         _pose.Turns[SoldierPose.RightShoulder] = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -0.4f * raise)
             * _pose.Turns[SoldierPose.RightShoulder];
@@ -639,6 +651,14 @@ public sealed class SoldierRig
         carried = Quaternion.Slerp(carried, ready, 0.35f);
         // The recorded wrists lift the muzzle to the horizon on the run.
         carried = Quaternion.CreateFromAxisAngle(Vector3.UnitX, 0.14f * _movement.Running) * carried;
+        // Whoever neither runs nor loads lets it hang from the shoulder, ready to come up.
+        // It turns with the chest, or the hands could not follow it.
+        float ease = (1f - _movement.Running) * (1f - _lower);
+        Vector3 rightJoint = _global[_rightArm.Limb.Upper].Translation;
+        Vector3 across = _global[_leftArm.Limb.Upper].Translation - rightJoint;
+        float chest = MathF.Atan2(-across.Z, across.X);
+        carried = Quaternion.Slerp(carried, Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI + chest + EaseYaw)
+            * Quaternion.CreateFromAxisAngle(Vector3.UnitX, -EasePitch), ease);
 
         // On target it points exactly where they aim, up at the eye, with the stock in the shoulder.
         Quaternion aimed = Quaternion.CreateFromAxisAngle(Vector3.UnitX, _pitch - (0.25f * _flinch * _flinch))
@@ -648,8 +668,11 @@ public sealed class SoldierRig
         float rest = (1f - _movement.Low) * (1f - _lower);
         Vector3 carry = rightHand + new Vector3(0.12f, 0.01f - (0.075f * rest), 0.055f) - Vector3.Transform(onRight.Translation, rotation);
         Vector3 head = _global[_places[SoldierPose.Head]].Translation;
-        var shoulder = new Vector3(head.X - 0.045f, head.Y - 0.088f, _global[_rightArm.Limb.Upper].Translation.Z + 0.185f);
-        Vector3 sighted = shoulder - Vector3.Transform(_stockEnd * RifleScale, rotation);
+        var shoulder = new Vector3(head.X - 0.045f, head.Y, rightJoint.Z + StockAheadMeters);
+        Vector3 stock = Vector3.Transform(_stockEnd * RifleScale, rotation);
+        Vector3 sighted = shoulder - stock;
+        Vector3 hanging = rightJoint + (new Vector3(MathF.Sin(chest), 0f, MathF.Cos(chest)) * StockAheadMeters) - stock;
+        carry = Vector3.Lerp(carry, hanging, ease);
         Vector3 place = Vector3.Lerp(carry, sighted, _movement.Raise) - new Vector3(0f, 0.1f * _lower, 0.04f * _kick);
 
         // It comes to where both hands reach it, the right one first.

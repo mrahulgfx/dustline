@@ -23,6 +23,7 @@ internal static class SoldierTests
         runner.Run("Soldiers: broken movement and placement files are rejected", BrokenFiles);
         runner.Run("Soldiers: a patrol keeps its speed, its feet planted and both hands on the rifle", PatrolIsSound);
         runner.Run("Soldiers: hands stay on the rifle and it points where they aim, in every stance", HandsStayOn);
+        runner.Run("Soldiers: the stock rests in the shoulder, at ease with the muzzle down and aiming with the eye behind the sight", RifleIsShouldered);
         runner.Run("Soldiers: feet do not slide while turning and kneeling", FeetDoNotSlide);
         runner.Run("Soldiers: no joint jumps between movements", NothingSnaps);
         runner.Run("Soldiers: reeling from a hit bends them over without a jump, a loose hand or dragging feet", ReelingIsSound);
@@ -186,6 +187,37 @@ internal static class SoldierTests
             {
                 var wanted = new Vector3(0f, -MathF.Sin(pitch), MathF.Cos(pitch));
                 TestRunner.AssertTrue(Vector3.Dot(rig.Barrel, wanted) > 0.9999f, $"{name}: the rifle points to {rig.Barrel} instead of {wanted}.");
+            }
+        }
+    }
+
+    private static void RifleIsShouldered()
+    {
+        Skeleton rifle = Characters.Value.Models[0].Skeleton!;
+        Vector3 On(SoldierRig rig, string node) => rig.Rifle.Apply(rifle.Rest[rifle.Find(node)].Translation);
+        foreach (int man in new[] { 2, 3 })
+        {
+            foreach (var (name, speed, motion) in new (string, float, SoldierMotion)[]
+            {
+                ("at ease", 0f, Still), ("on patrol", Soldier.PatrolMetersPerSecond, Still), ("aiming", 0f, Still with { AimPitchRadians = 0f })
+            })
+            {
+                SoldierRig rig = NewRig(model: man);
+                for (int i = 0; i < 180; i++)
+                {
+                    rig.Update(motion with { Position = new Vector3(0f, 0f, speed * Step * i) }, Step, Flat);
+                }
+
+                (Vector3 shoulder, _, _) = rig.ArmJoints(isLeft: false);
+                float away = Vector3.Distance(On(rig, "ShoulderAnchor"), shoulder);
+                (Vector3 left, Vector3 elbow, Vector3 wrist) = rig.ArmJoints(isLeft: true);
+                float bend = float.RadiansToDegrees(MathF.Acos(Math.Clamp(Vector3.Dot(Vector3.Normalize(elbow - left), Vector3.Normalize(wrist - elbow)), -1f, 1f)));
+                float down = float.RadiansToDegrees(MathF.Asin(-rig.Barrel.Y));
+                bool aims = motion.AimPitchRadians is not null;
+                string found = $"{name}, model {man}: the stock is {away:F3} m from the shoulder joint, the left elbow bends {bend:F0} degrees, the muzzle hangs {down:F0} degrees.";
+                TestRunner.AssertTrue(away < (aims ? 0.24f : 0.2f), found);
+                TestRunner.AssertTrue(bend > 25f, found);
+                TestRunner.AssertTrue(aims ? MathF.Abs(down) < 1f : down is > 20f and < 50f, found);
             }
         }
     }
