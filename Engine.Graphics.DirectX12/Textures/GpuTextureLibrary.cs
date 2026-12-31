@@ -55,6 +55,12 @@ public sealed class GpuTextureLibrary : IDisposable
     }
 
     /// <summary>
+    /// Lets go of every registered texture once the models are uploaded. The parts of a split model register the same
+    /// ones again after the first part has used them.
+    /// </summary>
+    public void ForgetPreDecoded() => _preDecoded.Clear();
+
+    /// <summary>
     /// Ensures the four neutral 1x1 fallback textures are uploaded onto <paramref name="commandList"/>.
     /// Appends temporary upload buffers to <paramref name="stagingTrash"/> for disposal after fence wait.
     /// </summary>

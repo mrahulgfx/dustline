@@ -62,6 +62,7 @@ public sealed class Studio : IDisposable
         _renderer = new DirectX12SceneRenderer(surface, width, height, Path.Combine(shaders, "Geometry", "SolidGeometry.hlsl"), verticalSync: true);
         _renderer.LoadScene(Path.Combine(shaders, "Materials", "TexturedEnvironment.hlsl"), assets, [new ModelInstances(CreateFloor(), [Matrix4x4.Identity])],
             new LevelEnvironment(), models);
+        models.ForEach(model => model.ReleaseTextures());
     }
 
     /// <summary>The player's hands on the gun.</summary>

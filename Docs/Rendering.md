@@ -168,3 +168,9 @@ The scene goes into a target with four samples per pixel, which every DirectX 12
 ## Hazier light, 31 December 2026
 
 `hazeDistanceMeters` went from 230 to 150 and `EncodeDisplay` takes 0.9 of the light, after Project IGI. The start view went from 0.40 to 0.39 in mean brightness. Guards against their background, as a difference in colour: within 4 of before at 10 and 18 m, but one of three at 28 m fell from 32 to 25. A lower sun (40 degrees) with 0.8 of the light was turned down: one guard at 10 m fell from 58 to 30. Pictures: `D:/Dustline-Pictures/IGI-Screen`.
+
+## Memory after loading
+
+`LoadedModelAsset.ReleaseTextures` drops a model's decoded pictures once `LoadScene` has uploaded them, and `GpuTextureLibrary.ForgetPreDecoded`
+those the parts of a split gun register again. `Program` then runs one collection, so that Windows gets the memory back before play begins.
+Load a scene again only from freshly loaded models. Script and figures: `D:\Dustline-Pictures\Memory`.

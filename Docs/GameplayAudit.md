@@ -48,7 +48,10 @@ The game is fast enough. It feels bad because of input delay, movement without w
 - **The shot**: recoil that stays, a bigger flash, an echo outside, and a shove when hit. The owner approved it.
 - **The guards**: two seconds of reeling after a hit, and two of them moved to where they can be seen. The owner approved it.
 - **Screen and light**: a calm HUD after Project IGI (a body that empties and kneels, the held gun, the carried ones after a change) and hazier light. The owner approved it.
-- **Guns and how they are held**: five guns with names of our own, the pistol's kick as in Project IGI, rifles carried and aimed from the shoulder. The owner approved it. New gun sounds are with Codex: `Docs/Prompts/codex-gun-sounds.md`.
+- **Guns and how they are held**: five guns with names of our own, the pistol's kick as in Project IGI, rifles carried and aimed from the shoulder. The owner approved it, and the new gun sounds too: `Docs/Audio.md`.
+- **9, memory**: decoded textures are let go of after their upload. The running game at the title went from 2,761 to 879 MB. While loading it still needs about 3.1 GB for a moment. The people's models now load side by side, and the window came after 16 seconds instead of 19 to 26 on the same PC.
+
+Open: 3 and 4, the mission.
 
 ## Order of work
 

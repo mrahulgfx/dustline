@@ -28,6 +28,7 @@ internal static class DirectX12RendererTests
         runner.Run("DirectX12: handles resize, minimize, restore, repeated launches, and disposal", ResizeMinimizeAndLifecycle);
         runner.Run("DirectX12: edges are drawn smooth", SmoothEdges);
         runner.Run("DirectX12: off-axis caster shadows the floor under a vertical camera", SunShadow);
+        runner.Run("DirectX12: nothing keeps a model's pictures once they are on the card", PicturesAreReleased);
         runner.Run("DirectX12: textured Outpost, hardware instancing and scene replacement", TexturedOutpost);
         runner.Run("DirectX12: steady-state Outpost 07 rendering allocates zero managed bytes", SteadyStateZeroAllocations);
     }
@@ -192,6 +193,40 @@ internal static class DirectX12RendererTests
         int shadow = pixels[4 * (90 * 320 + 160)];
         int lit = pixels[4 * (90 * 320 + 100)];
         TestRunner.AssertTrue(shadow > 10 && shadow + 20 < lit, $"Expected indirect light in shadow. Shadow={shadow}, lit={lit}.");
+    }
+
+    private static void PicturesAreReleased()
+    {
+        using var host = CreateHostForm(320, 180);
+        using var renderer = new DirectX12SceneRenderer(host.Handle, 320, 180, ShaderPath, verticalSync: false);
+        (WeakReference picture, LoadedModelAsset[] parts) = LoadSplitModel(renderer);
+        GC.Collect();
+        TestRunner.AssertTrue(!picture.IsAlive, "A picture stays in memory after its upload.");
+        GC.KeepAlive(parts);
+    }
+
+    // Two parts of one model share its pictures, as the arms and the body of a gun do.
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static (WeakReference Picture, LoadedModelAsset[] Parts) LoadSplitModel(DirectX12SceneRenderer renderer)
+    {
+        TexturedVertex Corner(float x, float z) => new(new Vector3(x, 0, z), Vector3.UnitY, new Vector4(1, 0, 0, -1), Vector2.Zero, Vector4.One);
+        var picture = new DecodedTextureData("cloth", 4, 4, TextureColorSpace.Srgb, [new TextureMipLevel(4, 4, new byte[64])]);
+        var pictures = new Dictionary<string, DecodedTextureData> { ["cloth"] = picture };
+        ModelPrimitivePart Triangle(string? key) => new("part", [Corner(-1, -1), Corner(-1, 1), Corner(1, 1)], [0, 1, 2],
+            SurfaceMaterialDefinition.CreateDefault() with { BaseColorTextureKey = key }, new AxisAlignedBox(new(-1, 0, -1), new(1, 0, 1)));
+        ModelPrimitivePart mesh = Triangle("cloth");
+        LoadedModelAsset[] parts = [.. new[] { "arms", "body" }.Select(name =>
+            new LoadedModelAsset(name, [new ModelLodLevel(0, [mesh])], mesh.LocalBounds, pictures))];
+        var ground = new LoadedModelAsset("ground", [new ModelLodLevel(0, [Triangle(null)])],
+            mesh.LocalBounds, new Dictionary<string, DecodedTextureData>());
+        renderer.LoadScene(Path.Combine(AppContext.BaseDirectory, "Shaders", "Materials", "TexturedEnvironment.hlsl"),
+            OutpostAssets.Root, [new ModelInstances(ground, [Matrix4x4.Identity])], movingModels: parts);
+        foreach (LoadedModelAsset part in parts)
+        {
+            part.ReleaseTextures();
+        }
+
+        return (new WeakReference(picture), parts);
     }
 
     private static void TexturedOutpost()

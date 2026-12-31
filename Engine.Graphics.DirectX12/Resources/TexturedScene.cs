@@ -65,6 +65,7 @@ internal sealed class TexturedScene : IDisposable
                 }
                 movingParts = [.. movingModels.Select(Upload)];
             });
+            textures.ForgetPreDecoded();
             foreach (string warning in textures.MissingTextureWarnings)
             {
                 Console.Error.WriteLine(warning);

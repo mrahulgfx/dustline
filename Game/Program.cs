@@ -140,6 +140,14 @@ internal static class Program
                 string root = OutpostAssets.Root;
                 dx12Renderer.LoadScene(Path.Combine(AppContext.BaseDirectory, "Shaders", "Materials", "TexturedEnvironment.hlsl"),
                     root, Scenery(root, level, targets), level.Environment, movingModels);
+                foreach (LoadedModelAsset model in movingModels)
+                {
+                    model.ReleaseTextures();
+                }
+
+                // Loading leaves over a gigabyte behind. Hand it back now, or it stays until a collection halts a fight.
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+
                 if (sheet is not null)
                 {
                     dx12Renderer.LoadOverlay(Path.Combine(AppContext.BaseDirectory, "Shaders", "Overlay", "Overlay.hlsl"), sheet.Picture);

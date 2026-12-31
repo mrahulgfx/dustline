@@ -6,7 +6,7 @@ using Dustline.Engine.Resources.Textures;
 namespace Dustline.Engine.Resources.Models;
 
 /// <summary>
-/// Immutable CPU-loaded 3D model asset containing one or more LOD levels, model-space bounds,
+/// CPU-loaded 3D model asset containing one or more LOD levels, model-space bounds,
 /// and any embedded decoded textures extracted from the GLB container.
 /// </summary>
 public sealed class LoadedModelAsset
@@ -48,7 +48,10 @@ public sealed class LoadedModelAsset
     public AxisAlignedBox LocalBounds { get; }
 
     /// <summary>Decoded mipmapped textures embedded inside the GLB keyed by texture cache key.</summary>
-    public IReadOnlyDictionary<string, DecodedTextureData> EmbeddedTextures { get; }
+    public IReadOnlyDictionary<string, DecodedTextureData> EmbeddedTextures { get; private set; }
+
+    /// <summary>Lets go of the decoded textures, once a renderer has its own copy.</summary>
+    public void ReleaseTextures() => EmbeddedTextures = System.Collections.ObjectModel.ReadOnlyDictionary<string, DecodedTextureData>.Empty;
 
     /// <summary>Selects the appropriate LOD level for a given camera distance and distance thresholds.</summary>
     /// <returns>Selected <see cref="ModelLodLevel"/>, or <c>null</c> if beyond <paramref name="maxDistanceMeters"/>.</returns>
