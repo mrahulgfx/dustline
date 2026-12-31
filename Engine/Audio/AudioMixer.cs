@@ -9,10 +9,15 @@ public sealed class AudioMixer(IAudioOutput output, float master, float effects,
     public const int Slots = 64;
     private const int Speech = Slots - 1;
     private const int Ambience = Speech - 1;
-    private readonly Vector2[] _gains = new Vector2[Ambience];
+    private const int Music = Ambience - 1;
+    private readonly Vector2[] _gains = new Vector2[Music];
     private const int LineLimit = 256;
     private readonly Queue<(string Name, float Volume)> _lines = new(LineLimit);
     private int _next;
+    private float _music;
+
+    /// <summary>Linear gain of everything, heard by whatever starts from now on.</summary>
+    public float Master { get; set; } = master;
 
     /// <summary>Current effects and ambience multiplier.</summary>
     public float Duck { get; private set; } = 1f;
@@ -41,9 +46,9 @@ public sealed class AudioMixer(IAudioOutput output, float master, float effects,
         }
 
         int slot = _next;
-        for (int i = 0; i < Ambience && output.Playing(slot); i++)
+        for (int i = 0; i < Music && output.Playing(slot); i++)
         {
-            slot = (slot + 1) % Ambience;
+            slot = (slot + 1) % Music;
         }
 
         if (output.Playing(slot))
@@ -51,8 +56,8 @@ public sealed class AudioMixer(IAudioOutput output, float master, float effects,
             output.Stop(slot);
         }
 
-        _next = (slot + 1) % Ambience;
-        Vector2 gain = new Vector2(MathF.Min(1f, 1f - pan), MathF.Min(1f, 1f + pan)) * (master * effects * volume);
+        _next = (slot + 1) % Music;
+        Vector2 gain = new Vector2(MathF.Min(1f, 1f - pan), MathF.Min(1f, 1f + pan)) * (Master * effects * volume);
         _gains[slot] = gain;
         output.Start(slot, name, speed, gain.X * Duck, gain.Y * Duck, false);
     }
@@ -63,7 +68,7 @@ public sealed class AudioMixer(IAudioOutput output, float master, float effects,
         bool started = false;
         if (!output.Playing(Speech) && _lines.TryDequeue(out var line))
         {
-            float level = master * voice * line.Volume;
+            float level = Master * voice * line.Volume;
             output.Start(Speech, line.Name, 1f, level, level, false);
             started = true;
         }
@@ -73,7 +78,7 @@ public sealed class AudioMixer(IAudioOutput output, float master, float effects,
         Duck = output.Playing(Speech) ? MathF.Max(0.3f, Duck - (dt * 3.5f)) : MathF.Min(1f, Duck + dt);
         if (Duck != previous)
         {
-            for (int i = 0; i < Ambience; i++)
+            for (int i = 0; i < Music; i++)
             {
                 if (output.Playing(i))
                 {
@@ -82,7 +87,7 @@ public sealed class AudioMixer(IAudioOutput output, float master, float effects,
             }
         }
 
-        float air = volume * Duck * master * effects;
+        float air = volume * Duck * Master * effects;
         if (output.Playing(Ambience))
         {
             output.SetGain(Ambience, air, air);
@@ -95,14 +100,52 @@ public sealed class AudioMixer(IAudioOutput output, float master, float effects,
         return started;
     }
 
-    /// <summary>Cancel queued speech and all playing clips.</summary>
+    /// <summary>Fade a looping tune in within two seconds, or out a little faster. It keeps playing while the rest is held.</summary>
+    public void Play(string tune, bool isWanted, float volume, float seconds)
+    {
+        float dt = Math.Clamp(seconds, 0f, 0.05f);
+        _music = Math.Clamp(_music + (isWanted ? dt / 2f : -dt / 1.2f), 0f, 1f);
+        float level = _music * volume * Master;
+        if (_music == 0f)
+        {
+            if (output.Playing(Music))
+            {
+                output.Stop(Music);
+            }
+        }
+        else if (output.Playing(Music))
+        {
+            output.SetGain(Music, level, level);
+        }
+        else
+        {
+            output.Start(Music, tune, 1f, level, level, true);
+        }
+    }
+
+    /// <summary>Hold everything but the music where it is, or let it go on.</summary>
+    public void Hold(bool isHeld)
+    {
+        for (int i = 0; i < Slots; i++)
+        {
+            if (i != Music)
+            {
+                output.Hold(i, isHeld);
+            }
+        }
+    }
+
+    /// <summary>Cancel queued speech and all playing clips but the music.</summary>
     public void Reset()
     {
         _lines.Clear();
         Duck = 1f;
         for (int i = 0; i < Slots; i++)
         {
-            output.Stop(i);
+            if (i != Music)
+            {
+                output.Stop(i);
+            }
         }
     }
 }

@@ -13,6 +13,7 @@ using Dustline.Tests.Rendering;
     ("guards", [GuardTests.Register]),
     ("editor", [EditorTests.Register]),
     ("hud", [HudTests.Register]),
+    ("waves", [WaveTests.Register]),
     ("rendering", [AssetAndConfigTests.Register, GraphicsResourcesAndMeshTests.Register, AssetPipelineFoundationTests.Register,
         ResourceDisposalTests.Register, DirectX12RendererTests.Register, OverlayTests.Register])
 ];

@@ -115,7 +115,12 @@ public sealed class GuardFight
         float distance = to.Length();
         bool isVisible = distance < SightMeters && squad.World.IsLineClear(Body.Eye, squad.PlayerEye);
         Notice(squad, isVisible, deltaSeconds);
-        if (_unseenSeconds > LosesSightAfterSeconds)
+        if (_guard.Hunts && _unseenSeconds > PinsForSeconds)
+        {
+            // Those of a wave know where to go, once they are done firing at the last place.
+            _guard.Goal = squad.PlayerEye;
+        }
+        else if (_unseenSeconds > LosesSightAfterSeconds)
         {
             Reset();
             _guard.LoseSight();
@@ -182,7 +187,7 @@ public sealed class GuardFight
         if (_sightedSeconds == 0f)
         {
             // A moment to take in what they see and bring the rifle up.
-            _untilShot = MathF.Max(_untilShot, (0.55f / GuardSquad.Sharpness) + (squad.Roll() * 0.3f));
+            _untilShot = MathF.Max(_untilShot, (0.55f / squad.Sharpness) + (squad.Roll() * 0.3f));
         }
 
         _sightedSeconds += deltaSeconds;
@@ -385,7 +390,7 @@ public sealed class GuardFight
             _wantsCover |= squad.Roll() < 0.6f;
         }
 
-        float odds = MathF.Max(0.07f, 0.46f - (distance * 0.014f)) * GuardSquad.Sharpness * MathF.Min(1f, 0.3f + (_sightedSeconds * 0.5f));
+        float odds = MathF.Max(0.07f, 0.46f - (distance * 0.014f)) * squad.Sharpness * MathF.Min(1f, 0.3f + (_sightedSeconds * 0.5f));
         squad.Fire(Body.Muzzle, spot, isVisible && squad.Roll() < MathF.Min(0.95f, odds));
     }
 

@@ -8,10 +8,10 @@ public sealed class SoldierPlacement
     /// <summary>
     /// One soldier: a model, a starting place [x, z], a heading, and points to walk round in a loop.
     /// A route point is [x, z], or [x, z, seconds] to stop there and look round.
-    /// Bullets only meet hostile soldiers.
+    /// Bullets only meet hostile soldiers. A reserve is not in the level before a wave needs them.
     /// </summary>
     public sealed record Entry(string ModelId, float[] Position, float YawDegrees, float[][]? Route = null,
-        bool WatchesPlayer = false, bool Hostile = false, bool Unarmed = false);
+        bool WatchesPlayer = false, bool Hostile = false, bool Unarmed = false, bool Reserve = false);
 
     public IReadOnlyList<Entry> Soldiers { get; init; } = [];
 

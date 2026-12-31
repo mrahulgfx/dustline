@@ -5,6 +5,7 @@ using Dustline.Game.Audio;
 using Dustline.Game.Characters.Player;
 using Dustline.Game.Characters.Soldiers;
 using Dustline.Game.Combat;
+using Dustline.Game.Configuration;
 
 namespace Dustline.Game.AI;
 
@@ -15,11 +16,8 @@ namespace Dustline.Game.AI;
 /// <remarks>Ported from <c>GameInRust/native/src/soldier.rs</c>, numbers included.</remarks>
 public sealed class GuardSquad
 {
-    /// <summary>How well they see and shoot at the approved middle difficulty.</summary>
-    public const float Sharpness = 1.1f;
-
-    // 5.5 at the approved middle difficulty.
-    private const float ShotDamage = 5.5f * 1.15f;
+    // Before the difficulty.
+    private const float ShotDamage = 5.5f;
     private const float ShotRangeMeters = 90f;
     private const int MostFiring = 3;
     private const float CallMeters = 10f;
@@ -62,6 +60,11 @@ public sealed class GuardSquad
     }
 
     public Guard[] Guards { get; }
+
+    /// <summary>How well they see and shoot and how hard they hit.</summary>
+    public Difficulty Difficulty { get; set; } = Difficulty.Normal;
+
+    internal float Sharpness => Difficulty.Sharpness;
 
     public CollisionWorld World { get; }
 
@@ -122,7 +125,7 @@ public sealed class GuardSquad
         AnswerCalls();
         for (int i = 0; i < _soldiers.Count; i++)
         {
-            if (!_soldiers[i].IsHostile)
+            if (!_soldiers[i].IsHostile && _soldiers[i].IsPresent)
             {
                 _soldiers[i].Update(deltaSeconds, World, player.Position);
             }
@@ -130,6 +133,11 @@ public sealed class GuardSquad
 
         foreach (Guard guard in Guards)
         {
+            if (!guard.Body.IsPresent)
+            {
+                continue;
+            }
+
             guard.Update(this, deltaSeconds);
             guard.Audio.Update(guard, this, _soundTime, deltaSeconds);
         }
@@ -178,7 +186,7 @@ public sealed class GuardSquad
     {
         foreach (Guard guard in Guards)
         {
-            if (!guard.Body.IsAlive && !guard.IsSearched && Vector2.Distance(guard.Body.Position, PlayerPlace) < SearchFallenMeters)
+            if (guard.Body.IsPresent && !guard.Body.IsAlive && !guard.IsSearched && Vector2.Distance(guard.Body.Position, PlayerPlace) < SearchFallenMeters)
             {
                 return guard.IsSearched = true;
             }
@@ -200,6 +208,15 @@ public sealed class GuardSquad
         foreach (Guard guard in Guards)
         {
             guard.Reset();
+        }
+    }
+
+    /// <summary>Everybody leaves the level, for those who are sent in later.</summary>
+    internal void Dismiss()
+    {
+        for (int i = 0; i < _soldiers.Count; i++)
+        {
+            _soldiers[i].Leave();
         }
     }
 
@@ -288,7 +305,7 @@ public sealed class GuardSquad
         if (lands)
         {
             Sounds.Play("thud", 0.8f);
-            _playerHealth.Hurt(ShotDamage, muzzle);
+            _playerHealth.Hurt(ShotDamage * Difficulty.Damage, muzzle);
         }
         else if (wall is ShotTargets.Hit hit)
         {

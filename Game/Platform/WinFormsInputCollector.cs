@@ -12,6 +12,9 @@ public sealed class WinFormsInputCollector
 {
     private const float AimSlowdown = 0.476f;
 
+    /// <summary>The player's own factor on the mouse speed.</summary>
+    public float Sensitivity { get; set; } = 1f;
+
     private readonly InputConfig _config;
     private bool _crouchPressed;
     private readonly HashSet<Keys> _heldKeys = [];
@@ -76,7 +79,7 @@ public sealed class WinFormsInputCollector
         float forward = ReadAxis(Keys.W, Keys.S);
         float keyboardTurn = ReadAxis(Keys.Right, Keys.Left) * _config.KeyboardTurnSpeedRadiansPerStep;
         float keyboardPitch = ReadAxis(Keys.Up, Keys.Down) * _config.KeyboardTurnSpeedRadiansPerStep;
-        Vector2 look = _pendingMousePixels * (_config.MouseSensitivityRadiansPerPixel * (1f - (AimSlowdown * aim)));
+        Vector2 look = _pendingMousePixels * (_config.MouseSensitivityRadiansPerPixel * Sensitivity * (1f - (AimSlowdown * aim)));
 
         var input = new MovementInputState(new Vector2(strafe, forward), look.X + keyboardTurn)
         {

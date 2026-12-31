@@ -1,116 +1,374 @@
+using System.Globalization;
 using System.Numerics;
+using Dustline.Game.Configuration;
+using Dustline.Game.World;
 
 namespace Dustline.Game.UI;
 
 /// <summary>Which screen is up.</summary>
 public enum GameScreen
 {
-    Start,
+    Title,
+    Exit,
+    Difficulty,
+    Briefing,
+    Settings,
     Playing,
-    Paused
-}
-
-/// <summary>What the player has chosen in a menu.</summary>
-public enum MenuChoice
-{
-    None,
-    Play,
-    Resume,
+    Paused,
     Restart,
-    MainMenu,
-    Quit
+    Quit,
+    Result
 }
 
-/// <summary>The start menu and the pause menu, for keyboard and mouse.</summary>
-public sealed class GameMenu
+/// <summary>The pages of the menus: what is on each and where. What a choice does is up to <see cref="GameUi"/>.</summary>
+/// <remarks>Ported from <c>build_menu</c> in <c>GameInRust/native/src/menus.rs</c>, words included.</remarks>
+internal sealed class GameMenu(OutpostSession session, PlayerSettings settings)
 {
-    private const float Left = 96f;
-    private const float RowHeight = 52f;
-    private const float RowWidth = 300f;
-    // The rows stand a little below the middle, where the eye rests.
-    private const float FirstRowPart = 0.42f;
-    private static readonly Vector4 PausedShade = new(0.02f, 0.04f, 0.05f, 0.62f);
-    private static readonly Vector4 StartShade = new(0.02f, 0.04f, 0.05f, 0.35f);
-    private static readonly Vector4 Quiet = new(1f, 1f, 1f, 0.72f);
+    private const float ItemGap = 10f;
+    private const float ColumnWidth = 282f;
+    private const float BindingHeight = 30f;
+    private const int BindingRows = 4;
 
-    private static readonly (string Words, MenuChoice Choice)[] StartRows =
-        [("Outpost 07", MenuChoice.Play), ("Quit", MenuChoice.Quit)];
-
-    private static readonly (string Words, MenuChoice Choice)[] PausedRows =
+    // Only what works in this version.
+    private static readonly (string Keys, string Action)[] Controls =
     [
-        ("Resume", MenuChoice.Resume), ("Restart", MenuChoice.Restart), ("Main Menu", MenuChoice.MainMenu), ("Quit", MenuChoice.Quit)
+        ("W A S D", "MOVE"), ("SHIFT", "SPRINT"), ("C", "CROUCH"), ("SHIFT C", "SLIDE"),
+        ("LMB", "FIRE"), ("RMB", "AIM"), ("R", "RELOAD"), ("ESC", "PAUSE")
     ];
 
-    private int _row;
+    // The licence of these models asks for these lines.
+    private static readonly string[] Credits =
+    [
+        "Models from sketchfab.com, CC BY 4.0, changed. Jeep: UAZ 001 by hawol.",
+        "M4A1: AR-15 by IVA (dxmhl). Desert Eagle .50AE by drcrazzie.",
+        "AKM by kennethtzh. MP5SD by ecler. M249 by Nortenko Dmytro.",
+        "M1014 by drollShark. M110 by D_U. Tactical Knife by re1monsen.",
+        "People: jeandiz (soldiers), Renderpeople (Eric, Carla, Claudia, Nathan, Sophia, Manuel)."
+    ];
 
-    public GameScreen Screen { get; private set; } = GameScreen.Start;
+    private static readonly string[] LevelNames = [.. Difficulty.All.Select(level => level.Name.ToUpperInvariant())];
 
-    /// <summary>The choice that is lit up.</summary>
-    public MenuChoice Current => Rows.Length == 0 ? MenuChoice.None : Rows[_row].Choice;
+    /// <summary>The page as it was drawn last.</summary>
+    public MenuPage Page { get; } = new();
 
-    private (string Words, MenuChoice Choice)[] Rows => Screen switch
+    /// <summary>Which entry a page starts at.</summary>
+    public int FirstFocus(GameScreen screen) => screen switch
     {
-        GameScreen.Start => StartRows,
-        GameScreen.Paused => PausedRows,
-        _ => []
+        // Nothing is lost by pressing Enter without looking.
+        GameScreen.Restart or GameScreen.Quit => 1,
+        // The step at the top of the page comes before the levels.
+        GameScreen.Difficulty => 1 + settings.Level,
+        GameScreen.Briefing => 2,
+        _ => 0
     };
 
-    /// <summary>Changes the screen and lights up its first choice.</summary>
-    public void Show(GameScreen screen)
+    public void Draw(Canvas canvas, GameScreen screen)
     {
-        Screen = screen;
-        _row = 0;
+        Page.Begin(canvas);
+        float left = canvas.Width * 0.05f;
+        if (screen != GameScreen.Briefing)
+        {
+            // The first page of the menu lets the place breathe on the right. The others are dark all over.
+            Shade(canvas, 0f, canvas.Height, 0f, canvas.Width, StopsOf(screen));
+            canvas.Gradient(0f, canvas.Height * 0.64f, canvas.Width, canvas.Height * 0.36f, Palette.Night, 0f, 0.92f, falls: true);
+        }
+
+        switch (screen)
+        {
+            case GameScreen.Title:
+                DrawTitle(canvas);
+                break;
+            case GameScreen.Exit:
+                Page.Header("QUIT TO DESKTOP");
+                Ask(left, "QUIT TO DESKTOP", "", ("QUIT", MenuCommand.Exit), ("CANCEL", MenuCommand.Cancel));
+                break;
+            case GameScreen.Restart:
+                Page.Header("RESTART MISSION");
+                Ask(left, "RESTART MISSION", "Progress in this run will be lost.", ("RESTART", MenuCommand.Deploy), ("CANCEL", MenuCommand.Cancel));
+                break;
+            case GameScreen.Quit:
+                Page.Header("QUIT TO TITLE");
+                Ask(left, "QUIT TO TITLE", "Progress in this run will be lost.", ("QUIT", MenuCommand.ToTitle), ("CANCEL", MenuCommand.Cancel));
+                break;
+            case GameScreen.Difficulty:
+                DrawDifficulty(canvas, left);
+                break;
+            case GameScreen.Briefing:
+                DrawBriefing(canvas, left);
+                break;
+            case GameScreen.Settings:
+                DrawSettings(canvas, left);
+                break;
+            case GameScreen.Paused:
+                DrawPause(canvas, left);
+                break;
+            case GameScreen.Result:
+                DrawResult(canvas, left);
+                break;
+        }
+
+        Page.Hints(hasBack: screen != GameScreen.Result);
     }
 
-    /// <summary>Goes up or down, and round at the ends.</summary>
-    public void Move(int rows)
+    // Opacity of the dark at 0, 18, 32, 46, 62 and 80 percent of the width.
+    private static ReadOnlySpan<float> StopsOf(GameScreen screen) => screen switch
     {
-        if (Rows.Length > 0)
-        {
-            _row = (_row + rows + Rows.Length) % Rows.Length;
-        }
-    }
+        GameScreen.Title => [0.95f, 0.90f, 0.76f, 0.48f, 0.18f, 0f],
+        GameScreen.Difficulty or GameScreen.Briefing => [0.88f, 0.82f, 0.74f, 0.66f, 0.62f, 0.60f],
+        _ => [0.92f, 0.86f, 0.76f, 0.62f, 0.45f, 0.28f]
+    };
 
-    /// <summary>Lights up the choice under the pointer.</summary>
-    /// <param name="at">The pointer in canvas units.</param>
-    /// <param name="height">Height of the canvas.</param>
-    /// <returns>Whether there is one.</returns>
-    public bool Point(Vector2 at, float height)
+    /// <summary>Darkens a strip of the screen between two edges, in even steps from left to right.</summary>
+    private static void Shade(Canvas canvas, float top, float bottom, float from, float to, ReadOnlySpan<float> stops)
     {
-        int row = (int)MathF.Floor((at.Y - (height * FirstRowPart)) / RowHeight);
-        if (row < 0 || row >= Rows.Length || at.X < Left - 20f || at.X > Left + RowWidth)
+        ReadOnlySpan<float> places = [0f, 0.18f, 0.32f, 0.46f, 0.62f, 0.80f, 1f];
+        for (int i = 0; i < stops.Length; i++)
         {
-            return false;
-        }
-
-        _row = row;
-        return true;
-    }
-
-    public void Draw(Canvas canvas)
-    {
-        if (Screen == GameScreen.Playing)
-        {
-            return;
-        }
-
-        canvas.Box(0f, 0f, canvas.Width, canvas.Height, Screen == GameScreen.Paused ? PausedShade : StartShade);
-        float y = canvas.Height * FirstRowPart;
-        if (Screen == GameScreen.Paused)
-        {
-            canvas.Text(Left, y - 84f, TextSize.Large, "PAUSED", Palette.White);
-        }
-
-        for (int i = 0; i < Rows.Length; i++)
-        {
-            bool isLit = i == _row;
-            if (isLit)
+            float start = places[i] * canvas.Width;
+            float end = places[i + 1] * canvas.Width;
+            float next = i + 1 < stops.Length ? stops[i + 1] : stops[i];
+            float low = Math.Clamp(from, start, end);
+            float high = Math.Clamp(to, start, end);
+            if (high > low)
             {
-                canvas.Box(Left - 20f, y, RowWidth + 20f, RowHeight - 8f, Palette.Gold, cornerRadius: 3f);
+                float Opacity(float x, float a, float b) => float.Lerp(a, b, (x - start) / (end - start));
+                canvas.Gradient(low, top, high - low, bottom - top, Palette.Night, Opacity(low, stops[i], next), Opacity(high, stops[i], next));
             }
-
-            canvas.Text(Left, y + 5f, TextSize.Menu, Rows[i].Words, isLit ? Palette.Ink : Quiet);
-            y += RowHeight;
         }
     }
+
+    private void DrawTitle(Canvas canvas)
+    {
+        float left = canvas.Width * 0.084f;
+        (Icon Icon, string Label, MenuCommand Command)[] rows =
+        [
+            (Icon.Compass, "OUTPOST 07", MenuCommand.Patrol), (Icon.Target, "WAVE MODE", MenuCommand.Waves),
+            (Icon.Gear, "SETTINGS", MenuCommand.Settings), (Icon.Exit, "QUIT TO DESKTOP", MenuCommand.AskExit)
+        ];
+        float height = 169f + (rows.Length * (MenuPage.ItemHeight + ItemGap)) - ItemGap;
+        float y = Page.Brand(left, (canvas.Height - height) / 2f);
+        foreach ((Icon icon, string label, MenuCommand command) in rows)
+        {
+            Page.Item(left, y, icon, label, command);
+            y += MenuPage.ItemHeight + ItemGap;
+        }
+    }
+
+    /// <summary>A question in a panel, with its answers.</summary>
+    private void Ask(float left, string heading, string line, params ReadOnlySpan<(string Label, MenuCommand Command)> answers)
+    {
+        Canvas canvas = Page.Canvas;
+        float height = 24f + canvas.LineHeight(TextStyle.Large) + 12f + (line.Length > 0 ? 46f : 0f) + MenuPage.ButtonHeight + 28f;
+        float y = (canvas.Height - height) / 2f;
+        Page.Panel(left, y, MathF.Max(460f, canvas.Measure(TextStyle.Large, heading) + (2f * MenuPage.PanelPad)), height);
+        float x = left + MenuPage.PanelPad;
+        y += 24f;
+        canvas.Text(x, y, TextStyle.Large, heading, Palette.White, spacing: 0.75f);
+        y += canvas.LineHeight(TextStyle.Large) + 12f;
+        if (line.Length > 0)
+        {
+            Page.Body(x, y, line);
+            y += 46f;
+        }
+
+        Page.Buttons(x, y, answers);
+    }
+
+    private void DrawDifficulty(Canvas canvas, float left)
+    {
+        Page.Header("DIFFICULTY");
+        Page.Steps(1, ["1  WAVE MODE", "2  DIFFICULTY", "3  MISSION"]);
+        const float rows = MenuPage.NotedItemHeight + ItemGap;
+        float height = 44f + (Difficulty.All.Count * rows) - ItemGap;
+        float width = MenuPage.NotedItemWidth + 44f;
+        float y = (canvas.Height - height - 58f) / 2f;
+        Page.Panel(left, y, width, height);
+        ReadOnlySpan<Icon> icons = [Icon.Shield, Icon.Star, Icon.Target];
+        for (int i = 0; i < Difficulty.All.Count; i++)
+        {
+            Difficulty level = Difficulty.All[i];
+            Page.Item(left + 22f, y + 22f + (i * rows), icons[i], LevelNames[i], MenuCommand.Level, i, $"{level.Note}  {level.Waves} waves.");
+        }
+
+        Page.Button(left, y + height + 14f, "BACK", MenuCommand.ToTitle);
+    }
+
+    private void DrawBriefing(Canvas canvas, float left)
+    {
+        const float inner = 440f;
+        const float pair = 32f;
+        string[] brief = BriefOf(settings.Difficulty.Waves);
+        float body = brief.Length * canvas.LineHeight(TextStyle.Body) * 1.1f;
+        float height = 28f + canvas.LineHeight(TextStyle.Strong) + 24f + body + 10f + (3f * pair) + 24f + MenuPage.ButtonHeight + 28f;
+        float pictureHeight = canvas.Height * 0.56f;
+        float y = (canvas.Height - pictureHeight) / 2f;
+        float frame = left + inner + (2f * MenuPage.PanelPad) + 28f;
+        float right = canvas.Width * 0.95f;
+
+        // Dark all over but for the frame, so that the place in it is the one bright thing.
+        ReadOnlySpan<float> stops = StopsOf(GameScreen.Briefing);
+        Shade(canvas, 0f, y + 4f, 0f, canvas.Width, stops);
+        Shade(canvas, y + pictureHeight - 4f, canvas.Height, 0f, canvas.Width, stops);
+        Shade(canvas, y + 4f, y + pictureHeight - 4f, 0f, frame + 4f, stops);
+        Shade(canvas, y + 4f, y + pictureHeight - 4f, right - 4f, canvas.Width, stops);
+        canvas.Gradient(frame + 4f, y + (pictureHeight * 0.6f), right - frame - 8f, (pictureHeight * 0.4f) - 4f, Palette.Night, 0f, 0.92f, falls: true);
+        canvas.Stretched(Icon.OpenFrame, 48f, frame, y, right - frame, pictureHeight, Vector4.One);
+        string waves = $"{settings.Difficulty.Waves} WAVES";
+        float foot = y + pictureHeight - 16f - canvas.LineHeight(TextStyle.Body);
+        canvas.Text(frame + 26f, foot, TextStyle.Body, waves, Palette.Pale, spacing: 0f);
+        foot -= canvas.LineHeight(TextStyle.Large);
+        canvas.Text(frame + 26f, foot, TextStyle.Large, "LAST STAND", Palette.White, spacing: 0.75f);
+        canvas.Text(frame + 26f, foot - canvas.LineHeight(TextStyle.Label), TextStyle.Label, "OPERATION", Palette.Amber, spacing: 2.25f);
+
+        Page.Header("BRIEFING");
+        Page.Steps(2, ["1  WAVE MODE", $"2  {LevelNames[settings.Level]}", "3  MISSION"]);
+        Page.Panel(left, y, inner + (2f * MenuPage.PanelPad), height);
+        float x = left + MenuPage.PanelPad;
+        float at = Page.Section(x, y + 28f, inner, "OPERATION  /  LAST STAND");
+        at = Page.Body(x, at, brief) + 10f;
+        Page.Pair(x, at, inner, pair, "LOCATION", "Outpost 07", Palette.White);
+        Page.Pair(x, at + pair, inner, pair, "WAVES", settings.Difficulty.Waves.ToString(CultureInfo.InvariantCulture), Palette.White);
+        Page.Pair(x, at + (2f * pair), inner, pair, "DIFFICULTY", settings.Difficulty.Name, Palette.Amber);
+        Page.Buttons(x, at + (3f * pair) + 24f, ("DEPLOY", MenuCommand.Deploy), ("BACK", MenuCommand.ToTitle));
+    }
+
+    private static string[] BriefOf(int waves) =>
+    [
+        $"Defend the airfield checkpoint against {(waves switch { 3 => "three", 7 => "seven", _ => "five" })} enemy waves.",
+        "Use cover to recover health between firefights."
+    ];
+
+    private void DrawSettings(Canvas canvas, float left)
+    {
+        Page.Header("SETTINGS");
+        const float row = MenuPage.RowHeight + ItemGap;
+        const float width = MenuPage.RowWidth + (2f * MenuPage.PanelPad);
+        float head = canvas.LineHeight(TextStyle.Button) + ItemGap;
+        float height = 52f + (3f * head) + (4f * row) + 20f - ItemGap;
+        float y = (canvas.Height - height - 76f) / 2f;
+        Page.Panel(left, y, width, height);
+        float x = left + MenuPage.PanelPad;
+        float at = y + 26f;
+        void Head(string words)
+        {
+            canvas.Text(x, at, TextStyle.Button, words, Palette.White, spacing: 2.25f);
+            at += head;
+        }
+
+        void Slider(Icon icon, string label, Dial dial)
+        {
+            Page.Slider(x, at, icon, label, (int)dial, settings.ShareOf(dial), WordsOf(dial));
+            at += row;
+        }
+
+        Head("GRAPHICS");
+        Slider(Icon.Eye, "FIELD OF VIEW", Dial.View);
+        at += 10f;
+        Head("AUDIO");
+        Slider(Icon.Speaker, "VOLUME", Dial.Volume);
+        Slider(Icon.Music, "MUSIC", Dial.Music);
+        at += 10f;
+        Head("GAMEPLAY");
+        Page.Tabs(x, at, Icon.Shield, "DIFFICULTY", LevelNames, settings.Level, MenuCommand.SetLevel);
+
+        float second = left + width + 28f;
+        Page.Panel(second, y, width, height);
+        x = second + MenuPage.PanelPad;
+        at = Page.Section(x, y + 26f, MenuPage.RowWidth, "CONTROLS");
+        Slider(Icon.Mouse, "MOUSE SENSITIVITY", Dial.Mouse);
+        DrawControls(x, at + 4f, columns: 1);
+
+        float foot = y + height + 16f;
+        Page.Button(left, foot, "BACK", MenuCommand.Cancel);
+        foreach (string line in Credits)
+        {
+            canvas.Text(left + 166f, foot - 6f, TextStyle.Credit, line, Palette.Dim, spacing: 0f);
+            foot += 15f;
+        }
+    }
+
+    private void DrawControls(float x, float y, int columns)
+    {
+        int rows = Controls.Length / columns;
+        float width = columns == 1 ? MenuPage.RowWidth : ColumnWidth;
+        for (int i = 0; i < Controls.Length; i++)
+        {
+            Page.Binding(x + (i / rows * (ColumnWidth + 24f)), y + (i % rows * BindingHeight), width, BindingHeight,
+                Controls[i].Keys, Controls[i].Action);
+        }
+    }
+
+    private void DrawPause(Canvas canvas, float left)
+    {
+        Page.Header("PAUSED");
+        string[] body = session.Waves is WaveMode waves ? BriefOf(waves.Waves) : ["Stealth and reconnaissance"];
+        (Icon Icon, string Label, MenuCommand Command)[] rows =
+        [
+            (Icon.Play, "RESUME", MenuCommand.Resume), (Icon.Restart, "RESTART", MenuCommand.AskRestart),
+            (Icon.Gear, "SETTINGS", MenuCommand.Settings), (Icon.Exit, "QUIT TO TITLE", MenuCommand.AskQuit)
+        ];
+        float inner = MathF.Max(MenuPage.ItemWidth, body.Max(line => canvas.Measure(TextStyle.Body, line, 0f)));
+        float height = 26f + canvas.LineHeight(TextStyle.Strong) + 24f + (body.Length * canvas.LineHeight(TextStyle.Body) * 1.1f) + 12f
+            + (rows.Length * (MenuPage.ItemHeight + ItemGap)) - ItemGap + 26f;
+        float y = (canvas.Height - height) / 2f;
+        Page.Panel(left, y, inner + (2f * MenuPage.PanelPad), height);
+        float x = left + MenuPage.PanelPad;
+        float at = Page.Section(x, y + 26f, inner, "MISSION PAUSED");
+        at = Page.Body(x, at, body) + 12f;
+        foreach ((Icon icon, string label, MenuCommand command) in rows)
+        {
+            Page.Item(x, at, icon, label, command, width: inner);
+            at += MenuPage.ItemHeight + ItemGap;
+        }
+
+        const float width = MenuPage.RowWidth + (2f * MenuPage.PanelPad);
+        float controls = 26f + canvas.LineHeight(TextStyle.Strong) + 24f + (BindingRows * BindingHeight) + 26f;
+        float right = (canvas.Width * 0.95f) - width;
+        float middle = (canvas.Height - controls) / 2f;
+        Page.Panel(right, middle, width, controls);
+        DrawControls(right + MenuPage.PanelPad, Page.Section(right + MenuPage.PanelPad, middle + 26f, MenuPage.RowWidth, "CONTROLS"), columns: 2);
+    }
+
+    private void DrawResult(Canvas canvas, float left)
+    {
+        bool isWon = session.Outcome == true;
+        Page.Header(isWon ? "MISSION COMPLETE" : "MISSION FAILED");
+        int kills = session.Combat!.Kills;
+        string time = ClockOf(session.PlayedSeconds);
+        const float inner = 420f;
+        const float pair = 38f;
+        (string Label, string Value)[] rows =
+        [
+            ("TIME", time), ("KILLS", kills.ToString(CultureInfo.InvariantCulture)),
+            ("ACCURACY", $"{(session.Combat.ShotsFired == 0 ? 0 : session.Combat.ShotsHit * 100 / session.Combat.ShotsFired)}%")
+        ];
+        string tag = session.Waves is null ? "MISSION FAILED" : isWon ? "OUTPOST SECURED" : "OUTPOST LOST";
+        string line = session.Waves is WaveMode waves ? $"Wave {waves.Wave} / {waves.Waves}  •  {kills} eliminations" : "OUTPOST 07";
+        float height = 24f + canvas.LineHeight(TextStyle.Button) + 8f + canvas.LineHeight(TextStyle.Title) + 14f + (rows.Length * pair) + 24f + MenuPage.ButtonHeight + 28f;
+        float y = (canvas.Height - height) / 2f;
+        Page.Panel(left, y, inner + (2f * MenuPage.PanelPad), height);
+        float x = left + MenuPage.PanelPad;
+        float at = y + 24f;
+        canvas.Text(x, at, TextStyle.Button, tag, isWon ? Palette.Amber : Palette.Tomato, spacing: 2.25f);
+        at += canvas.LineHeight(TextStyle.Button) + 8f;
+        canvas.Text(x, at, TextStyle.Title, line, Palette.White, spacing: 0.75f);
+        at += canvas.LineHeight(TextStyle.Title) + 14f;
+        foreach ((string label, string value) in rows)
+        {
+            Page.Pair(x, at, inner, pair, label, value, Palette.White);
+            at += pair;
+        }
+
+        Page.Buttons(x, at + 24f, (session.Waves is null ? "RESTART MISSION" : "PLAY AGAIN", MenuCommand.Deploy), ("QUIT TO TITLE", MenuCommand.ToTitle));
+    }
+
+    private string WordsOf(Dial dial) => dial switch
+    {
+        Dial.View => string.Create(CultureInfo.InvariantCulture, $"{settings.View:0}°"),
+        Dial.Volume => string.Create(CultureInfo.InvariantCulture, $"{settings.Volume:0}%"),
+        Dial.Music => string.Create(CultureInfo.InvariantCulture, $"{settings.Music:0}%"),
+        _ => string.Create(CultureInfo.InvariantCulture, $"{settings.Mouse:0.00}×")
+    };
+
+    private static string ClockOf(float seconds) => $"{(int)seconds / 60}:{(int)seconds % 60:00}";
 }

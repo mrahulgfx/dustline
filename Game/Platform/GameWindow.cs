@@ -28,6 +28,7 @@ public sealed class GameWindow : Form
     private bool _mouseCaptured;
     private readonly LiveRefresh? _live;
     private readonly GameUi? _ui;
+    private readonly PlayerSettings? _settings;
     private bool _pointerCentred;
 
     /// <summary>
@@ -39,15 +40,18 @@ public sealed class GameWindow : Form
     /// <param name="createRenderer">Makes the renderer for a window handle and its size.</param>
     /// <param name="live">Starts the game again when its files change. Only in the live version.</param>
     /// <param name="ui">The HUD and the menus. Without them the game starts at once and Esc closes it.</param>
+    /// <param name="settings">The player's own mouse speed.</param>
     public GameWindow(
         OutpostSession session,
         GameConfiguration configuration,
         bool isFullscreen,
         Func<nint, int, int, (IRenderer Renderer, Action<Graphics>? PresentToSurface)> createRenderer,
         LiveRefresh? live = null,
-        GameUi? ui = null)
+        GameUi? ui = null,
+        PlayerSettings? settings = null)
     {
         _live = live;
+        _settings = settings;
         _session = session ?? throw new ArgumentNullException(nameof(session));
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(createRenderer);
@@ -107,7 +111,8 @@ public sealed class GameWindow : Form
 
             if (_ui is not null && e.KeyCode == Keys.Escape)
             {
-                LeaveOrReturn();
+                _ui.Back();
+                FollowScreen();
                 return;
             }
 
@@ -141,9 +146,9 @@ public sealed class GameWindow : Form
         {
             if (_ui is { IsPlaying: false })
             {
-                if (e.Button == MouseButtons.Left && PointAt(e.Location))
+                if (e.Button == MouseButtons.Left)
                 {
-                    Choose();
+                    _ui.Press(e.X, e.Y);
                 }
 
                 return;
@@ -158,12 +163,25 @@ public sealed class GameWindow : Form
 
             _inputCollector.OnMouseButton(e.Button, isDown: true);
         };
-        MouseUp += (_, e) => _inputCollector.OnMouseButton(e.Button, isDown: false);
+        MouseUp += (_, e) =>
+        {
+            if (_ui is { IsPlaying: false })
+            {
+                if (e.Button == MouseButtons.Left)
+                {
+                    Finish(_ui.Release(e.X, e.Y));
+                }
+
+                return;
+            }
+
+            _inputCollector.OnMouseButton(e.Button, isDown: false);
+        };
         MouseMove += (_, e) =>
         {
             if (_ui is { IsPlaying: false })
             {
-                Cursor = PointAt(e.Location) ? Cursors.Hand : Cursors.Default;
+                Cursor = _ui.Point(e.X, e.Y) ? Cursors.Hand : Cursors.Default;
                 return;
             }
 
@@ -300,16 +318,29 @@ public sealed class GameWindow : Form
         }
     }
 
-    private RenderFrameState BuildFrame() => _ui?.BuildFrame(ClientSize.Width, ClientSize.Height) ?? _session.BuildRenderFrame();
+    private RenderFrameState BuildFrame()
+    {
+        if (_ui is null)
+        {
+            return _session.BuildRenderFrame();
+        }
+
+        RenderFrameState frame = _ui.BuildFrame(ClientSize.Width, ClientSize.Height);
+        if (_mouseCaptured && !_ui.IsPlaying)
+        {
+            // The game is decided and shows its result.
+            LetGo();
+        }
+
+        return frame;
+    }
 
     /// <summary>Sounds the frame. Behind a menu everything holds its breath.</summary>
     private void Listen(in RenderFrameState frame)
     {
         Audio?.Pause(_ui is { IsPlaying: false });
-        Audio?.Draw(frame.Camera);
+        Audio?.Draw(frame.Camera, _ui is { HasMusic: true });
     }
-
-    private bool PointAt(Point at) => _ui!.Point(at.X, at.Y, ClientSize.Height);
 
     /// <summary>Forgets held keys and gives the pointer back.</summary>
     private void LetGo()
@@ -319,18 +350,18 @@ public sealed class GameWindow : Form
         _timestepLoop.Reset();
     }
 
-    /// <summary>Esc opens the pause menu and closes it again.</summary>
-    private void LeaveOrReturn()
+    /// <summary>Takes hold of the mouse or gives it back, whatever the screen asks for now.</summary>
+    private void FollowScreen()
     {
         if (_ui!.IsPlaying)
         {
-            _ui.Pause();
-            LetGo();
-        }
-        else if (_ui.Screen == GameScreen.Paused)
-        {
-            _ui.Play();
+            Cursor = Cursors.Default;
+            _inputCollector.Sensitivity = _settings?.Mouse ?? 1f;
             CaptureMouse();
+        }
+        else
+        {
+            LetGo();
         }
     }
 
@@ -341,25 +372,30 @@ public sealed class GameWindow : Form
             case Keys.Up or Keys.W:
                 _ui!.Move(-1);
                 break;
-            case Keys.Down or Keys.S:
+            case Keys.Down or Keys.S or Keys.Tab:
                 _ui!.Move(1);
                 break;
+            case Keys.Left or Keys.A:
+                _ui!.MoveAside(-1);
+                break;
+            case Keys.Right or Keys.D:
+                _ui!.MoveAside(1);
+                break;
             case Keys.Enter or Keys.Space:
-                Choose();
+                Finish(_ui!.Choose());
                 break;
         }
     }
 
-    private void Choose()
+    private void Finish(MenuCommand chosen)
     {
-        if (_ui!.Choose() == MenuChoice.Quit)
+        if (chosen == MenuCommand.Exit)
         {
             Close();
         }
-        else if (_ui.IsPlaying)
+        else if (chosen != MenuCommand.None)
         {
-            Cursor = Cursors.Default;
-            CaptureMouse();
+            FollowScreen();
         }
     }
 

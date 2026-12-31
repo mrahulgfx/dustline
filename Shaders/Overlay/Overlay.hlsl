@@ -5,6 +5,9 @@
 #define KIND_SHAPE 0u
 #define KIND_GLYPH 1u
 #define KIND_TRIANGLE 2u
+#define KIND_PICTURE 3u
+#define KIND_GRADIENT 4u
+#define KIND_FALL 5u
 
 cbuffer Screen : register(b0)
 {
@@ -43,7 +46,7 @@ OverlayInput VSOverlay(uint vertexId : SV_VertexID, uint instanceId : SV_Instanc
     Quad quad = Quads[instanceId];
     float2 corner = CORNERS[vertexId];
     // One pixel more on every side leaves room for the soft edge.
-    float2 local = corner * (quad.Half + (quad.Kind == KIND_GLYPH ? 0 : 1));
+    float2 local = corner * (quad.Half + (quad.Kind == KIND_SHAPE || quad.Kind == KIND_TRIANGLE ? 1 : 0));
     float s, c;
     sincos(quad.Turn, s, c);
     float2 pixel = quad.Middle + float2(local.x * c - local.y * s, local.x * s + local.y * c);
@@ -51,7 +54,9 @@ OverlayInput VSOverlay(uint vertexId : SV_VertexID, uint instanceId : SV_Instanc
     OverlayInput output;
     output.ClipPosition = float4(pixel.x * 2 / ScreenWidth - 1, 1 - pixel.y * 2 / ScreenHeight, 0, 1);
     output.FromMiddle = local;
-    output.Uv = lerp(quad.Picture.xy, quad.Picture.zw, corner * 0.5f + 0.5f);
+    // A gradient has no place on the sheet and runs over its own area.
+    float4 place = quad.Kind >= KIND_GRADIENT ? float4(0, 0, 1, 1) : quad.Picture;
+    output.Uv = lerp(place.xy, place.zw, corner * 0.5f + 0.5f);
     output.Index = instanceId;
     return output;
 }
@@ -60,7 +65,17 @@ float4 PSOverlay(OverlayInput input) : SV_TARGET
 {
     Quad quad = Quads[input.Index];
     float cover;
-    if (quad.Kind == KIND_GLYPH)
+    if (quad.Kind == KIND_PICTURE)
+    {
+        float4 color = Letters.SampleLevel(LinearClamp, input.Uv, 0) * quad.Color;
+        return float4(saturate(color.rgb) * color.a, color.a);
+    }
+
+    if (quad.Kind >= KIND_GRADIENT)
+    {
+        cover = lerp(quad.CornerRadius, quad.Border, quad.Kind == KIND_FALL ? input.Uv.y : input.Uv.x);
+    }
+    else if (quad.Kind == KIND_GLYPH)
     {
         cover = Letters.SampleLevel(LinearClamp, input.Uv, 0).a;
     }

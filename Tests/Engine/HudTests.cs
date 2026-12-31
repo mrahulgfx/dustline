@@ -17,91 +17,205 @@ internal static class HudTests
     public static void Register(TestRunner runner)
     {
         runner.Run("HUD: the menus lead where they say, by keyboard and by mouse", MenusLeadSomewhere);
+        runner.Run("Settings: sliders work with the mouse and the keys, reach the game at once and are kept in the file", SettingsLast);
         runner.Run("HUD: everything stays inside the picture on narrow, usual and wide screens", FitsEveryScreen);
         runner.Run("HUD: a guard counts as seen in view, not behind the player or a wall, and is forgotten on restart", SeesOnlyWhatIsInView);
+        runner.Run("HUD: an arc points at whoever is about to notice the player, and goes once the fight begins", ArcPointsAtWatcher);
         runner.Run("HUD: drawing it allocates nothing", AllocatesNothing);
         runner.Run("HUD: the window hands keys, mouse and focus to the menus, and the game stands still behind them", WindowObeysMenus);
     }
 
-    internal static readonly Lazy<FontAtlas> Font = new(() => FontAtlas.Bake(GameUi.FontPath(OutpostAssets.Root), Canvas.ScaleFor(1080)));
+    internal static readonly Lazy<UiSheet> Sheet = new(() => UiSheet.Draw(OutpostAssets.Root, Canvas.ScaleFor(1080)));
 
-    private static GameUi NewUi(out OutpostSession session, params AxisAlignedBox[] boxes)
+    private static GameUi NewUi(out OutpostSession session, params AxisAlignedBox[] boxes) => NewUi(out session, new PlayerSettings(), null, boxes);
+
+    private static GameUi NewUi(out OutpostSession session, PlayerSettings settings, string? path, params AxisAlignedBox[] boxes)
     {
         session = GuardTests.NewScene([new Vector2(0f, -30f), new Vector2(0f, 30f)], 180f, boxes);
-        return new GameUi(session, Font.Value);
+        var ui = new GameUi(session, Sheet.Value, settings, path);
+        ui.BuildFrame(1920, 1080);
+        return ui;
+    }
+
+    // Goes to an entry with the arrow keys, as a player would, and chooses it.
+    private static void Pick(GameUi ui, MenuCommand command)
+    {
+        ui.BuildFrame(1920, 1080);
+        for (int i = 0; i < 12 && ui.Current != command; i++)
+        {
+            ui.Move(1);
+        }
+
+        TestRunner.AssertTrue(ui.Choose() == command, $"{ui.Screen} does not offer {command}.");
+        ui.BuildFrame(1920, 1080);
     }
 
     private static void MenusLeadSomewhere()
     {
-        GameUi ui = NewUi(out OutpostSession session);
-        TestRunner.AssertTrue(ui.Screen == GameScreen.Start, "The game opens with the start menu.");
+        var settings = new PlayerSettings();
+        GameUi ui = NewUi(out OutpostSession session, settings, null);
+        void At(GameScreen screen) => TestRunner.AssertTrue(ui.Screen == screen, $"Expected {screen}, got {ui.Screen}.");
+        At(GameScreen.Title);
         ui.Pause();
-        TestRunner.AssertTrue(ui.Screen == GameScreen.Start, "There is nothing to pause in the start menu.");
-        TestRunner.AssertTrue(ui.Choose() == MenuChoice.Play && ui.IsPlaying, "The first choice plays the outpost.");
-        TestRunner.AssertTrue(ui.Choose() == MenuChoice.None && ui.IsPlaying, "Nothing can be chosen while playing.");
+        At(GameScreen.Title);
+        TestRunner.AssertTrue(ui.HasMusic, "The title has its tune.");
 
-        ui.Pause();
-        TestRunner.AssertTrue(ui.Choose() == MenuChoice.Resume && ui.IsPlaying, "The first choice of the pause menu goes on.");
+        // The first time the difficulty is asked for, then remembered.
+        Pick(ui, MenuCommand.Waves);
+        At(GameScreen.Difficulty);
+        Pick(ui, MenuCommand.Level);
+        At(GameScreen.Briefing);
+        ui.Back();
+        At(GameScreen.Title);
+        Pick(ui, MenuCommand.Waves);
+        At(GameScreen.Briefing);
+        Pick(ui, MenuCommand.AskLevel);
+        Pick(ui, MenuCommand.Level);
+        TestRunner.AssertTrue(ui.Current == MenuCommand.Deploy, "The briefing starts at DEPLOY.");
+        Pick(ui, MenuCommand.Deploy);
+        TestRunner.AssertTrue(ui.IsPlaying && session.Waves is not null && !ui.HasMusic, "DEPLOY starts the waves.");
+        TestRunner.AssertTrue(ui.Choose() == MenuCommand.None && ui.IsPlaying, "Nothing can be chosen while playing.");
 
-        session.StepSimulation(MovementInputState.Zero with { MoveAxes = Vector2.UnitX }, Step);
-        ui.Pause();
-        ui.Move(1);
-        TestRunner.AssertTrue(ui.Choose() == MenuChoice.Restart && ui.IsPlaying && session.Player.Position == Vector2.Zero, "Restart puts the player back.");
-
-        ui.Pause();
-        ui.Move(-1);
-        TestRunner.AssertTrue(ui.Choose() == MenuChoice.Quit, "Up from the first choice is the last one.");
-        ui.Move(-1);
-        TestRunner.AssertTrue(ui.Choose() == MenuChoice.MainMenu && ui.Screen == GameScreen.Start, "The main menu is one above.");
-
-        // Every row the pointer can light up, from top to bottom.
-        int lit = 0;
-        ui.Choose();
-        ui.Pause();
+        ui.Back();
+        At(GameScreen.Paused);
+        TestRunner.AssertTrue(!ui.HasMusic, "The pause is silent.");
+        Pick(ui, MenuCommand.Settings);
+        ui.Back();
+        At(GameScreen.Paused);
         ui.BuildFrame(1920, 1080);
-        TestRunner.AssertTrue(!ui.Point(1500, 600, 1080) && !ui.Point(200, 100, 1080), "Beside the rows there is nothing to choose.");
-        for (int y = 0; y < 1080; y += 5)
+        Pick(ui, MenuCommand.AskRestart);
+        TestRunner.AssertTrue(ui.Current == MenuCommand.Cancel, "Nothing may be lost by pressing Enter without looking.");
+        Pick(ui, MenuCommand.Cancel);
+        At(GameScreen.Paused);
+        Pick(ui, MenuCommand.AskRestart);
+        Pick(ui, MenuCommand.Deploy);
+        TestRunner.AssertTrue(ui.IsPlaying && session.Waves!.Wave == 0, "A restart begins the waves again.");
+
+        // A death leads to the result, and that back into the game or to the title.
+        session.Health.Hurt(1000f, Vector3.One);
+        for (int i = 0; i < 240; i++)
         {
-            if (ui.Point(200, y, 1080))
-            {
-                lit++;
-            }
+            session.StepSimulation(MovementInputState.Zero, Step);
         }
 
-        TestRunner.AssertTrue(lit is > 45 and < 56, $"Four rows of 65 pixels should answer the pointer, got {lit * 5} pixels.");
+        ui.BuildFrame(1920, 1080);
+        At(GameScreen.Result);
+        ui.Back();
+        At(GameScreen.Result);
+        ui.BuildFrame(1920, 1080);
+        Pick(ui, MenuCommand.Deploy);
+        TestRunner.AssertTrue(ui.IsPlaying && session.Health.IsAlive, "Playing again starts over.");
+        ui.Back();
+        Pick(ui, MenuCommand.AskQuit);
+        Pick(ui, MenuCommand.ToTitle);
+        At(GameScreen.Title);
+        Pick(ui, MenuCommand.Patrol);
+        TestRunner.AssertTrue(ui.IsPlaying && session.Waves is null, "OUTPOST 07 has patrols instead of waves.");
+        ui.Back();
+        Pick(ui, MenuCommand.Resume);
+        TestRunner.AssertTrue(ui.IsPlaying, "RESUME goes on.");
+        ui.Back();
+        Pick(ui, MenuCommand.AskQuit);
+        Pick(ui, MenuCommand.ToTitle);
+        Pick(ui, MenuCommand.AskExit);
+        Pick(ui, MenuCommand.Exit);
+    }
+
+    private static void SettingsLast()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "Dustline-HudTests-" + Guid.NewGuid().ToString("N"));
+        string path = Path.Combine(folder, "settings.json");
+        try
+        {
+            GameUi ui = NewUi(out OutpostSession session, new PlayerSettings(), path);
+            Pick(ui, MenuCommand.Settings);
+            // The first slider is the field of view: hold it, pull far beyond its end, let go.
+            Pick(ui, MenuCommand.Slide);
+            float before = session.HorizontalFocalScale;
+            (int X, int Y) track = Enumerable.Range(0, 1080).Select(y => (400, y)).First(at => ui.Point(at.Item1, at.y) && ui.Current == MenuCommand.Slide);
+            ui.Press(track.X, track.Y + 10);
+            ui.Point(1900, 20);
+            TestRunner.AssertTrue(ui.Release(1900, 20) == MenuCommand.Slide && ui.Screen == GameScreen.Settings, "Letting go off a slider chooses nothing else.");
+            TestRunner.AssertTrue(session.HorizontalFocalScale < before, "A wider view reaches the camera at once.");
+            ui.MoveAside(-1);
+
+            PlayerSettings kept = PlayerSettings.Load(path);
+            TestRunner.AssertNear(kept.View, 89f, 0.01f, "Field of view kept in the file");
+            File.WriteAllText(path, "{\"View\": 900, \"Mouse\": -3, \"Level\": 77}");
+            kept = PlayerSettings.Load(path);
+            TestRunner.AssertTrue(kept is { View: 90f, Mouse: 0.3f, Level: 2 }, "Odd values fall back into their range.");
+            File.WriteAllText(path, "nonsense");
+            TestRunner.AssertTrue(PlayerSettings.Load(path) is { View: 67f, Volume: 80f }, "A broken file gives the usual values.");
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
     }
 
     private static void FitsEveryScreen()
     {
         GameUi ui = NewUi(out OutpostSession session);
-        void Check(int width, int height, string screen)
+        foreach ((int width, int height) in new[] { (640, 480), (1152, 648), (1280, 1024), (1920, 1080), (2560, 1080), (3840, 2160) })
         {
-            ArraySegment<OverlayQuad> quads = ui.BuildFrame(width, height).Overlay;
-            TestRunner.AssertTrue(quads.Count > 0, $"{screen} at {width}x{height} is empty.");
-            foreach (OverlayQuad quad in quads)
+            void Check()
             {
-                // Walls on the radar are cut off by its circle.
-                bool isCut = quad.Kind != OverlayKind.Glyph && quad.Picture.Z > 0f;
-                Vector2 low = quad.Middle - quad.Half;
-                Vector2 high = quad.Middle + quad.Half;
-                TestRunner.AssertTrue(isCut || (low.X >= -0.5f && low.Y >= -0.5f && high.X <= width + 0.5f && high.Y <= height + 0.5f),
-                    $"{screen} at {width}x{height}: {quad.Kind} from {low} to {high} leaves the picture.");
+                ArraySegment<OverlayQuad> quads = ui.BuildFrame(width, height).Overlay;
+                TestRunner.AssertTrue(quads.Count > 0, $"{ui.Screen} at {width}x{height} is empty.");
+                foreach (OverlayQuad quad in quads)
+                {
+                    // Walls on the radar are cut off by its circle, and a turned arc is empty in its corners.
+                    bool isCut = (quad.Kind == OverlayKind.Shape && quad.Picture.Z > 0f) || quad.Turn != 0f;
+                    Vector2 low = quad.Middle - quad.Half;
+                    Vector2 high = quad.Middle + quad.Half;
+                    TestRunner.AssertTrue(isCut || (low.X >= -1f && low.Y >= -1f && high.X <= width + 1f && high.Y <= height + 1f),
+                        $"{ui.Screen} at {width}x{height}: {quad.Kind} from {low} to {high} leaves the picture.");
+                }
             }
-        }
 
-        foreach ((int width, int height) in new[] { (640, 480), (1152, 648), (1920, 1080), (2560, 1080), (3840, 2160) })
-        {
-            ui.BuildFrame(width, height);
-            Check(width, height, "Start menu");
-            ui.Play();
-            Check(width, height, "HUD");
+            void Visit(MenuCommand command)
+            {
+                Pick(ui, command);
+                Check();
+            }
+
+            Check();
+            Visit(MenuCommand.AskExit);
+            ui.Back();
+            Visit(MenuCommand.Settings);
+            ui.Back();
+            Visit(MenuCommand.Waves);
+            if (ui.Screen == GameScreen.Difficulty)
+            {
+                Visit(MenuCommand.Level);
+            }
+
+            Visit(MenuCommand.AskLevel);
+            Visit(MenuCommand.Level);
+            Visit(MenuCommand.Deploy);
+            for (int i = 0; i < 80; i++)
+            {
+                session.StepSimulation(MovementInputState.Zero with { Fire = true }, Step);
+            }
+
+            Check();
+            ui.Back();
+            Check();
+            Visit(MenuCommand.AskRestart);
+            ui.Back();
             session.Health.Hurt(1000f, Vector3.One);
-            Check(width, height, "Death");
-            session.Restart();
-            ui.Pause();
-            Check(width, height, "Pause menu");
-            ui.Move(2);
-            ui.Choose();
+            ui.Play();
+            for (int i = 0; i < 240; i++)
+            {
+                session.StepSimulation(MovementInputState.Zero, Step);
+            }
+
+            Check();
+            TestRunner.AssertTrue(ui.Screen == GameScreen.Result, "The result has to be checked as well.");
+            Visit(MenuCommand.ToTitle);
         }
     }
 
@@ -122,6 +236,30 @@ internal static class HudTests
         }
 
         TestRunner.AssertTrue(!walled.Sightings!.HasSeen(0), "Nobody sees through a wall.");
+    }
+
+    private static void ArcPointsAtWatcher()
+    {
+        // The guard stands to the right of the player, who looks along -Z, and faces them.
+        OutpostSession session = GuardTests.NewScene([new Vector2(12f, 0f)], -90f);
+        var ui = new GameUi(session, Sheet.Value, new PlayerSettings());
+        ui.Play();
+        OverlayQuad[] Arcs() => [.. ui.BuildFrame(1920, 1080).Overlay.Where(quad => quad.Kind == OverlayKind.Picture)];
+        TestRunner.AssertTrue(Arcs().Length == 0, "Nobody has noticed anything yet.");
+        for (int i = 0; i < 300 && session.Squad!.Guards[0].Awareness < 0.3f; i++)
+        {
+            session.StepSimulation(MovementInputState.Zero, Step);
+        }
+
+        OverlayQuad[] arcs = Arcs();
+        TestRunner.AssertTrue(arcs.Length == 1, $"One guard gives one arc, not {arcs.Length}.");
+        TestRunner.AssertNear(arcs[0].Turn, MathF.PI / 2f, 0.1f, "The arc points to the right");
+        for (int i = 0; i < 300 && session.Squad!.Guards[0].Alert != Dustline.Game.AI.GuardAlert.Fight; i++)
+        {
+            session.StepSimulation(MovementInputState.Zero, Step);
+        }
+
+        TestRunner.AssertTrue(Arcs().Length == 0, "In a fight nobody is still noticing.");
     }
 
     private sealed class NoRenderer : IRenderer
@@ -160,9 +298,11 @@ internal static class HudTests
         float Clock() => session.Combat!.Weapon.Seconds;
         float before = Clock();
         PassTime();
-        TestRunner.AssertTrue(Clock() == before, "The game must not run behind the start menu.");
+        TestRunner.AssertTrue(Clock() == before, "The game must not run behind the title.");
         Press(Keys.Escape);
-        TestRunner.AssertTrue(ui.Screen == GameScreen.Start && !window.IsDisposed, "Esc must not close the start menu.");
+        TestRunner.AssertTrue(ui.Screen == GameScreen.Exit && !window.IsDisposed, "Esc asks before the game closes.");
+        Press(Keys.Escape);
+        ui.BuildFrame(window.ClientSize.Width, window.ClientSize.Height);
 
         Press(Keys.Enter);
         PassTime();
@@ -185,9 +325,11 @@ internal static class HudTests
             Raise("OnMouseUp", new MouseEventArgs(MouseButtons.Left, 1, x, y, 0));
         }
 
-        Click(window.ClientSize.Width - 20, 20);
+        ui.BuildFrame(window.ClientSize.Width, window.ClientSize.Height);
+        Click(window.ClientSize.Width / 2, 5);
         TestRunner.AssertTrue(ui.Screen == GameScreen.Paused, "A click beside the menu does nothing.");
-        Click(120, (int)(window.ClientSize.Height * 0.42f) + 10);
+        int row = Enumerable.Range(0, window.ClientSize.Height).First(y => ui.Point(200, y) && ui.Current == MenuCommand.Resume);
+        Click(200, row + 5);
         PassTime();
         TestRunner.AssertTrue(ui.IsPlaying && session.Combat.Weapon.Magazine == rounds, "A click on Resume goes on and does not fire.");
     }

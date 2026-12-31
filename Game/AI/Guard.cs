@@ -63,6 +63,9 @@ public sealed class Guard
     /// <summary>What they do in a fight.</summary>
     public GuardFight Fight => _fight;
 
+    /// <summary>Sent against the player: they always come, and never lose them for good.</summary>
+    public bool Hunts { get; private set; }
+
     /// <summary>Somebody has found them dead, and need not find them again.</summary>
     internal bool IsFound { get; set; }
 
@@ -77,10 +80,19 @@ public sealed class Guard
         Alert = GuardAlert.Calm;
         Awareness = 0f;
         Goal = default;
-        IsFound = IsSearched = false;
+        IsFound = IsSearched = Hunts = false;
         _scanSeconds = null;
         _sweepsLeft = 1;
         _fight.Reset();
+    }
+
+    /// <summary>Enters the level at a place and goes for the player.</summary>
+    internal void Hunt(GuardSquad squad, Vector2 place, float yawRadians)
+    {
+        Reset();
+        Body.Arrive(place, yawRadians, squad.World);
+        Hunts = true;
+        BeginFight(squad.PlayerEye);
     }
 
     /// <summary>Goes to look at a place.</summary>
@@ -174,7 +186,7 @@ public sealed class Guard
         }
 
         float clear = 1f - (0.8f * distance / NoticeMeters);
-        float sharpness = GuardSquad.Sharpness * (Alert == GuardAlert.Search ? 1.6f : 1f);
+        float sharpness = squad.Sharpness * (Alert == GuardAlert.Search ? 1.6f : 1f);
         Awareness += deltaSeconds * (0.25f + (1.1f * clear)) * sharpness;
         if (Awareness >= 1f)
         {
@@ -241,7 +253,7 @@ public sealed class Guard
         {
             Vector2 to = other.Body.Position - Body.Position;
             float distance = to.Length();
-            if (!other.Body.IsAlive && !other.IsFound && distance < BodySightMeters && Vector2.Dot(Body.Facing, to) > 0.6f * distance
+            if (other.Body.IsPresent && !other.Body.IsAlive && !other.IsFound && distance < BodySightMeters && Vector2.Dot(Body.Facing, to) > 0.6f * distance
                 && squad.World.IsLineClear(Body.Eye, other.Body.Feet + new Vector3(0f, 0.6f, 0f)))
             {
                 Audio.Queue("say_body0", 0.4f);

@@ -9,11 +9,20 @@ public enum OverlayKind : uint
     /// <summary>A box, or with round corners up to a disc. With a border width only its outline.</summary>
     Shape = 0,
 
-    /// <summary>A letter from the font's picture.</summary>
+    /// <summary>A letter from the sheet, of which only the opacity counts.</summary>
     Glyph = 1,
 
     /// <summary>A triangle that points up before it is turned.</summary>
-    Triangle = 2
+    Triangle = 2,
+
+    /// <summary>A picture from the sheet, multiplied by the colour. More than 1 brightens it.</summary>
+    Picture = 3,
+
+    /// <summary>One colour whose opacity runs evenly from the corner radius at the left to the border at the right.</summary>
+    Gradient = 4,
+
+    /// <summary>The same from the top to the bottom.</summary>
+    Fall = 5
 }
 
 /// <summary>
@@ -23,7 +32,7 @@ public enum OverlayKind : uint
 /// <param name="Middle">Middle in pixels.</param>
 /// <param name="Half">Half the width and height in pixels.</param>
 /// <param name="Picture">
-/// For a letter its place in the font's picture: left, top, right, bottom from 0 to 1. For everything else a circle that
+/// For a letter or a picture its place on the sheet: left, top, right, bottom from 0 to 1. For everything else a circle that
 /// cuts it off: middle X, middle Y and radius in pixels, with a radius of 0 for none.
 /// </param>
 /// <param name="Color">Colour as the screen shows it, and opacity.</param>

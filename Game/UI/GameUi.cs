@@ -1,77 +1,305 @@
+using System.Diagnostics;
 using System.Numerics;
 using Dustline.Engine.Rendering;
+using Dustline.Game.Configuration;
 using Dustline.Game.World;
 
 namespace Dustline.Game.UI;
 
-/// <summary>Joins the HUD and the menus with the level: which of them is up, and what a choice does.</summary>
-public sealed class GameUi(OutpostSession session, FontAtlas font)
+/// <summary>Joins the HUD and the menus with the level: which page is up, what is lit, and what a choice does.</summary>
+public sealed class GameUi
 {
-    private readonly Canvas _canvas = new(font);
-    private readonly GameMenu _menu = new();
+    private readonly OutpostSession _session;
+    private readonly PlayerSettings _settings;
+    private readonly string? _settingsPath;
+    private readonly Canvas _canvas;
+    private readonly GameMenu _menu;
+    private readonly Stopwatch _clock = Stopwatch.StartNew();
+    // The slider that follows the mouse for as long as its button is down, even when it slips off.
+    private MenuPage.Entry? _held;
+    // Where the settings and the questions lead back to.
+    private GameScreen _home = GameScreen.Title;
 
-    public GameScreen Screen => _menu.Screen;
+    /// <param name="session">The level.</param>
+    /// <param name="sheet">Letters, icons and logo.</param>
+    /// <param name="settings">The player's choices.</param>
+    /// <param name="settingsPath">Where a change is kept, or null to forget it.</param>
+    public GameUi(OutpostSession session, UiSheet sheet, PlayerSettings settings, string? settingsPath = null)
+    {
+        _session = session;
+        _settings = settings;
+        _settingsPath = settingsPath;
+        _canvas = new Canvas(sheet);
+        _menu = new GameMenu(session, settings);
+        session.EndsWithDeath = true;
+        if (session.Combat is not null)
+        {
+            // The HUD has a crosshair of its own.
+            session.Combat.ShowsCrosshair = false;
+        }
 
-    public bool IsPlaying => _menu.Screen == GameScreen.Playing;
+        ApplySettings();
+    }
 
-    /// <summary>The font file the overlay uses.</summary>
-    public static string FontPath(string assetsRoot) => Path.Combine(assetsRoot, "Fonts", "Rajdhani-Bold.ttf");
+    public GameScreen Screen { get; private set; } = GameScreen.Title;
 
-    /// <summary>Starts or continues the game without a menu.</summary>
-    public void Play() => _menu.Show(GameScreen.Playing);
+    public bool IsPlaying => Screen == GameScreen.Playing;
+
+    /// <summary>Whether the title or a page that leads from it is up, where the tune plays.</summary>
+    public bool HasMusic => !IsPlaying && _home == GameScreen.Title;
+
+    /// <summary>What Enter would choose.</summary>
+    public MenuCommand Current => IsPlaying || _menu.Page.Entries.Count == 0 ? MenuCommand.None : Lit.Command;
+
+    private MenuPage.Entry Lit => _menu.Page.Entries[Math.Min(_menu.Page.Focus, _menu.Page.Entries.Count - 1)];
+
+    /// <summary>Goes straight into the patrolled outpost.</summary>
+    public void Play()
+    {
+        _home = GameScreen.Paused;
+        Show(GameScreen.Playing);
+    }
 
     public void Pause()
     {
         if (IsPlaying)
         {
-            _menu.Show(GameScreen.Paused);
+            Show(GameScreen.Paused);
         }
     }
 
-    public void Move(int rows) => _menu.Move(rows);
-
-    /// <summary>Lights up what the pointer is on, and says whether that is anything.</summary>
-    public bool Point(int pixelX, int pixelY, int pixelHeight)
+    /// <summary>Lights up the next entry in either direction, and round at the ends.</summary>
+    public void Move(int entries)
     {
-        float scale = Canvas.ScaleFor(pixelHeight);
-        return _menu.Point(new Vector2(pixelX, pixelY) / scale, pixelHeight / scale);
+        int count = _menu.Page.Entries.Count;
+        if (!IsPlaying && count > 0)
+        {
+            _menu.Page.Focus = (_menu.Page.Focus + entries + count) % count;
+        }
+    }
+
+    /// <summary>Left or right: moves a slider that is lit, and otherwise goes to the next entry.</summary>
+    public void MoveAside(int way)
+    {
+        if (Current == MenuCommand.Slide)
+        {
+            _settings.Nudge((Dial)Lit.Number, way);
+            ApplySettings();
+            SaveSettings();
+        }
+        else
+        {
+            Move(way);
+        }
+    }
+
+    /// <summary>The pointer has moved. Says whether it is on anything that can be chosen.</summary>
+    public bool Point(int pixelX, int pixelY)
+    {
+        Vector2 at = new Vector2(pixelX, pixelY) / _canvas.Scale;
+        if (_held is MenuPage.Entry slider)
+        {
+            Slide(slider, at);
+            return true;
+        }
+
+        if (IndexAt(at) is not int index)
+        {
+            return false;
+        }
+
+        _menu.Page.Focus = index;
+        return true;
+    }
+
+    /// <summary>The mouse button went down: takes hold of a slider.</summary>
+    public void Press(int pixelX, int pixelY)
+    {
+        if (Point(pixelX, pixelY) && Lit.Command == MenuCommand.Slide)
+        {
+            _held = Lit;
+            Slide(Lit, new Vector2(pixelX, pixelY) / _canvas.Scale);
+        }
+    }
+
+    /// <summary>The mouse button came up again: chooses what is under it.</summary>
+    public MenuCommand Release(int pixelX, int pixelY)
+    {
+        if (_held is not null)
+        {
+            _held = null;
+            SaveSettings();
+            return MenuCommand.Slide;
+        }
+
+        return Point(pixelX, pixelY) ? Choose() : MenuCommand.None;
+    }
+
+    /// <summary>Escape: one step back, or into the pause menu.</summary>
+    public void Back()
+    {
+        switch (Screen)
+        {
+            case GameScreen.Playing:
+                Pause();
+                break;
+            case GameScreen.Paused:
+                Play();
+                break;
+            case GameScreen.Title:
+                Show(GameScreen.Exit);
+                break;
+            case GameScreen.Result:
+                break;
+            case GameScreen.Difficulty or GameScreen.Briefing:
+                Show(GameScreen.Title);
+                break;
+            default:
+                Show(_home);
+                break;
+        }
     }
 
     /// <summary>Does what is lit up.</summary>
-    /// <returns>The choice. Quitting is left to the window.</returns>
-    public MenuChoice Choose()
+    /// <returns>The command. Leaving the program is left to the window.</returns>
+    public MenuCommand Choose()
     {
-        MenuChoice choice = _menu.Current;
-        switch (choice)
+        MenuCommand command = Current;
+        int number = command == MenuCommand.None ? 0 : Lit.Number;
+        switch (command)
         {
-            case MenuChoice.Play:
-            case MenuChoice.Resume:
+            case MenuCommand.Patrol:
+                _session.StartPatrols(_settings.Difficulty);
                 Play();
                 break;
-            case MenuChoice.Restart:
-                session.Restart();
+            case MenuCommand.Waves:
+                // Asked once and then remembered. The step at the top of the page leads back to it.
+                Show(_settings.HasChosenLevel ? GameScreen.Briefing : GameScreen.Difficulty);
+                break;
+            case MenuCommand.AskLevel:
+                Show(GameScreen.Difficulty);
+                break;
+            case MenuCommand.Level:
+                SetLevel(number);
+                Show(GameScreen.Briefing);
+                break;
+            case MenuCommand.SetLevel:
+                SetLevel(number);
+                break;
+            case MenuCommand.Deploy:
+                if (Screen == GameScreen.Briefing || _session.Waves is not null)
+                {
+                    _session.StartWaves(_settings.Difficulty);
+                }
+                else
+                {
+                    _session.StartPatrols(_settings.Difficulty);
+                }
+
                 Play();
                 break;
-            case MenuChoice.MainMenu:
-                session.Restart();
-                _menu.Show(GameScreen.Start);
+            case MenuCommand.Resume:
+                Play();
+                break;
+            case MenuCommand.Settings:
+                Show(GameScreen.Settings);
+                break;
+            case MenuCommand.AskExit:
+                Show(GameScreen.Exit);
+                break;
+            case MenuCommand.AskRestart:
+                Show(GameScreen.Restart);
+                break;
+            case MenuCommand.AskQuit:
+                Show(GameScreen.Quit);
+                break;
+            case MenuCommand.Cancel:
+                Show(_home);
+                break;
+            case MenuCommand.ToTitle:
+                _session.StartPatrols(_settings.Difficulty);
+                _home = GameScreen.Title;
+                Show(GameScreen.Title);
                 break;
         }
 
-        return choice;
+        return command;
     }
 
     /// <summary>The picture of this moment with what lies over it.</summary>
     public RenderFrameState BuildFrame(int pixelWidth, int pixelHeight)
     {
-        _canvas.Begin(pixelWidth, pixelHeight);
-        if (IsPlaying)
+        if (IsPlaying && _session.Outcome is not null)
         {
-            Hud.Draw(_canvas, session);
+            Show(GameScreen.Result);
         }
 
-        _menu.Draw(_canvas);
-        RenderFrameState frame = Screen == GameScreen.Start ? session.BuildMenuFrame() : session.BuildRenderFrame();
+        _canvas.Begin(pixelWidth, pixelHeight, isMenu: !IsPlaying);
+        if (IsPlaying)
+        {
+            Hud.Draw(_canvas, _session);
+        }
+        else
+        {
+            _menu.Draw(_canvas, Screen);
+        }
+
+        RenderFrameState frame = HasMusic
+            ? _session.BuildMenuFrame(isOverview: Screen == GameScreen.Briefing, (float)_clock.Elapsed.TotalSeconds)
+            : _session.BuildRenderFrame();
         return frame with { Overlay = _canvas.Quads };
+    }
+
+    private void Show(GameScreen screen)
+    {
+        Screen = screen;
+        _held = null;
+        // What was on the last page can no longer be chosen. The new one is there once it has been drawn.
+        _menu.Page.Clear();
+        _menu.Page.Focus = _menu.FirstFocus(screen);
+    }
+
+    private int? IndexAt(Vector2 at)
+    {
+        for (int i = 0; i < _menu.Page.Entries.Count; i++)
+        {
+            if (_menu.Page.Entries[i].Holds(at))
+            {
+                return i;
+            }
+        }
+
+        return null;
+    }
+
+    private void Slide(MenuPage.Entry slider, Vector2 at)
+    {
+        _settings.Slide((Dial)slider.Number, slider.ShareAt(at.X));
+        ApplySettings();
+    }
+
+    private void SetLevel(int level)
+    {
+        _settings.Level = level;
+        _settings.HasChosenLevel = true;
+        ApplySettings();
+        SaveSettings();
+    }
+
+    private void ApplySettings()
+    {
+        _session.HorizontalFocalScale = _settings.HorizontalFocalScale;
+        if (_session.Squad is not null)
+        {
+            _session.Squad.Difficulty = _settings.Difficulty;
+        }
+    }
+
+    private void SaveSettings()
+    {
+        if (_settingsPath is not null)
+        {
+            _settings.Save(_settingsPath);
+        }
     }
 }

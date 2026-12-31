@@ -12,8 +12,8 @@ public interface IAudioOutput : IDisposable
     /// <summary>Adjust linear stereo gains while playing.</summary>
     void SetGain(int slot, float left, float right);
 
-    /// <summary>Hold all slots where they are, or let them go on.</summary>
-    void Pause(bool isPaused);
+    /// <summary>Hold one slot where it is, or let it go on.</summary>
+    void Hold(int slot, bool isHeld);
 
     /// <summary>Stop and empty one slot.</summary>
     void Stop(int slot);

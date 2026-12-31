@@ -17,6 +17,7 @@ public sealed class PlayerCombat
     private const float GunViewDegrees = 67f;
     private const float WidescreenAspect = 16f / 9f;
     private const float RangeMeters = 150f;
+    private const float MarkSeconds = 0.14f;
     // The gun needs this much room between the eye and a wall.
     private const float RoomMeters = 0.75f;
     private const float StepBobMeters = 0.015f;
@@ -68,6 +69,27 @@ public sealed class PlayerCombat
     /// <summary>What the last shot met, for checks and later the sound of it.</summary>
     public ShotTargets.Hit? LastHit { get; private set; }
 
+    /// <summary>What the mark over the crosshair tells about a hit.</summary>
+    public enum HitMark
+    {
+        Body,
+        Head,
+        Kill
+    }
+
+    /// <summary>The last hit on somebody, and how long its mark still shows.</summary>
+    public (HitMark Mark, float SecondsLeft) LastMark { get; private set; }
+
+    public int ShotsFired { get; private set; }
+
+    public int ShotsHit { get; private set; }
+
+    /// <summary>Whom the player has shot.</summary>
+    public int Kills { get; private set; }
+
+    /// <summary>Draws the crosshair into the scene. Off when the HUD has its own.</summary>
+    public bool ShowsCrosshair { get; set; } = true;
+
     /// <summary>Vertical field of view for drawing the gun, in radians.</summary>
     public float GunFieldOfViewRadians => float.DegreesToRadians(GunViewDegrees - (Weapon.Aim * Weapon.Definition.AimZoomDegrees));
 
@@ -96,6 +118,8 @@ public sealed class PlayerCombat
         Effects.Clear();
         Sounds.Reset();
         LastHit = null;
+        LastMark = default;
+        ShotsFired = ShotsHit = Kills = 0;
         DownSeconds = 0f;
     }
 
@@ -104,6 +128,7 @@ public sealed class PlayerCombat
         PlayerHealth? health = null)
     {
         LastShot = null;
+        LastMark = LastMark with { SecondsLeft = MathF.Max(0f, LastMark.SecondsLeft - deltaSeconds) };
         Effects.Update(deltaSeconds);
         _casings.Update(deltaSeconds, world, Sounds);
 
@@ -143,7 +168,7 @@ public sealed class PlayerCombat
             * Matrix4x4.CreateTranslation(camera.WorldPosition);
         _view.Update(Weapon, deltaSeconds, eyeToWorld);
         float hip = 1f - WeaponMath.Ramp(Weapon.Aim, 0.2f, 0.7f);
-        Effects.Build(camera, Weapon.Spread, hip * (Weapon.IsReloading || DownSeconds > 0f ? 0f : 1f), health, Darkness);
+        Effects.Build(camera, Weapon.Spread, hip * (Weapon.IsReloading || DownSeconds > 0f || !ShowsCrosshair ? 0f : 1f), health, Darkness);
     }
 
     /// <summary>What the player sees: the steps, the jolt of a shot, and the narrower view behind the sights.</summary>
@@ -185,6 +210,7 @@ public sealed class PlayerCombat
         Vector3 muzzle = InWorld(_view.MuzzleFromEye);
         LastHit = Targets.Trace(eye, direction, RangeMeters);
         LastShot = (eye, direction, LastHit?.Distance ?? RangeMeters);
+        ShotsFired++;
         Effects.MuzzleFlash(muzzle, direction);
         Effects.Tracer(muzzle, LastHit?.Point ?? eye + (direction * RangeMeters));
         Vector3 port = _view.GunFromEye.Apply(EjectionPort) * WeaponDefinition.MetersPerUnit;
@@ -202,7 +228,10 @@ public sealed class PlayerCombat
             return;
         }
 
-        hit.Soldier.TakeHit(hit.IsHead ? Weapon.Definition.HeadDamage : Weapon.Definition.Damage, hit.IsHead, eye, world);
+        bool isFatal = hit.Soldier.TakeHit(hit.IsHead ? Weapon.Definition.HeadDamage : Weapon.Definition.Damage, hit.IsHead, eye, world);
+        ShotsHit++;
+        Kills += isFatal ? 1 : 0;
+        LastMark = (hit.IsHead ? HitMark.Head : isFatal ? HitMark.Kill : HitMark.Body, MarkSeconds);
         Effects.Blood(hit.Point - (direction * 0.05f));
     }
 

@@ -95,6 +95,7 @@ public sealed class PlayerController
     private float _stance;
 
     public bool IsSliding => _slideLeft > 0f;
+    public bool IsCrouched => _stance > 0.5f;
     public float Sprint { get; private set; }
     public float Speed { get; private set; }
     private float Drop => _stance * 0.6f;

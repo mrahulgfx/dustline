@@ -32,7 +32,7 @@ internal static class Program
         "talk4_13_0", "talk4_8_0", "talk5_11_0", "talk5_11_1", "talk5_11_2", "talk5_9_0",
         "talk6_8_0", "talk6_8_1", "talk6_8_2", "talk6_8_3", "talk7_9_0", "talk7_9_1",
         "talk7_9_2", "talk8_3_0", "talk8_3_1", "talk8_3_2", "talk9_8_0", "talk9_8_1",
-        "talk9_8_2", "talk9_8_3", "talk9_8_4", "talk9_8_5"
+        "talk9_8_2", "talk9_8_3", "talk9_8_4", "talk9_8_5", "music_menu"
     ];
 
     private static readonly ImportEntry[] ApprovedOutpost07Entries =
@@ -46,6 +46,9 @@ internal static class Program
         new("fonts/Rajdhani-Bold.ttf", "Fonts/Rajdhani-Bold.ttf", "Font", "SIL-OFL-1.1 Rajdhani by Indian Type Foundry"),
         new("fonts/Rajdhani-Medium.ttf", "Fonts/Rajdhani-Medium.ttf", "Font", "SIL-OFL-1.1 Rajdhani by Indian Type Foundry"),
         new("fonts/OFL.txt", "Fonts/OFL.txt", "Credits", "Licence of Rajdhani"),
+        new("../art/brand/game-falcon.png", "Textures/Brand/game-falcon.png", "Brand", "Original Dustline falcon"),
+        new("../art/brand/game-wordmark.png", "Textures/Brand/game-wordmark.png", "Brand", "Original Dustline lettering"),
+        new("../art/brand/game-wordmark-small.png", "Textures/Brand/game-wordmark-small.png", "Brand", "Original Dustline lettering for page heads"),
 
         // Outpost 07 & outer desert camp level geometry and placement descriptors
         new("level/outpost.glb", "Maps/Outpost07/outpost.glb", "Environment", "Original Dustline Outpost 07 compound"),

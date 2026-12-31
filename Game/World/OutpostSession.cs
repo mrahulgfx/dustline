@@ -9,6 +9,7 @@ using Dustline.Game.AI;
 using Dustline.Game.Characters.Player;
 using Dustline.Game.Characters.Soldiers;
 using Dustline.Game.Combat;
+using Dustline.Game.Configuration;
 
 namespace Dustline.Game.World;
 
@@ -41,8 +42,7 @@ public sealed class OutpostSession
             Sightings = new Sightings(Squad);
         }
 
-        _soldierModels = [.. Soldiers.SelectMany(soldier => soldier.Models)];
-        _dynamicModels = [.. _soldierModels, .. combat?.Models ?? []];
+        RefreshModels();
         foreach (Soldier soldier in Soldiers)
         {
             // The first frame may be drawn before the first step.
@@ -61,7 +61,7 @@ public sealed class OutpostSession
     public LevelData Level { get; }
     public CollisionWorld CollisionWorld { get; }
     public PlayerController Player { get; }
-    public float HorizontalFocalScale { get; }
+    public float HorizontalFocalScale { get; set; }
     public IReadOnlyList<Soldier> Soldiers { get; }
 
     /// <summary>The player's gun, or null for a session without one.</summary>
@@ -75,12 +75,30 @@ public sealed class OutpostSession
     /// <summary>Which guards the player has seen, or null for a session without combat.</summary>
     public Sightings? Sightings { get; }
 
-    private readonly DynamicModel[] _soldierModels;
-    private readonly DynamicModel[] _dynamicModels;
+    /// <summary>The waves that attack, or null while the guards go about their day.</summary>
+    public WaveMode? Waves { get; private set; }
+
+    /// <summary>Null while it is undecided, true once the outpost held, false once the player fell.</summary>
+    public bool? Outcome { get; private set; }
+
+    /// <summary>Whether a death decides the game. Otherwise the level starts over by itself.</summary>
+    public bool EndsWithDeath { get; set; }
+
+    /// <summary>Seconds since the start.</summary>
+    public float PlayedSeconds { get; private set; }
+
+    private DynamicModel[] _soldierModels = [];
+    private DynamicModel[] _dynamicModels = [];
 
     /// <summary>Advances the simulation by one fixed step.</summary>
     public void StepSimulation(MovementInputState input, float deltaSeconds)
     {
+        if (Outcome is not null)
+        {
+            return;
+        }
+
+        PlayedSeconds += deltaSeconds;
         if (!Health.IsAlive)
         {
             input = MovementInputState.Zero;
@@ -104,7 +122,13 @@ public sealed class OutpostSession
 
         Squad.Update(Player, deltaSeconds);
         Health.Update(deltaSeconds);
-        if (Health.IsAlive && Squad.TryTakeRounds())
+        if (Health.IsAlive)
+        {
+            Waves?.Update(deltaSeconds);
+        }
+
+        Outcome = Waves is { IsWon: true } ? true : null;
+        if (Health.IsAlive && Waves is null && Squad.TryTakeRounds())
         {
             Combat.Weapon.AddReserve(Combat.Weapon.Definition.MagazineCapacity);
         }
@@ -118,15 +142,47 @@ public sealed class OutpostSession
         }
     }
 
+    /// <summary>The guards at their posts and on their rounds.</summary>
+    public void StartPatrols(Difficulty difficulty)
+    {
+        Squad!.Difficulty = difficulty;
+        Waves = null;
+        Restart();
+    }
+
+    /// <summary>An empty outpost that is attacked in waves.</summary>
+    public void StartWaves(Difficulty difficulty)
+    {
+        Squad!.Difficulty = difficulty;
+        Waves = new WaveMode(this, Squad, difficulty.Waves);
+        Restart();
+    }
+
     /// <summary>Everybody back to where they started, unhurt.</summary>
     public void Restart()
     {
+        Outcome = null;
+        PlayedSeconds = 0f;
         Player.Reset();
         Health.Reset();
         Squad?.Reset();
         Sightings?.Reset();
         Combat?.Reset();
         _brightens = BrightensForSeconds;
+        if (Waves is not null)
+        {
+            Squad!.Dismiss();
+            Waves = new WaveMode(this, Squad, Waves.Waves);
+        }
+
+        RefreshModels();
+    }
+
+    /// <summary>Collects what is drawn after somebody has come or gone.</summary>
+    internal void RefreshModels()
+    {
+        _soldierModels = [.. Soldiers.Where(soldier => soldier.IsPresent).SelectMany(soldier => soldier.Models)];
+        _dynamicModels = [.. _soldierModels, .. Combat?.Models ?? []];
     }
 
     private void FallAndStartOver(float deltaSeconds)
@@ -135,7 +191,11 @@ public sealed class OutpostSession
         if (!Health.IsAlive)
         {
             Combat!.DownSeconds += deltaSeconds;
-            if (Combat.DownSeconds >= RestartsAfterSeconds)
+            if (EndsWithDeath && Combat.DownSeconds >= DarkensAfterSeconds)
+            {
+                Outcome = false;
+            }
+            else if (Combat.DownSeconds >= RestartsAfterSeconds)
             {
                 Restart();
             }
@@ -145,11 +205,16 @@ public sealed class OutpostSession
             (Combat.DownSeconds - DarkensAfterSeconds) / (RestartsAfterSeconds - DarkensAfterSeconds));
     }
 
-    /// <summary>The outpost behind the start menu, without the player's gun.</summary>
-    public RenderFrameState BuildMenuFrame()
+    /// <summary>The outpost behind the menus, without the player's gun.</summary>
+    /// <param name="isOverview">From above the gate, drifting slowly, instead of from the street.</param>
+    /// <param name="seconds">Time that moves the view.</param>
+    public RenderFrameState BuildMenuFrame(bool isOverview, float seconds)
     {
-        var place = new Vector2(7.5f, 24f);
-        var camera = new FirstPersonCamera(place, CollisionWorld.GroundHeight(place) + 3.1f, -0.42f, HorizontalFocalScale, pitchRadians: -0.04f);
+        // Places and headings of the Rust game's menus, seen through its 60 degrees.
+        const float focalScale = 0.487f;
+        Vector2 place = isOverview ? new Vector2(-7f, 41f) : new Vector2(7.5f, 24f);
+        float yaw = isOverview ? 0.14f - (MathF.Sin(seconds * 0.1f) * 0.05f) : -0.42f;
+        var camera = new FirstPersonCamera(place, isOverview ? 7.5f : CollisionWorld.GroundHeight(place) + 3.1f, yaw, focalScale, pitchRadians: isOverview ? -0.17f : -0.04f);
         return new RenderFrameState(camera, CollisionWorld.Boxes, _soldierModels);
     }
 

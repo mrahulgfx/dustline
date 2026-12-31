@@ -49,20 +49,22 @@ internal static class Program
         live?.ReturnToPlace(session);
 
         bool isFullscreen = configuration.Graphics.Fullscreen && !isCheck && live is null && !args.Contains("--window", StringComparer.OrdinalIgnoreCase);
-        FontAtlas? font = null;
+        UiSheet? sheet = null;
         GameUi? ui = null;
+        // A check neither reads nor touches the player's own choices.
+        PlayerSettings settings = isCheck ? new PlayerSettings() : PlayerSettings.Load(PlayerSettings.DefaultPath);
         if (!forceSoftware)
         {
             int height = isFullscreen ? Screen.PrimaryScreen!.Bounds.Height : configuration.Graphics.WindowHeight;
-            font = FontAtlas.Bake(GameUi.FontPath(OutpostAssets.Root), Canvas.ScaleFor(height));
-            ui = new GameUi(session, font);
+            sheet = UiSheet.Draw(OutpostAssets.Root, Canvas.ScaleFor(height));
+            ui = new GameUi(session, sheet, settings, isCheck ? null : PlayerSettings.DefaultPath);
             if (live is not null)
             {
                 ui.Play();
             }
         }
 
-        using var audio = isCheck ? null : new Audio.GameAudio(session, configuration.Audio);
+        using var audio = isCheck ? null : new Audio.GameAudio(session, configuration.Audio, settings: settings);
         using var window = new GameWindow(
             session,
             configuration,
@@ -75,12 +77,13 @@ internal static class Program
                 outpostLevel,
                 characters.Models,
                 targets,
-                font,
+                sheet,
                 configuration.Graphics.VerticalSync,
                 forceSoftware,
                 requestDebugLayer),
             live,
-            ui) { Audio = audio };
+            ui,
+            settings) { Audio = audio };
 
         if (isCheck)
         {
@@ -116,7 +119,7 @@ internal static class Program
         LevelData level,
         IReadOnlyList<LoadedModelAsset> movingModels,
         ShotTargets targets,
-        FontAtlas? font,
+        UiSheet? sheet,
         bool verticalSync,
         bool forceSoftware,
         bool requestDebugLayer)
@@ -137,9 +140,9 @@ internal static class Program
                 string root = OutpostAssets.Root;
                 dx12Renderer.LoadScene(Path.Combine(AppContext.BaseDirectory, "Shaders", "Materials", "TexturedEnvironment.hlsl"),
                     root, Scenery(root, level, targets), level.Environment, movingModels);
-                if (font is not null)
+                if (sheet is not null)
                 {
-                    dx12Renderer.LoadOverlay(Path.Combine(AppContext.BaseDirectory, "Shaders", "Overlay", "Overlay.hlsl"), font.Picture);
+                    dx12Renderer.LoadOverlay(Path.Combine(AppContext.BaseDirectory, "Shaders", "Overlay", "Overlay.hlsl"), sheet.Picture);
                 }
 
                 return (dx12Renderer, null);

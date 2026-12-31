@@ -37,6 +37,7 @@ public sealed class Soldier
     private readonly Skeleton _skeleton;
     private readonly float[][] _route;
     private readonly bool _watchesPlayer;
+    private readonly bool _isReserve;
     private readonly Vector2 _post;
     private readonly float _postYaw;
     private readonly DynamicModel _body;
@@ -65,6 +66,7 @@ public sealed class Soldier
         _route = placement.Route ?? [];
         _watchesPlayer = placement.WatchesPlayer;
         IsHostile = placement.Hostile;
+        _isReserve = placement.Reserve;
         _post = new Vector2(placement.Position[0], placement.Position[1]);
         _postYaw = float.DegreesToRadians(placement.YawDegrees);
         _body = new DynamicModel(bodyModel, new Matrix4x4[skeleton.Joints.Length]) { RadiusMeters = 1.3f };
@@ -103,6 +105,9 @@ public sealed class Soldier
 
     public bool IsAlive => Health > 0f;
 
+    /// <summary>Whether they are in the level at all. Whoever is not is neither drawn, heard nor hit.</summary>
+    public bool IsPresent { get; private set; }
+
     internal bool CriesOnDeath { get; private set; }
 
     /// <summary>Whether they have a route instead of a post.</summary>
@@ -117,13 +122,34 @@ public sealed class Soldier
         Position = _post;
         YawRadians = _facing = _postYaw;
         Velocity = Vector2.Zero;
-        Health = FullHealth;
+        IsPresent = !_isReserve;
+        Health = IsPresent ? FullHealth : 0f;
         _fall = null;
         CriesOnDeath = false;
         _flinch = _spin = _pause = _looked = 0f;
         _next = 0;
         _way.Reset();
         _rig.Reset();
+    }
+
+    /// <summary>Takes them out of the level.</summary>
+    internal void Leave()
+    {
+        Reset();
+        IsPresent = false;
+        Health = 0f;
+    }
+
+    /// <summary>Puts them into the level at a place of its own, unhurt.</summary>
+    internal void Arrive(Vector2 place, float yawRadians, CollisionWorld world)
+    {
+        Reset();
+        IsPresent = true;
+        Health = FullHealth;
+        Position = place;
+        YawRadians = _facing = yawRadians;
+        // Others look at the feet before the first pose.
+        _feet = OnGround(place, world);
     }
 
     /// <summary>One step of an ordinary day: the route, or the post. The dead only fall.</summary>

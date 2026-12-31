@@ -102,15 +102,15 @@ public sealed class XAudioOutput : IAudioOutput
         _voices[slot].SetOutputMatrix(_master, 2, 2, _matrix).CheckError();
     }
 
-    public void Pause(bool isPaused)
+    public void Hold(int slot, bool isHeld)
     {
-        if (isPaused)
+        if (isHeld)
         {
-            _engine.StopEngine();
+            _voices[slot].Stop().CheckError();
         }
-        else
+        else if (Playing(slot))
         {
-            _engine.StartEngine();
+            _voices[slot].Start().CheckError();
         }
     }
 

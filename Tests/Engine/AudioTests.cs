@@ -26,6 +26,7 @@ internal static class AudioTests
         runner.Run("Audio: dry and tactical reload contacts", Reload);
         runner.Run("Audio: no device logs once and drains silently", Silent);
         runner.Run("Audio: pooled playback allocates nothing", Allocations);
+        runner.Run("Audio: the title's tune fades in, plays on while the game is held, follows its settings and fades out", Music);
         runner.Run("Audio: approved clips exist and decode without a device", Files);
     }
 
@@ -38,8 +39,8 @@ internal static class AudioTests
         public bool Playing(int slot) => Names[slot] is not null;
         public void Stop(int slot) => Names[slot] = null;
         public void Dispose() => Array.Clear(Names);
-        public void Pause(bool isPaused) => IsPaused = isPaused;
-        internal bool IsPaused { get; private set; }
+        public void Hold(int slot, bool isHeld) => IsHeld[slot] = isHeld;
+        internal readonly bool[] IsHeld = new bool[AudioMixer.Slots];
         public void SetGain(int slot, float left, float right) => Gains[slot] = new(left, right);
 
         public void Start(int slot, string name, float speed, float left, float right, bool loop)
@@ -114,10 +115,38 @@ internal static class AudioTests
         audio.Pause(true);
         sounds.Play("empty");
         audio.Draw(Ear);
-        AssertTrue(output.IsPaused && output.Find("empty") < 0, "Nothing new may sound behind a menu.");
+        AssertTrue(output.IsHeld[output.Find("wind")] && output.Find("empty") < 0, "Nothing new may sound behind a menu.");
         session.Restart();
         audio.Pause(false);
-        AssertTrue(!output.IsPaused && output.Names.All(n => n is null), "The old fight must not be heard after a restart.");
+        AssertTrue(!output.IsHeld.Contains(true) && output.Names.All(n => n is null), "The old fight must not be heard after a restart.");
+    }
+
+    private static void Music()
+    {
+        var session = Session();
+        var output = new Output();
+        var settings = new PlayerSettings { Volume = 50f, Music = 40f };
+        using var audio = new GameAudio(session, new AudioConfig(), () => output, settings);
+        void Frames(bool hasMusic)
+        {
+            for (int i = 0; i < 60; i++)
+            {
+                Thread.Sleep(2);
+                audio.Draw(Ear, hasMusic);
+            }
+        }
+
+        audio.Pause(true);
+        Frames(true);
+        float early = output.Level("music_menu");
+        Frames(true);
+        AssertTrue(early > 0f && output.Level("music_menu") > early && output.Level("music_menu") <= 0.2f, "The tune fades in up to its setting.");
+        AssertTrue(!output.IsHeld[output.Find("music_menu")] && output.Find("wind") < 0, "Only the tune plays in the title.");
+        audio.Pause(false);
+        Frames(false);
+        Frames(false);
+        Frames(false);
+        AssertTrue(output.Find("music_menu") < 0 && output.Find("wind") >= 0, "In the game there is only the place.");
     }
 
     private static void Shots()

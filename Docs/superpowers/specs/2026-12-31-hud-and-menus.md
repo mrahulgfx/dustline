@@ -1,39 +1,35 @@
-# HUD and menus: design and plan
+# HUD, menus and wave mode
 
-Approved by the owner on 31 December 2026. Order of work: HUD and menus, wave mode, more basics (pistol and switching, binoculars, map, medkits), missions.
+31 December 2026, branch `claude/hud`. The owner asked for the HUD and the rest "just how Rust did", so words, places, sizes and colours come from `GameInRust/native/src/hud.rs`, `menus.rs`, `chart.rs`, `settings.rs` and `game.rs`. Any other word on the screen needs the owner's yes.
 
-## What it is
+## What there is
 
-A sparse military HUD laid out like the game IGI, in the Rust game's font (Rajdhani) and gold. No art of another game is used.
-
-- **HUD:** health at the bottom left, gun and ammunition at the bottom right, a round radar at the top left. The top right stays free for the waves. The radar shows walls and only the guards the player has seen. Crosshair and wound marks stay as they are.
-- **Start menu:** Outpost 07, Quit. Wave Mode joins it when it works.
-- **Esc pauses:** Resume, Restart, Main Menu, Quit. Losing the focus pauses too, except in the live version.
-- **Death:** a line of text over the existing fall, then the existing restart.
-- **Words approved:** the menu entries above, `HP`, `RELOAD`, `NO AMMO`, `PAUSED`, `YOU ARE DOWN`. Any other word needs the owner's yes.
+- **Title:** falcon and name, OUTPOST 07 (the guards on patrol), WAVE MODE, SETTINGS, QUIT TO DESKTOP, with the approved tune. Entries for the story come with the missions.
+- **Wave mode:** difficulty, briefing, then 3, 5 or 7 waves of 3, 5, 7 and 9 attackers. Each brings 60 rounds, and between them wounds heal. The result shows time, kills and accuracy.
+- **HUD:** radar, wave or place, health, gun, one tick per round, banner, notes, hit marks, crosshair, red dot behind the sights, arcs towards guards who are about to notice the player.
+- **Pause, settings, questions before anything is lost.** Settings: field of view, volume, music, mouse, difficulty, kept in `%LOCALAPPDATA%/Dustline/settings.json`. The field of view now starts at the Rust game's 67 degrees, was about 52.
 
 ## How it is built
 
-- `OverlayQuad` (Engine) is one 64-byte flat shape or letter in pixels. `RenderFrameState.Overlay` carries them, `OverlayRenderer` (DirectX 12) draws them last with its own small pipeline, so scene code stays as it was.
-- `FontAtlas` (Game/UI) bakes the letters with Windows' own GDI+ at the size of the screen. No package is needed.
-- `Canvas` lays things out for a picture 864 units high, as the Rust HUD does. `Hud`, `Radar` and `GameMenu` draw on it, `GameUi` joins them.
-- `Sightings` (Game/World) remembers which guards the player has seen, with the Rust game's rule.
-- The software preview has no overlay and keeps its old behaviour: it starts at once and Esc closes it.
+- `OverlayQuad` (Engine) is one flat shape, letter, picture or gradient in pixels. `RenderFrameState.Overlay` carries them, `OverlayRenderer` (DirectX 12) draws them last.
+- `UiSheet` draws letters, icons (`IconArt`), plates and logo into one picture at the size of the screen, with Windows' own GDI+. `Canvas` lays out in units of a picture 864 high.
+- `Hud` and `Radar` draw the game's overlay. `GameMenu` lays out the pages from the parts in `MenuPage`, `GameUi` decides what a choice does, `GameWindow` hands it keys and mouse.
+- `WaveMode` and `Sightings` belong to the level (`Game/World`). `Soldier.IsPresent` says who is in it: two reserves in `characters.json` only come with the waves. `Guard.Hunts` marks attackers, who never give up.
+- `Difficulty.Normal` has the numbers the guards had before.
+- Behind menus the game and its sounds stand still. Only the title's tune plays.
 
-## Rejected
+## Different from the Rust game
 
-- Text through the effect sprites: they live in world space and have no texture.
-- Windows Forms controls over the picture: they flicker over a DirectX swap chain.
+- The note under the crosshair has a dark strip, because it lies over the gun.
+- No splash, no flight into the level, no picture of the graphics quality setting, no controller.
+- In OUTPOST 07 a death ends in MISSION FAILED. There is nothing to win there before the first mission.
 
 ## Checks
 
-Menu flow, layout inside the picture at 4:3, 16:9 and 21:9, sightings, no allocations per frame, and drawn pixels on the graphics card.
+111 tests, both startup checks. GTX 1650, 1080p, first wave: 257 FPS median, 208 FPS 1% low, 3.88 ms GPU, 0 bytes per frame. Pictures: `D:/Dustline-Pictures/Phase10-HUD/rust-look`.
 
-## State
+## When the branches are joined
 
-Built and verified on 31 December 2026: 96 tests, both startup checks. GTX 1650, 1080p: the overlay adds less than 0.1 ms to a frame and allocates nothing.
-
-Left for joining the branches:
-
-- `Assets/Fonts/*.ttf` is not in git. Copy it from `GameInRust/native/assets/fonts` and list it in `Tools/AssetPipeline`.
+- Git holds no fonts, sounds or logos. `Tools/AssetPipeline` lists them all: run it in the main folder.
 - With the multisampled scene target, `OverlayRenderer` has to use its sample count, or draw after the resolve.
+- Put the notes of this file and `Docs/Audio.md` into `CLAUDE.md`, which git does not hold either.

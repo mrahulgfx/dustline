@@ -7,7 +7,7 @@ using Dustline.Game.World;
 
 namespace Dustline.Game.UI;
 
-/// <summary>The round view from above: walls, and the guards the player has seen. Ahead is up.</summary>
+/// <summary>The round view from above: walls, the guards the player has seen, and everybody of a wave. Ahead is up.</summary>
 /// <remarks>Reach and colours follow <c>GameInRust/native/src/hud.rs</c>.</remarks>
 internal static class Radar
 {
@@ -59,7 +59,7 @@ internal static class Radar
             for (int i = 0; i < squad.Guards.Length; i++)
             {
                 Guard guard = squad.Guards[i];
-                if (!guard.Body.IsAlive || !session.Sightings!.HasSeen(i))
+                if (!guard.Body.IsAlive || !(guard.Hunts || session.Sightings!.HasSeen(i)))
                 {
                     continue;
                 }

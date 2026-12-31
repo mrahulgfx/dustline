@@ -18,10 +18,12 @@ internal sealed class GameAudio : IDisposable
     private long _last = Stopwatch.GetTimestamp();
     private int _generation;
     private float _shelter;
+    private readonly PlayerSettings? _settings;
     private bool _isPaused;
 
-    internal GameAudio(OutpostSession session, AudioConfig config, Func<IAudioOutput>? open = null)
+    internal GameAudio(OutpostSession session, AudioConfig config, Func<IAudioOutput>? open = null, PlayerSettings? settings = null)
     {
+        _settings = settings;
         _sounds = session.Combat!.Sounds;
         _sounds.Rooms = session.Level.Environment.Rooms;
         try
@@ -46,24 +48,31 @@ internal sealed class GameAudio : IDisposable
         _isPaused = isPaused;
         if (!isPaused)
         {
-            _last = Stopwatch.GetTimestamp();
             StartOver();
         }
 
-        _output?.Pause(isPaused);
+        _mixer?.Hold(isPaused);
     }
 
-    internal void Draw(in FirstPersonCamera camera)
+    /// <summary>Sounds one frame.</summary>
+    /// <param name="camera">The listener.</param>
+    /// <param name="hasMusic">Whether the title is up, which has a tune.</param>
+    internal void Draw(in FirstPersonCamera camera, bool hasMusic = false)
     {
-        if (_isPaused)
-        {
-            return;
-        }
-
         long now = Stopwatch.GetTimestamp();
         float seconds = (float)Stopwatch.GetElapsedTime(_last, now).TotalSeconds;
         _last = now;
-        Drain(camera, seconds);
+        if (_mixer is not null && _settings is not null)
+        {
+            // The game was mixed at 80 percent.
+            _mixer.Master = _settings.Volume / 100f;
+            _mixer.Play("music_menu", hasMusic, _settings.Music / 100f, seconds);
+        }
+
+        if (!_isPaused)
+        {
+            Drain(camera, seconds);
+        }
     }
 
     internal void Drain(in FirstPersonCamera camera, float seconds)
