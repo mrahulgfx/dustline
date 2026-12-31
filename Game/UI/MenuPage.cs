@@ -53,23 +53,48 @@ internal sealed class MenuPage
         public float ShareAt(float x) => (x - Low.X - TrackFrom) / (High.X - Low.X - TrackLess);
     }
 
+    // An entry lights up fast and goes out a little slower.
+    private const float LightsWithinSeconds = 0.13f;
+    private const float DimsWithinSeconds = 0.2f;
+    // How far a label moves aside for the light, and a plate gives under the button.
+    private const float LabelStep = 7f;
+    private const float PressDepth = 2f;
+
     private readonly List<Entry> _entries = [];
+    private readonly float[] _light = new float[32];
+    private float _seconds;
 
     public Canvas Canvas { get; private set; } = null!;
+
+    /// <summary>Whether the button is down on the lit entry.</summary>
+    public bool IsPressed { get; set; }
 
     /// <summary>The entry that is lit up.</summary>
     public int Focus { get; set; }
 
     public IReadOnlyList<Entry> Entries => _entries;
 
-    public void Begin(Canvas canvas)
+    /// <param name="canvas">What it is drawn on.</param>
+    /// <param name="seconds">Time since the last picture. A long time shows every light where it ends up.</param>
+    public void Begin(Canvas canvas, float seconds)
     {
         Canvas = canvas;
+        _seconds = seconds;
         _entries.Clear();
     }
 
-    /// <summary>Forgets what could be chosen.</summary>
-    public void Clear() => _entries.Clear();
+    /// <summary>Forgets what could be chosen, and puts out every light.</summary>
+    public void Clear()
+    {
+        _entries.Clear();
+        _light.AsSpan().Clear();
+        IsPressed = false;
+    }
+
+    /// <summary>How far an entry is lit, from 0 to 1.</summary>
+    public float LightOf(int entry) => _light[Math.Min(entry, _light.Length - 1)];
+
+    private float Light => LightOf(_entries.Count - 1);
 
     /// <summary>The falcon over the name, in the middle of a column as wide as the entries.</summary>
     /// <returns>Where the entries begin.</returns>
@@ -148,8 +173,17 @@ internal sealed class MenuPage
         width = width > 0f ? width : isTall ? NotedItemWidth : ItemWidth;
         float height = isTall ? NotedItemHeight : ItemHeight;
         bool isLit = Add(x, y, width, height, command, number);
-        Plate(x, y, width, height, isLit);
-        Vector4 ink = isLit ? Palette.Ink : Palette.White;
+        y += isLit && IsPressed ? PressDepth : 0f;
+        Plate(x, y, width, height, isAmber: false);
+        // The light runs in from the left, and the label makes way for it.
+        float light = Light;
+        if (light > 0f)
+        {
+            Plate(x, y, MathF.Max(2f * PlateCorner, width * light), height, isAmber: true, isPressed: isLit && IsPressed);
+        }
+
+        x += LabelStep * light;
+        Vector4 ink = Vector4.Lerp(Palette.White, Palette.Ink, light);
         float size = isTall ? 36f : 28f;
         Canvas.Picture(icon, x + 24f, y + ((height - size) / 2f), size, ink);
         float left = x + 24f + size + 18f;
@@ -162,7 +196,7 @@ internal sealed class MenuPage
         float lines = Canvas.LineHeight(TextStyle.Title) + Canvas.LineHeight(TextStyle.Body);
         float top = y + ((height - lines) / 2f);
         Canvas.Text(left, top, TextStyle.Title, label, ink, spacing: 1.1f);
-        Canvas.Text(left, top + Canvas.LineHeight(TextStyle.Title), TextStyle.Body, note, isLit ? Palette.Ink : Palette.Pale, spacing: 0f);
+        Canvas.Text(left, top + Canvas.LineHeight(TextStyle.Title), TextStyle.Body, note, Vector4.Lerp(Palette.Pale, Palette.Ink, light), spacing: 0f);
     }
 
     /// <summary>Buttons side by side. The first is the main one.</summary>
@@ -183,9 +217,17 @@ internal sealed class MenuPage
         float content = Canvas.Measure(style, label) + (icon is null ? 0f : 23f);
         float width = MathF.Max(isMain ? 196f : 142f, content + 48f);
         bool isLit = Add(x, y, width, ButtonHeight, command);
-        // The main one is amber anyway, so what is lit also gets a line round it.
-        Plate(x, y, width, ButtonHeight, isMain, isLit);
-        Vector4 ink = isMain ? Palette.Ink : isLit ? Palette.Amber : Palette.White;
+        y += isLit && IsPressed ? PressDepth : 0f;
+        Plate(x, y, width, ButtonHeight, isMain, isLit, isLit && IsPressed);
+        // The main one is amber anyway, so what is lit also gets a line that runs along its foot.
+        float light = Light;
+        if (light > 0f)
+        {
+            float line = (width - 24f) * light;
+            Canvas.Box(x + ((width - line) / 2f), y + ButtonHeight + 3f, line, 2f, Palette.Amber);
+        }
+
+        Vector4 ink = isMain ? Palette.Ink : Vector4.Lerp(Palette.White, Palette.Amber, light);
         float left = x + ((width - content) / 2f);
         if (icon is Icon shape)
         {
@@ -296,10 +338,10 @@ internal sealed class MenuPage
         Canvas.TextIn(x + 62f, y, RowHeight, TextStyle.Button, label, isLit ? Palette.Amber : Palette.White, spacing: 1.1f);
     }
 
-    private void Plate(float x, float y, float width, float height, bool isAmber, bool isLit = false)
+    private void Plate(float x, float y, float width, float height, bool isAmber, bool isLit = false, bool isPressed = false)
     {
-        // Lit plates are a little brighter, as in the Rust game.
-        float light = !isLit ? 1f : isAmber ? 1.1f : 1.5f;
+        // Lit plates are a little brighter, as in the Rust game, and darker under the button.
+        float light = isPressed ? 0.78f : !isLit ? 1f : isAmber ? 1.1f : 1.5f;
         Canvas.Stretched(isAmber ? Icon.PlateOn : Icon.PlateOff, PlateCorner, x, y, width, height, new Vector4(light, light, light, 1f));
     }
 
@@ -307,6 +349,13 @@ internal sealed class MenuPage
     private bool Add(float x, float y, float width, float height, MenuCommand command, int number = 0)
     {
         _entries.Add(new Entry(new Vector2(x, y), new Vector2(x + width, y + height), command, number));
-        return Focus == _entries.Count - 1;
+        bool isLit = Focus == _entries.Count - 1;
+        if (_entries.Count <= _light.Length)
+        {
+            ref float light = ref _light[_entries.Count - 1];
+            light = Math.Clamp(light + (isLit ? _seconds / LightsWithinSeconds : -_seconds / DimsWithinSeconds), 0f, 1f);
+        }
+
+        return isLit;
     }
 }

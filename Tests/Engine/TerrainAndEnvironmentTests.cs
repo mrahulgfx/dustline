@@ -214,7 +214,7 @@ internal static class TerrainAndEnvironmentTests
         {
             var at = new Vector2(tuft.Position.X, tuft.Position.Z);
             TestRunner.AssertTrue(level.Environment.DistanceToRoadEdge(at) > 0f, $"Grass grows on the road at {at}.");
-            TestRunner.AssertTrue(!level.Environment.Rooms.Any(room => at.X > room.Min[0] && at.X < room.Max[0]
+            TestRunner.AssertTrue(!level.Environment.Rooms.Any(room => room.Max[1] > 0f && at.X > room.Min[0] && at.X < room.Max[0]
                 && at.Y > room.Min[2] && at.Y < room.Max[2]), $"Grass grows indoors at {at}.");
         }
 

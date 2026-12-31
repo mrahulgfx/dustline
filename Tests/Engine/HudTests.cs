@@ -19,6 +19,7 @@ internal static class HudTests
 
     public static void Register(TestRunner runner)
     {
+        runner.Run("Menu: what is pointed at lights up from the left, gives under the button, and every action has a sound", MenuAnswers);
         runner.Run("HUD: the menus lead where they say, by keyboard and by mouse", MenusLeadSomewhere);
         runner.Run("Settings: sliders work with the mouse and the keys, reach the game at once and are kept in the file", SettingsLast);
         runner.Run("HUD: everything stays inside the picture on narrow, usual and wide screens", FitsEveryScreen);
@@ -48,6 +49,48 @@ internal static class HudTests
         [.. ui.BuildFrame(1920, 1080).Overlay.Where(quad => quad.Kind == OverlayKind.Picture
             && quad.Picture.X == sheet.Outline(outline).Place.X && quad.Picture.Z == sheet.Outline(outline).Place.Z
             && quad.Picture.Y >= sheet.Outline(outline).Place.Y && quad.Picture.W <= sheet.Outline(outline).Place.W)];
+
+    private static void MenuAnswers()
+    {
+        (OutpostSession session, UiSheet sheet) = Game.Value;
+        var ui = new GameUi(session, sheet, new PlayerSettings());
+        void Show(int milliseconds)
+        {
+            ui.BuildFrame(1920, 1080);
+            Thread.Sleep(milliseconds);
+            ui.BuildFrame(1920, 1080);
+        }
+
+        float scale = Canvas.ScaleFor(1080);
+        Point Middle(int entry)
+        {
+            Vector2 at = (ui.Page.Entries[entry].Low + ui.Page.Entries[entry].High) / 2f * scale;
+            return new Point((int)at.X, (int)at.Y);
+        }
+
+        Show(60);
+        Show(60);
+        Show(60);
+        TestRunner.AssertTrue(ui.Page.LightOf(0) == 1f && ui.TakeSound() is null, "The first entry is lit without a sound.");
+        Point second = Middle(1);
+        ui.Point(second.X, second.Y);
+        TestRunner.AssertTrue(ui.TakeSound() == "menu_move", "Another entry clicks.");
+        ui.Point(second.X + 3, second.Y);
+        TestRunner.AssertTrue(ui.TakeSound() is null, "Moving about on it does not.");
+        Show(30);
+        float early = ui.Page.LightOf(1);
+        TestRunner.AssertTrue(early is > 0f and < 1f && ui.Page.LightOf(0) is > 0f and < 1f, $"One light comes while the other goes: {early:F2}.");
+        ui.Press(second.X, second.Y);
+        TestRunner.AssertTrue(ui.Page.IsPressed, "The plate gives under the button.");
+        ui.Release(second.X, second.Y);
+        TestRunner.AssertTrue(!ui.Page.IsPressed && ui.TakeSound() == "menu_choose" && ui.Screen != GameScreen.Title, "Letting go chooses.");
+        ui.BuildFrame(1920, 1080);
+        ui.Back();
+        TestRunner.AssertTrue(ui.TakeSound() == "menu_back" && ui.Screen == GameScreen.Title, "Back sounds different.");
+        var still = new GameUi(session, sheet, new PlayerSettings()) { HasMotion = false };
+        still.BuildFrame(1920, 1080);
+        TestRunner.AssertTrue(still.Page.LightOf(0) == 1f, "Without motion the light is simply there.");
+    }
 
     private static void OutlinesComeFromModels()
     {

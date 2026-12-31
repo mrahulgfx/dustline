@@ -78,6 +78,23 @@ public sealed class GuardSquad
 
     public bool IsPlayerDown => !_playerHealth.IsAlive;
 
+    /// <summary>Whether anybody who is left fights the player.</summary>
+    public bool IsFighting
+    {
+        get
+        {
+            foreach (Guard guard in Guards)
+            {
+                if (guard.Alert == GuardAlert.Fight && guard.Body.IsAlive)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
     /// <summary>Shots fired at the player so far, for checks.</summary>
     public int ShotsFired { get; private set; }
 

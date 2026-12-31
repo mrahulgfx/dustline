@@ -26,7 +26,8 @@ public sealed class OutpostSession
         Vector2? spawnPosition = null,
         IReadOnlyList<Soldier>? soldiers = null,
         PlayerCombat? combat = null,
-        SetPieces? pieces = null)
+        SetPieces? pieces = null,
+        RaidCast? cast = null)
     {
         Level = level ?? throw new ArgumentNullException(nameof(level));
         bool hasGround = level.StaticGeometry.Count > 0;
@@ -38,6 +39,7 @@ public sealed class OutpostSession
         Soldiers = soldiers ?? [];
         Combat = combat;
         _pieces = pieces;
+        _cast = cast;
         if (combat is not null && pieces is not null)
         {
             combat.HitScenery += pieces.OnHit;
@@ -109,6 +111,8 @@ public sealed class OutpostSession
     public float PlayedSeconds { get; private set; }
 
     private readonly SetPieces? _pieces;
+    private readonly RaidCast? _cast;
+    private RaidPlan.RadioLine? _said;
     private RaidPlan? _raidPlan;
     private bool _hasLeft;
     private DynamicModel[] _soldierModels = [];
@@ -132,7 +136,13 @@ public sealed class OutpostSession
         if (Scene is RaidScene film)
         {
             // The outpost goes on, but the player neither acts nor gets hurt.
-            film.Update(deltaSeconds, input.AnyPressed);
+            if (film.Update(deltaSeconds, input.AnyPressed))
+            {
+                // Whoever was speaking stops.
+                Combat!.Sounds.Reset();
+            }
+
+            Play(film, deltaSeconds);
             input = MovementInputState.Zero;
             Health.Reset();
             if (film.IsOver)
@@ -231,7 +241,12 @@ public sealed class OutpostSession
         Raid = new RaidMode(this, Squad, RaidPlan, _pieces);
         Combat!.Equip(hasWholeRack: false);
         Restart();
-        Scene = hasOpening && ShowsScenes ? RaidScene.Opening(RaidPlan) : null;
+        Scene = hasOpening && ShowsScenes ? RaidScene.Opening(RaidPlan, _cast) : null;
+        if (Scene is not null)
+        {
+            // The first picture may be drawn before the first step.
+            _cast?.Update(Scene, (float)FixedTimestepLoop.DefaultStepSeconds, this);
+        }
     }
 
     /// <summary>An empty outpost that is attacked in waves.</summary>
@@ -255,6 +270,8 @@ public sealed class OutpostSession
         Sightings?.Reset();
         Combat?.Reset();
         _pieces?.Reset();
+        _cast?.Reset();
+        _said = null;
         Scene = null;
         _hasLeft = false;
         _brightens = BrightensForSeconds;
@@ -414,7 +431,27 @@ public sealed class OutpostSession
     }
 
     /// <summary>Cuts the film short.</summary>
-    public void SkipScene() => Scene?.Update(0f, isSkipped: true);
+    public void SkipScene()
+    {
+        if (Scene?.Update(0f, isSkipped: true) == true)
+        {
+            Combat!.Sounds.Reset();
+        }
+    }
+
+    /// <summary>Moves whoever is in the film, and has the last word said on the way home.</summary>
+    private void Play(RaidScene film, float deltaSeconds)
+    {
+        if (film.IsOpening)
+        {
+            _cast?.Update(film, deltaSeconds, this);
+        }
+        else if (film.Line is RaidPlan.RadioLine line && line != _said)
+        {
+            _said = line;
+            Combat!.Sounds.Speak(line.Voice);
+        }
+    }
 
     private void EndScene()
     {
@@ -427,13 +464,14 @@ public sealed class OutpostSession
     }
 
     private FirstPersonCamera SceneCamera() => Scene!.CreateCamera(Combat!.CreateCamera(Player, CollisionWorld, HorizontalFocalScale),
-        _pieces?.HelicopterMiddle ?? default, CollisionWorld.RayDistance);
+        _pieces?.HelicopterMiddle ?? default, CollisionWorld.RayDistance, CollisionWorld.GroundHeight);
 
     private RenderFrameState BuildStepFrame()
     {
         if (Scene is not null)
         {
-            return new RenderFrameState(SceneCamera(), CollisionWorld.Boxes, _soldierModels) { Sprites = Combat!.Effects.Sprites };
+            DynamicModel[] shown = Scene.IsInBriefing ? [] : _soldierModels;
+            return new RenderFrameState(SceneCamera(), CollisionWorld.Boxes, _cast is null ? shown : [.. shown, .. _cast.Shown(Scene)]) { Sprites = Combat!.Effects.Sprites };
         }
 
         if (Combat is not null)

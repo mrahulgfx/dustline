@@ -114,3 +114,16 @@ glass and guards. Listen for delayed brass. Reload partway and from empty, watch
 hands. Turn toward a firing guard and check left/right, level with distance, misses, calls
 and the fall. Once missions request two radio lines, listen for uninterrupted speech,
 reduced wind and gunfire, then a gradual return to full volume.
+
+## Briefing, menus and the tune of the game
+
+The seven lines at the headquarters (`brief1_*`) and four over the radio (`radio1_*`) are spoken by
+Kokoro-82M in the voices of the first game: `python Tools/voices.py <folder>`. The owner approved these
+recordings on 1 January 2027. Lines spoken in the room skip the radio click (`SoundCues.Speak`).
+
+`Tools/menu_sounds.py` computes `menu_move`, `menu_choose`, `menu_back` and `menu_deploy`. They have a slot
+of their own, which plays while everything else is held.
+
+`music_game.ogg` plays during a mission if it is there: 0.3 of the music setting while sneaking, 0.62 in a
+fight, and lower under any voice. It comes from Google Flow Music. `python Tools/game_music.py <file> [bpm]` cuts a
+piece to whole bars, lets its end run over into its beginning and brings it to the loudness of the title's tune.

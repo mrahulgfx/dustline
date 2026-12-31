@@ -17,6 +17,8 @@ public sealed class GameUi
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     // The slider that follows the mouse for as long as its button is down, even when it slips off.
     private MenuPage.Entry? _held;
+    private string? _sound;
+    private double _drawnAt;
     // Where the settings and the questions lead back to.
     private GameScreen _home = GameScreen.Title;
 
@@ -43,6 +45,15 @@ public sealed class GameUi
     }
 
     public GameScreen Screen { get; private set; } = GameScreen.Title;
+
+    /// <summary>Whether lights move. Windows has a setting for people whom that bothers.</summary>
+    public bool HasMotion { get; init; } = true;
+
+    /// <summary>The page that is up, for checks.</summary>
+    internal MenuPage Page => _menu.Page;
+
+    /// <summary>What the menu wants to be heard since the last call, or null.</summary>
+    public string? TakeSound() => Interlocked.Exchange(ref _sound, null);
 
     public bool IsPlaying => Screen == GameScreen.Playing;
 
@@ -75,7 +86,7 @@ public sealed class GameUi
         int count = _menu.Page.Entries.Count;
         if (!IsPlaying && count > 0)
         {
-            _menu.Page.Focus = (_menu.Page.Focus + entries + count) % count;
+            Light((_menu.Page.Focus + entries + count) % count);
         }
     }
 
@@ -85,6 +96,7 @@ public sealed class GameUi
         if (Current == MenuCommand.Slide)
         {
             _settings.Nudge((Dial)Lit.Number, way);
+            _sound = Moves;
             ApplySettings();
             SaveSettings();
         }
@@ -109,14 +121,20 @@ public sealed class GameUi
             return false;
         }
 
-        _menu.Page.Focus = index;
+        Light(index);
         return true;
     }
 
     /// <summary>The mouse button went down: takes hold of a slider.</summary>
     public void Press(int pixelX, int pixelY)
     {
-        if (Point(pixelX, pixelY) && Lit.Command == MenuCommand.Slide)
+        if (!Point(pixelX, pixelY))
+        {
+            return;
+        }
+
+        _menu.Page.IsPressed = true;
+        if (Lit.Command == MenuCommand.Slide)
         {
             _held = Lit;
             Slide(Lit, new Vector2(pixelX, pixelY) / _canvas.Scale);
@@ -126,9 +144,11 @@ public sealed class GameUi
     /// <summary>The mouse button came up again: chooses what is under it.</summary>
     public MenuCommand Release(int pixelX, int pixelY)
     {
+        _menu.Page.IsPressed = false;
         if (_held is not null)
         {
             _held = null;
+            _sound = Moves;
             SaveSettings();
             return MenuCommand.Slide;
         }
@@ -139,6 +159,7 @@ public sealed class GameUi
     /// <summary>Escape: one step back, or into the pause menu.</summary>
     public void Back()
     {
+        _sound = IsPlaying ? _sound : Leads(MenuCommand.Cancel);
         switch (Screen)
         {
             case GameScreen.Playing when _session.Scene is not null:
@@ -170,6 +191,7 @@ public sealed class GameUi
     {
         MenuCommand command = Current;
         int number = command == MenuCommand.None ? 0 : Lit.Number;
+        _sound = command == MenuCommand.None ? _sound : Leads(command);
         switch (command)
         {
             case MenuCommand.Raid:
@@ -248,10 +270,31 @@ public sealed class GameUi
         }
         else
         {
-            _menu.Draw(_canvas, Screen);
+            double now = _clock.Elapsed.TotalSeconds;
+            _menu.Draw(_canvas, Screen, HasMotion ? (float)Math.Min(now - _drawnAt, 0.1) : 1f);
+            _drawnAt = now;
         }
 
         return frame with { Overlay = _canvas.Quads };
+    }
+
+    private const string Moves = "menu_move";
+
+    /// <summary>The sound of a choice: into the mission, back, or on.</summary>
+    private static string Leads(MenuCommand command) => command switch
+    {
+        MenuCommand.Deploy or MenuCommand.Resume => "menu_deploy",
+        MenuCommand.Cancel or MenuCommand.ToTitle => "menu_back",
+        _ => "menu_choose"
+    };
+
+    private void Light(int entry)
+    {
+        if (_menu.Page.Focus != entry)
+        {
+            _menu.Page.Focus = entry;
+            _sound = Moves;
+        }
     }
 
     private void Show(GameScreen screen)

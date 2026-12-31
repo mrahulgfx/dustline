@@ -45,7 +45,8 @@ public sealed class SetPieces
         public float BurnsFor;
     }
 
-    private readonly DynamicModel _truck;
+    private readonly TruckFigure _truck;
+    private readonly int _truckModel;
     private readonly DynamicModel _wreck;
     private readonly DynamicModel _charge;
     private readonly DynamicModel _manifest;
@@ -67,10 +68,11 @@ public sealed class SetPieces
     private float _rotorSound;
     private float _plume;
 
-    private SetPieces(DynamicModel truck, DynamicModel wreck, DynamicModel charge, DynamicModel manifest, DynamicModel rotor, DynamicModel body, PropPlacement pad,
+    private SetPieces(int truckModel, Matrix4x4 parked, DynamicModel wreck, DynamicModel charge, DynamicModel manifest, DynamicModel rotor, DynamicModel body, PropPlacement pad,
         Drum[] drums, LoadedModelAsset helicopterModel, ModelInstances truckScenery)
     {
-        (_truck, _wreck, _charge, _manifest, _rotor, _body, _pad, _drums) = (truck, wreck, charge, manifest, rotor, body, pad, drums);
+        (_truckModel, _wreck, _charge, _manifest, _rotor, _body, _pad, _drums) = (truckModel, wreck, charge, manifest, rotor, body, pad, drums);
+        _truck = new TruckFigure(truckModel, parked);
         HelicopterAsset = helicopterModel;
         Truck = truckScenery;
         Reset();
@@ -81,6 +83,9 @@ public sealed class SetPieces
 
     /// <summary>The truck where it stands, for bullets.</summary>
     public ModelInstances Truck { get; }
+
+    /// <summary>Another truck like the one with the fuel, open at the back.</summary>
+    internal TruckFigure CreateTruck() => new(_truckModel, Matrix4x4.Identity, isOpen: true);
 
     /// <summary>What the renderer draws now.</summary>
     public IReadOnlyList<DynamicModel> Models => _shown;
@@ -118,7 +123,8 @@ public sealed class SetPieces
 
         var table = new Vector2(plan.Table[0], plan.Table[1]);
         return new SetPieces(
-            Add(truck, parked, 4.5f),
+            TruckFigure.AddModels(truck, models),
+            parked,
             Add(Burnt(truck), parked, 4.5f),
             Add(charge, Matrix4x4.Identity, 0.3f),
             Add(EnvironmentMeshBuilder.CreateManifest(), Matrix4x4.CreateTranslation(table.X + 0.2f, ground.HeightAt(table) + EnvironmentMeshBuilder.TableHeightMeters, table.Y), 0.4f),
@@ -341,7 +347,15 @@ public sealed class SetPieces
     private void Show()
     {
         _shown.Clear();
-        _shown.Add(_isWrecked ? _wreck : _truck);
+        if (_isWrecked)
+        {
+            _shown.Add(_wreck);
+        }
+        else
+        {
+            _shown.AddRange(_truck.Models);
+        }
+
         _shown.Add(_rotor);
         _shown.Add(_body);
         if (_hasManifest)

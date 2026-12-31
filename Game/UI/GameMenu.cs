@@ -66,9 +66,9 @@ internal sealed class GameMenu(OutpostSession session, PlayerSettings settings)
         _ => 0
     };
 
-    public void Draw(Canvas canvas, GameScreen screen)
+    public void Draw(Canvas canvas, GameScreen screen, float seconds)
     {
-        Page.Begin(canvas);
+        Page.Begin(canvas, seconds);
         float left = canvas.Width * 0.05f;
         if (screen is not (GameScreen.Briefing or GameScreen.Orders))
         {

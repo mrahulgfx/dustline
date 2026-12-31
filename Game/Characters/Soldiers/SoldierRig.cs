@@ -59,6 +59,8 @@ public sealed class SoldierRig
     private const float LeftPalmThickness = 0.089f;
     private const float RightPalmThickness = 0.067f;
 
+    private const float JawRadians = 0.12f;
+
     /// <summary>How long a reload takes.</summary>
     public const float ReloadSeconds = 2.1f;
 
@@ -96,6 +98,10 @@ public sealed class SoldierRig
     private readonly int[] _poseParents;
     private readonly int _root;
     private readonly Quaternion _aboveHips;
+    private readonly int _jaw;
+    private readonly Vector3 _jawAxis;
+    private float _gesture;
+    private float _gestured;
     private readonly Arm _leftArm;
     private readonly Arm _rightArm;
     private readonly Limb[] _legs;
@@ -145,9 +151,10 @@ public sealed class SoldierRig
         _global = new BoneTransform[_local.Length];
 
         // Exported names look like "mixamorig:LeftArm_012".
-        int Find(string name) => Array.FindIndex(skeleton.Names, node =>
+        int Search(string name) => Array.FindIndex(skeleton.Names, node =>
             node.StartsWith("mixamorig:", StringComparison.Ordinal)
-            && node.AsSpan(10, Math.Max(0, node.LastIndexOf('_') - 10)).SequenceEqual(name)) is var index and >= 0
+            && node.AsSpan(10, Math.Max(0, node.LastIndexOf('_') - 10)).SequenceEqual(name));
+        int Find(string name) => Search(name) is var index and >= 0
             ? index
             : throw new InvalidDataException($"The soldier's skeleton has no bone '{name}'.");
 
@@ -162,6 +169,10 @@ public sealed class SoldierRig
         PlaceRoot(ModelOffset);
         skeleton.Spread(_local, _global);
         _aboveHips = _global[skeleton.Parents[_places[0]]].Rotation;
+
+        // Seen from the jaw, the way across the body, round which it opens. Masked faces have none.
+        _jaw = Search("Jaw");
+        _jawAxis = _jaw < 0 ? Vector3.UnitX : Vector3.Transform(Vector3.UnitX, Quaternion.Inverse(_global[_jaw].Rotation));
 
         Limb Measure(string upper, string lower, string end)
         {
@@ -190,6 +201,16 @@ public sealed class SoldierRig
     }
 
     public bool Unarmed { get; }
+
+    /// <summary>How far the mouth is open, from 0 to 1.</summary>
+    public float MouthOpen { get; private set; }
+
+    /// <summary>Opens the mouth this far. Lips do not jump.</summary>
+    internal void Speak(float open, float deltaSeconds)
+    {
+        MouthOpen += (open - MouthOpen) * (1f - MathF.Exp(-28f * deltaSeconds));
+        if (_jaw >= 0) Turn(_jaw, _skeleton.Rest[_jaw].Rotation * Quaternion.CreateFromAxisAngle(_jawAxis, MouthOpen * JawRadians));
+    }
 
     /// <summary>The rifle in the soldier's own space after the last <see cref="Update"/>.</summary>
     public BoneTransform Rifle { get; private set; }
@@ -310,6 +331,8 @@ public sealed class SoldierRig
         TurnHead(motion, deltaSeconds);
         Wear(0f);
         PlantFeet(motion, deltaSeconds, groundHeight);
+        _gesture += (motion.Gesture - _gesture) * (_fresh ? 1f : 1f - MathF.Exp(-4f * deltaSeconds));
+        _gestured += deltaSeconds;
         if (Unarmed)
         {
             // Follow the same stride phase as the legs, even when changing pace.
@@ -625,6 +648,14 @@ public sealed class SoldierRig
             0.06f - (side * swing) + (0.16f * _movement.Low));
         Vector3 pole = new(side * 0.25f, 0f, -1f);
         Vector3 shoulder = _global[limb.Upper].Translation;
+        if (side < 0f && _gesture > 0.001f)
+        {
+            // An open hand before the body that stresses the words.
+            var before = new Vector3(shoulder.X + 0.03f + (0.03f * MathF.Sin(_gestured * 2.1f)), shoulder.Y - 0.3f + (0.035f * MathF.Sin(_gestured * 5.3f)), shoulder.Z + 0.36f);
+            goal = Vector3.Lerp(goal, before, _gesture) + new Vector3(0f, 0f, 0.1f * MathF.Sin(MathF.PI * _gesture));
+            pole = Vector3.Lerp(pole, new Vector3(side * 0.45f, -1f, -0.35f), _gesture);
+        }
+
         (Vector3 elbow, Vector3 wrist) = LimbSolver.Bend(shoulder, goal, limb.UpperLength, limb.LowerLength, pole);
         Vector3 along = wrist - elbow;
         Quaternion palm = LimbSolver.Frame(along, Vector3.Cross(along, new Vector3(-side, 0f, -0.35f)))

@@ -382,7 +382,7 @@ public sealed class GameWindow : Form
     private void Listen(in RenderFrameState frame)
     {
         Audio?.Pause(_ui is { IsPlaying: false });
-        Audio?.Draw(frame.Camera, _ui is { HasMusic: true });
+        Audio?.Draw(frame.Camera, _ui is { HasMusic: true }, _session.Squad is { IsFighting: true }, _ui?.TakeSound());
     }
 
     /// <summary>Forgets held keys and gives the pointer back.</summary>
@@ -498,6 +498,15 @@ public sealed class GameWindow : Form
         public uint Time;
         public Point Point;
     }
+
+    // SPI_GETCLIENTAREAANIMATION: "Animation effects" in the settings of Windows.
+    private const uint ReadsAnimations = 0x1042;
+
+    [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW")]
+    private static extern bool ReadSetting(uint action, uint size, out int value, uint change);
+
+    /// <summary>Whether Windows is set to show animations.</summary>
+    internal static bool ShowsAnimations => !ReadSetting(ReadsAnimations, 0, out int isOn, 0) || isOn != 0;
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

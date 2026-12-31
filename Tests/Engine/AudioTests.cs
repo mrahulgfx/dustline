@@ -29,6 +29,7 @@ internal static class AudioTests
         runner.Run("Audio: no device logs once and drains silently", Silent);
         runner.Run("Audio: pooled playback allocates nothing", Allocations);
         runner.Run("Audio: the title's tune fades in, plays on while the game is held, follows its settings and fades out", Music);
+        runner.Run("Audio: the game has a tune of its own, louder in a fight and lower under a voice, and menus click over everything", Score);
         runner.Run("Audio: approved clips exist and decode without a device", Files);
     }
 
@@ -151,6 +152,43 @@ internal static class AudioTests
         Frames(false);
         Frames(false);
         AssertTrue(output.Find("music_menu") < 0 && output.Find("wind") >= 0, "In the game there is only the place.");
+    }
+
+    private static void Score()
+    {
+        var session = Session();
+        var output = new Output();
+        var settings = new PlayerSettings { Volume = 100f, Music = 100f };
+        using var audio = new GameAudio(session, new AudioConfig(), () => output, settings) { HasScore = true };
+        void Frames(bool hasMusic, bool isFight)
+        {
+            for (int i = 0; i < 90; i++)
+            {
+                Thread.Sleep(2);
+                audio.Draw(Ear, hasMusic, isFight: isFight);
+            }
+        }
+
+        Frames(hasMusic: true, isFight: false);
+        AssertTrue(output.Find("music_menu") >= 0 && output.Find("music_game") < 0, "The title keeps its own tune.");
+        for (int i = 0; i < 4; i++)
+        {
+            Frames(hasMusic: false, isFight: false);
+        }
+
+        AssertTrue(output.Find("music_menu") < 0 && output.Find("music_game") >= 0, "One tune gives way to the other.");
+        float calm = output.Level("music_game");
+        Frames(hasMusic: false, isFight: true);
+        Frames(hasMusic: false, isFight: true);
+        float fight = output.Level("music_game");
+        AssertTrue(calm > 0.05f && fight > calm * 1.3f && fight < 0.75f, $"A fight is louder than sneaking, but not than the guns: {calm:F2}, {fight:F2}.");
+        session.Combat!.Sounds.Speak("talk1_0_0");
+        Frames(hasMusic: false, isFight: true);
+        AssertTrue(output.Level("music_game") < fight * 0.75f, "A voice is heard over it.");
+        audio.Pause(true);
+        audio.Draw(Ear, menuSound: "menu_move");
+        audio.Draw(Ear, menuSound: "menu_choose");
+        AssertTrue(output.Find("menu_move") < 0 && output.Find("menu_choose") >= 0 && !output.IsHeld[output.Find("menu_choose")], "Behind a menu its own clicks are heard, the last one at once.");
     }
 
     private static void Shots()

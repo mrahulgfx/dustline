@@ -15,8 +15,8 @@ public sealed class LevelEnvironment
     /// <summary>A road or track along a polyline of [X, Z] points in meters.</summary>
     public sealed record Road(float HalfWidthMeters, float[][] Points);
 
-    /// <summary>A roofed room: opposite [X, Y, Z] corners and its ceiling lamps, in meters.</summary>
-    public sealed record Room(float[] Min, float[] Max, float[][] Lamps);
+    /// <summary>A roofed room: opposite [X, Y, Z] corners and its ceiling lamps, in meters. Lamps glow warm or shine white.</summary>
+    public sealed record Room(float[] Min, float[] Max, float[][] Lamps, bool HasWhiteLight = false);
 
     /// <summary>A model standing on the terrain at X/Z.</summary>
     public sealed record GroundProp(string ModelId, float X, float Z, float Scale, float YawDegrees);

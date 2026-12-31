@@ -20,6 +20,14 @@ internal sealed class GameAudio : IDisposable
     private float _shelter;
     private readonly PlayerSettings? _settings;
     private bool _isPaused;
+    private float _heat;
+    // Sneaking, the tune is barely there. Guns stay louder than it in any fight.
+    private const float CalmScore = 0.3f;
+    private const float FightScore = 0.62f;
+    private const float MenuVolume = 0.5f;
+
+    /// <summary>Whether there is a tune for the game itself. It is distributed with the other sounds.</summary>
+    internal bool HasScore { get; init; }
 
     internal GameAudio(OutpostSession session, AudioConfig config, Func<IAudioOutput>? open = null, PlayerSettings? settings = null)
     {
@@ -29,6 +37,7 @@ internal sealed class GameAudio : IDisposable
         string directory = Path.Combine(OutpostAssets.Root, "Audio");
         // Runtime audio is distributed separately from the source checkout.
         _sounds.HasIndoorRifle = File.Exists(Path.Combine(directory, "flow_indoor.ogg"));
+        HasScore = File.Exists(Path.Combine(directory, "music_game.ogg"));
         _sounds.HasGoshawkReports = File.Exists(Path.Combine(directory, "goshawk_close.ogg"))
             && File.Exists(Path.Combine(directory, "goshawk_distant.ogg"))
             && File.Exists(Path.Combine(directory, "goshawk_indoor.ogg"));
@@ -63,7 +72,9 @@ internal sealed class GameAudio : IDisposable
     /// <summary>Sounds one frame.</summary>
     /// <param name="camera">The listener.</param>
     /// <param name="hasMusic">Whether the title is up, which has a tune.</param>
-    internal void Draw(in FirstPersonCamera camera, bool hasMusic = false)
+    /// <param name="isFight">Whether guards are after the player.</param>
+    /// <param name="menuSound">What a menu has just been asked for, or null.</param>
+    internal void Draw(in FirstPersonCamera camera, bool hasMusic = false, bool isFight = false, string? menuSound = null)
     {
         long now = Stopwatch.GetTimestamp();
         float seconds = (float)Stopwatch.GetElapsedTime(_last, now).TotalSeconds;
@@ -72,7 +83,14 @@ internal sealed class GameAudio : IDisposable
         {
             // The game was mixed at 80 percent.
             _mixer.Master = _settings.Volume / 100f;
-            _mixer.Play("music_menu", hasMusic, _settings.Music / 100f, seconds);
+            // It swells within two seconds and takes ten to calm down.
+            _heat = Math.Clamp(_heat + (isFight ? seconds / 2f : -seconds / 10f), 0f, 1f);
+            float score = float.Lerp(CalmScore, FightScore, _heat) * _mixer.Duck;
+            _mixer.Play(hasMusic || !HasScore ? "music_menu" : "music_game", hasMusic || (HasScore && !_isPaused), _settings.Music / 100f * (hasMusic ? 1f : score), seconds);
+            if (menuSound is not null)
+            {
+                _mixer.Click(menuSound, MenuVolume);
+            }
         }
 
         if (!_isPaused)
@@ -96,7 +114,7 @@ internal sealed class GameAudio : IDisposable
         {
             if (cue.Radio)
             {
-                _mixer.Speak(cue.Name, cue.Volume);
+                _mixer.Speak(cue.Name, cue.Volume, !cue.IsNear);
             }
             else
             {

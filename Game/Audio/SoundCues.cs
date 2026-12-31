@@ -7,7 +7,7 @@ namespace Dustline.Game.Audio;
 /// <summary>One simulation's sounds, retained across fixed steps until the next draw.</summary>
 public sealed class SoundCues
 {
-    internal readonly record struct Cue(string Name, float Volume, float Speed, Vector3 At, float Reach, bool Radio, float Echo = 0f);
+    internal readonly record struct Cue(string Name, float Volume, float Speed, Vector3 At, float Reach, bool Radio, float Echo = 0f, bool IsNear = false);
 
     internal const float Effects = 0.7f;
     private readonly Dictionary<string, float> _last = new(10);
@@ -22,7 +22,8 @@ public sealed class SoundCues
     public void PlayAt(string name, Vector3 at, float volume, float reach) =>
         Add(new(name, volume, 0.95f + _random.NextSingle() * 0.1f, at, reach, false));
 
-    public void Speak(string name) => Add(new(name, 1.05f, 1f, default, 0f, true));
+    /// <summary>Somebody speaks, over the radio or in the same room. Lines wait for one another.</summary>
+    public void Speak(string name, bool isOverRadio = true) => Add(new(name, 1.05f, 1f, default, 0f, true, IsNear: !isOverRadio));
 
     private void Add(Cue cue)
     {

@@ -58,11 +58,35 @@ public sealed class RaidPlan
     /// <param name="Slide">How it moves, in meters a second.</param>
     /// <param name="Seconds">How long it lasts.</param>
     /// <param name="ViewDegrees">How much it sees from top to bottom.</param>
-    public sealed record Shot(float[] From, float[] To, float[] Slide, float Seconds, float ViewDegrees);
+    /// <param name="Line">What is said meanwhile.</param>
+    /// <param name="Speaker">Which of the people at the headquarters says it.</param>
+    /// <param name="HasGesture">Whether they raise a hand while they speak.</param>
+    public sealed record Shot(float[] From, float[] To, float[] Slide, float Seconds, float ViewDegrees, RadioLine? Line = null, int Speaker = 0, bool HasGesture = false);
+
+    /// <summary>Somebody at the headquarters.</summary>
+    /// <param name="ModelId">Their model.</param>
+    /// <param name="Position">Where they stand in the room, as [x, z].</param>
+    /// <param name="YawDegrees">Which way they face.</param>
+    public sealed record Person(string ModelId, float[] Position, float YawDegrees);
+
+    /// <summary>The briefing at the headquarters. Places are the room's own, from the middle of its floor.</summary>
+    /// <param name="People">Everybody there. The last one is Kestrel.</param>
+    /// <param name="EntersFrom">Where Kestrel comes in, as [x, z].</param>
+    /// <param name="Shots">One picture for every line.</param>
+    public sealed record Office(Person[] People, float[] EntersFrom, Shot[] Shots);
 
     public string[] Briefing { get; init; } = [];
 
     public Shot[] Opening { get; init; } = [];
+
+    /// <summary>The briefing in pictures, before the way in.</summary>
+    public Office? Headquarters { get; init; }
+
+    /// <summary>What is said over the radio as soon as the player can move.</summary>
+    public RadioLine[] Radio { get; init; } = [];
+
+    /// <summary>What is said on the way home.</summary>
+    public RadioLine? ClosingLine { get; init; }
 
     /// <summary>From where the way out is seen [x, y, z].</summary>
     public float[] ClosingFrom { get; init; } = [];
@@ -100,8 +124,18 @@ public sealed class RaidPlan
             Require(IsPoint(plan.Truck) && float.IsFinite(plan.TruckYawDegrees), nameof(Truck), "The truck needs an [x, z] place and a heading.");
             Require(IsPoint(plan.Table), nameof(Table), "The table needs an [x, z] place.");
             static bool IsPlace(float[]? place) => place?.Length == 3 && place.All(float.IsFinite);
-            Require(IsPlace(plan.ClosingFrom) && plan.Opening.All(shot => IsPlace(shot.From) && IsPlace(shot.To) && IsPlace(shot.Slide)
-                && shot.Seconds > 0f && shot.ViewDegrees is > 5f and < 120f), nameof(Opening), "Every picture needs three places, seconds and a view.");
+            static bool IsShot(Shot shot) => IsPlace(shot.From) && IsPlace(shot.To) && IsPlace(shot.Slide) && shot.Seconds > 0f && shot.ViewDegrees is > 5f and < 120f;
+            static bool IsLine(RadioLine line) => line.Seconds > 0f && !string.IsNullOrWhiteSpace(line.Voice);
+            Require(IsPlace(plan.ClosingFrom) && plan.Opening.All(IsShot), nameof(Opening), "Every picture needs three places, seconds and a view.");
+            Require(plan.Radio.All(IsLine) && (plan.ClosingLine is null || IsLine(plan.ClosingLine)), nameof(Radio), "Every radio line needs a voice and seconds.");
+            if (plan.Headquarters is Office office)
+            {
+                Require(office.People.Length > 0 && office.People.All(person => IsPoint(person.Position) && !string.IsNullOrWhiteSpace(person.ModelId)) && IsPoint(office.EntersFrom),
+                    nameof(Headquarters), "Everybody needs a model and an [x, z] place, and Kestrel a door.");
+                Require(office.Shots.Length > 0 && office.Shots.All(shot => IsShot(shot) && shot.Line is not null && IsLine(shot.Line)
+                    && shot.Speaker >= 0 && shot.Speaker < office.People.Length), nameof(Headquarters), "Every picture needs places, a view, a line and who says it.");
+            }
+
             Require(plan.Steps.Length > 0, nameof(Steps), "A raid needs steps.");
             foreach (Step step in plan.Steps)
             {
@@ -109,7 +143,7 @@ public sealed class RaidPlan
                     "Every step needs a text, an [x, z] place and a radius.");
                 Require(step.Goal is RaidGoal.Reach or RaidGoal.Hold || step.Prompt.Length > 0, nameof(Steps), $"'{step.Text}' needs a prompt for the E key.");
                 Require(step.Goal is not (RaidGoal.Destroy or RaidGoal.Hold) || step.Seconds > 0f, nameof(Steps), $"'{step.Text}' needs seconds.");
-                Require(step.Radio is null || step.Radio.All(line => line.Seconds > 0f && !string.IsNullOrWhiteSpace(line.Voice)), nameof(Steps),
+                Require(step.Radio is null || step.Radio.All(IsLine), nameof(Steps),
                     $"Every radio line after '{step.Text}' needs a voice and seconds.");
             }
         });

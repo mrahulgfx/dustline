@@ -39,6 +39,7 @@ internal static class Program
         var targets = new ShotTargets(characters.Soldiers);
         PlayerCombat combat = PlayerCombat.LoadRack(OutpostAssets.Root, characters.Models, targets);
         SetPieces pieces = SetPieces.Load(OutpostAssets.Root, outpostLevel, characters.Models);
+        RaidCast cast = RaidCast.Load(OutpostAssets.Root, outpostLevel, characters, pieces);
         var session = new OutpostSession(
             outpostLevel,
             playerSettings: Characters.Player.PlayerMovementSettings.Default with
@@ -49,7 +50,8 @@ internal static class Program
             horizontalFocalScale: configuration.Graphics.HorizontalFocalScale,
             soldiers: characters.Soldiers,
             combat: combat,
-            pieces: pieces);
+            pieces: pieces,
+            cast: cast);
 
         int liveArgument = Array.IndexOf(args, "--live");
         LiveRefresh? live = liveArgument >= 0 && liveArgument + 1 < args.Length ? new LiveRefresh(args[liveArgument + 1]) : null;
@@ -70,7 +72,7 @@ internal static class Program
             int height = isFullscreen ? Screen.PrimaryScreen!.Bounds.Height : configuration.Graphics.WindowHeight;
             float scale = Canvas.ScaleFor(height);
             sheet = UiSheet.Draw(OutpostAssets.Root, scale, Silhouettes.DrawAll(characters, combat, scale));
-            ui = new GameUi(session, sheet, settings, isCheck ? null : PlayerSettings.DefaultPath);
+            ui = new GameUi(session, sheet, settings, isCheck ? null : PlayerSettings.DefaultPath) { HasMotion = GameWindow.ShowsAnimations };
             if (live is not null)
             {
                 ui.Play();

@@ -237,19 +237,21 @@ float RoughnessFromAfar(float roughness, float3 normal)
 }
 
 // Light from the ceiling lamps of the room the point is in. Walls bound each lamp, so none leaks outside.
-float3 LampLight(Surface surface, float3 position, float3 toEye, out bool indoors)
+float3 LampLight(Surface surface, float3 position, float3 toEye, out bool indoors, out float warmth)
 {
     float3 light = 0;
     indoors = false;
+    warmth = 1;
     for (uint i = 0; i < LampCount.x; ++i)
     {
         if (any(position < Lamps[i].RoomMin.xyz) || any(position > Lamps[i].RoomMax.xyz)) continue;
         indoors = true;
+        warmth = Lamps[i].Position.w;
         float3 toLamp = Lamps[i].Position.xyz - position;
         float squared = dot(toLamp, toLamp);
         light += Shade(surface, toEye, toLamp / sqrt(squared)) / (squared + 0.6f);
     }
-    return light * float3(1.0f, 0.90f, 0.76f) * 12.0f;
+    return light * lerp(float3(0.86f, 0.93f, 1.0f), float3(1.0f, 0.90f, 0.76f), warmth) * 12.0f;
 }
 
 // Dust, faded patches and rain streaks. Tiled wall textures repeat every few metres without them.
@@ -379,12 +381,13 @@ float4 PSMain(PSInput input, bool isFrontFace : SV_IsFrontFace) : SV_TARGET
     float3 direct = Shade(surface, viewDir, sunDir) * SunColor.rgb * (3.25f * visibility);
 
     bool indoors;
-    direct += LampLight(surface, input.WorldPosition, viewDir, indoors);
+    float warmth;
+    direct += LampLight(surface, input.WorldPosition, viewDir, indoors, warmth);
 
     // Two hemispheres approximate diffuse sky and reflected desert light without an environment cube.
     // Indoors the lamps' bounce replaces the sky.
-    float3 ground = indoors ? float3(0.30f, 0.24f, 0.17f) : float3(0.84f, 0.66f, 0.50f);
-    float3 sky = indoors ? float3(0.24f, 0.21f, 0.17f) : float3(0.86f, 1.06f, 1.38f);
+    float3 ground = indoors ? lerp(float3(0.17f, 0.18f, 0.20f), float3(0.30f, 0.24f, 0.17f), warmth) : float3(0.84f, 0.66f, 0.50f);
+    float3 sky = indoors ? lerp(float3(0.17f, 0.20f, 0.24f), float3(0.24f, 0.21f, 0.17f), warmth) : float3(0.86f, 1.06f, 1.38f);
     float3 f0 = lerp(0.04f, surface.Albedo, surface.Metallic);
     float3 irradiance = lerp(ground, sky, surface.Normal.y * 0.5f + 0.5f);
     if (!indoors)

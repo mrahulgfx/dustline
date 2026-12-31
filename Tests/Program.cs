@@ -16,6 +16,7 @@ using Dustline.Tests.Rendering;
     ("hud", [HudTests.Register]),
     ("waves", [WaveTests.Register]),
     ("raid", [RaidTests.Register]),
+    ("briefing", [BriefingTests.Register]),
     ("rendering", [AssetAndConfigTests.Register, GraphicsResourcesAndMeshTests.Register, AssetPipelineFoundationTests.Register,
         ResourceDisposalTests.Register, DirectX12RendererTests.Register, OverlayTests.Register])
 ];

@@ -72,7 +72,7 @@ internal static class Hud
                 DrawMarker(canvas, session, raid.Current!, camera);
             }
 
-            DrawRadio(canvas, raid);
+            DrawLine(canvas, raid.Speaking);
             DrawBanner(canvas, raid.Banner);
         }
     }
@@ -83,9 +83,10 @@ internal static class Hud
         float bar = canvas.Height * 0.11f * film.Bars;
         canvas.Box(0f, 0f, canvas.Width, bar, Black);
         canvas.Box(0f, canvas.Height - bar, canvas.Width, bar, Black);
+        DrawLine(canvas, film.Line);
         if (film.ShowsPlace)
         {
-            float opacity = Math.Clamp((film.Seconds - 0.6f) * 2f, 0f, 1f);
+            float opacity = Math.Clamp((film.PartSeconds - 0.6f) * 2f, 0f, 1f);
             float left = canvas.Width * 0.05f;
             float foot = canvas.Height * 0.86f - canvas.LineHeight(TextStyle.Body);
             canvas.Text(left, foot, TextStyle.Body, session.RaidPlan.Location, Palette.Pale.Faded(opacity), spacing: 0f, hasShadow: true);
@@ -166,10 +167,10 @@ internal static class Hud
         canvas.Text(at.X, at.Y + 10f, TextStyle.Label, meters[..length], Palette.White, TextAlign.Middle, hasShadow: true);
     }
 
-    /// <summary>Who speaks over the radio and what they say, on a dark strip.</summary>
-    private static void DrawRadio(Canvas canvas, RaidMode raid)
+    /// <summary>Who speaks and what they say, on a dark strip.</summary>
+    private static void DrawLine(Canvas canvas, RaidPlan.RadioLine? spoken)
     {
-        if (raid.Speaking is not RaidPlan.RadioLine line)
+        if (spoken is not RaidPlan.RadioLine line)
         {
             return;
         }

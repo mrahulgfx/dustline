@@ -270,6 +270,13 @@ public sealed class Soldier
         Pose(motion with { Position = OnGround(Position, world), YawRadians = YawRadians, Flinch = _flinch }, deltaSeconds, world);
     }
 
+    /// <summary>Poses the body wherever a film puts it, on a floor of the film's own.</summary>
+    internal void Stand(Vector3 feet, float yawRadians, in SoldierMotion motion, float deltaSeconds, Func<Vector2, float> floor)
+    {
+        (Position, YawRadians) = (new Vector2(feet.X, feet.Z), yawRadians);
+        Pose(motion with { Position = feet, YawRadians = yawRadians }, deltaSeconds, floor);
+    }
+
     /// <summary>Whether they still reel from a hit.</summary>
     public bool IsStaggering => IsAlive && _staggered < StaggerSeconds;
 
@@ -340,11 +347,13 @@ public sealed class Soldier
     }
 
     /// <summary>Poses the body for any motion and hands the result to the renderer.</summary>
-    private void Pose(in SoldierMotion motion, float deltaSeconds, CollisionWorld world)
-    {
+    private void Pose(in SoldierMotion motion, float deltaSeconds, CollisionWorld world) =>
         // Kept as one delegate so that posing allocates nothing.
-        _groundHeight ??= world.GroundHeight;
-        _rig.Update(motion, deltaSeconds, _groundHeight);
+        Pose(motion, deltaSeconds, _groundHeight ??= world.GroundHeight);
+
+    private void Pose(in SoldierMotion motion, float deltaSeconds, Func<Vector2, float> groundHeight)
+    {
+        _rig.Update(motion, deltaSeconds, groundHeight);
         _feet = motion.Position;
         Matrix4x4 place = Matrix4x4.CreateRotationY(motion.YawRadians) * Matrix4x4.CreateTranslation(motion.Position);
         _skeleton.WritePalette(_rig.Global, place, _body.Matrices);

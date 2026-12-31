@@ -16,6 +16,9 @@ public readonly record struct SoldierMotion(Vector3 Position, float YawRadians)
     /// <summary>World point the head turns to, as far as a neck allows.</summary>
     public Vector3? LookAt { get; init; }
 
+    /// <summary>How far the free right hand is raised to make a point, from 0 to 1. Only for empty hands.</summary>
+    public float Gesture { get; init; }
+
     /// <summary>How freshly the soldier was hit, from 1 down to 0.</summary>
     public float Flinch { get; init; }
 

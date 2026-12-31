@@ -11,6 +11,12 @@ public sealed record OutpostCharacters(List<LoadedModelAsset> Models, IReadOnlyL
     /// <summary>A body without a rifle that is not in the level: the HUD draws the player's stance from it.</summary>
     public required Soldier Figure { get; init; }
 
+    /// <summary>Recorded movement, for whoever else plays a part.</summary>
+    public required MovementClips Clips { get; init; }
+
+    /// <summary>How hands close on the friendly rifle, which is the first of the models.</summary>
+    public required WeaponGrip Grip { get; init; }
+
     public static OutpostCharacters Load(string assetsRoot)
     {
         var placement = SoldierPlacement.Load(Path.Combine(assetsRoot, "Maps", "Outpost07", "characters.json"));
@@ -54,6 +60,8 @@ public sealed record OutpostCharacters(List<LoadedModelAsset> Models, IReadOnlyL
         Skeleton bones = models[figure].Skeleton!;
         return new OutpostCharacters(models, soldiers)
         {
+            Clips = clips,
+            Grip = grip,
             Figure = new Soldier(new SoldierRig(bones, rifle, grip, clips, unarmed: true), bones, figure, rifleModel: 0,
                 new SoldierPlacement.Entry(first.ModelId, [0f, 0f], 0f, Unarmed: true))
         };

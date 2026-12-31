@@ -39,6 +39,7 @@ public sealed class RaidMode
         _squad = squad;
         _plan = plan;
         _pieces = pieces;
+        Tell(plan.Radio);
     }
 
     /// <summary>How many steps are done.</summary>
@@ -97,6 +98,13 @@ public sealed class RaidMode
         }
     }
 
+    private void Tell(RaidPlan.RadioLine[] lines)
+    {
+        _radio = lines;
+        _line = -1;
+        _lineSeconds = RadioBreathSeconds;
+    }
+
     /// <summary>Counts the step that is due as done, for checks and pictures.</summary>
     internal void Skip()
     {
@@ -137,9 +145,7 @@ public sealed class RaidMode
 
         if (step.Radio is { Length: > 0 } lines)
         {
-            _radio = lines;
-            _line = -1;
-            _lineSeconds = RadioBreathSeconds;
+            Tell(lines);
         }
 
         if (Current is not RaidPlan.Step next)

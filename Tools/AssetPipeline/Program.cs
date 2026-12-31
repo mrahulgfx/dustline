@@ -32,9 +32,16 @@ internal static class Program
         "talk6_8_0", "talk6_8_1", "talk6_8_2", "talk6_8_3", "talk7_9_0", "talk7_9_1",
         "talk7_9_2", "talk8_3_0", "talk8_3_1", "talk8_3_2", "talk9_8_0", "talk9_8_1",
         "talk9_8_2", "talk9_8_3", "talk9_8_4", "talk9_8_5", "music_menu",
-        "boom0", "boom1", "beep", "rotor", "camera_off",
+        "boom0", "boom1", "beep", "rotor", "camera_off", "engine", "skid", "land",
         "cover", "belt", "ak0", "ak1", "ak2", "eagle0", "eagle1", "eagle2", "lmg0", "lmg1", "lmg2"
     ];
+
+    private static readonly string[] BriefingAudio =
+    [
+        "brief1_0", "brief1_1", "brief1_2", "brief1_3", "brief1_4", "brief1_5", "brief1_6", "radio1_0", "radio1_1", "radio1_2", "radio1_3"
+    ];
+
+    private static readonly string[] MenuAudio = ["menu_move", "menu_choose", "menu_back", "menu_deploy"];
 
     // The archive predates these mixes. Verify the installed copies instead of overwriting them.
     private static readonly string[] GunAudio =
@@ -52,6 +59,8 @@ internal static class Program
         .. AudioNames.Select(name => new ImportEntry($"sounds/{name}.ogg", $"Audio/{name}.ogg", "Audio", "Approved Dustline gameplay and radio audio")),
         .. GunAudio.Select(name => new ImportEntry(null, $"Audio/{name}.ogg", "Audio", "Dustline weapons, CC0 recordings")),
 
+        .. MenuAudio.Select(name => new ImportEntry(null, $"Audio/{name}.ogg", "Audio", "Original Dustline menu clicks, Tools/menu_sounds.py")),
+        .. BriefingAudio.Select(name => new ImportEntry(null, $"Audio/{name}.ogg", "Audio", "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py")),
         new(null, "Audio/flow_close.ogg", "Audio", "Google Flow, close rifle report"),
         new(null, "Audio/flow_distant.ogg", "Audio", "Google Flow, distant rifle report"),
         new(null, "Audio/flow_indoor.ogg", "Audio", "Google Flow, indoor rifle report"),
@@ -70,6 +79,7 @@ internal static class Program
         // Outpost 07 & outer desert camp level geometry and placement descriptors
         new("level/outpost.glb", "Maps/Outpost07/outpost.glb", "Environment", "Original Dustline Outpost 07 compound"),
         new("level/outpost.txt", "Maps/Outpost07/outpost.txt", "MapData", "Outpost 07 collision boxes, props, and signs"),
+        new(null, "Maps/Headquarters/headquarters.glb", "Environment", "Original Dustline briefing room, built by Tools/headquarters.py"),
         new("level/camp.glb", "Maps/Outpost07/camp.glb", "Environment", "Outer Outpost 07 desert camp structures"),
         new("level/camp.txt", "Maps/Outpost07/camp.txt", "MapData", "Outer camp collision and prop placements"),
 
@@ -82,6 +92,9 @@ internal static class Program
         // Made by Tools/soldiers.py from the artist's original. The archive's version is worse and must not come back.
         new(null, "Models/Characters/characters_guard.glb", "Character", "CC-BY-4.0 artist-made soldier (modified), see CREDITS.txt"),
         new(null, "Models/Characters/characters_kestrel.glb", "Character", "CC-BY-4.0 artist-made soldier (modified), see CREDITS.txt"),
+        new("models/characters_hale.glb", "Models/Characters/characters_hale.glb", "Character", "Colonel Hale at the headquarters, see CREDITS.txt"),
+        new("models/characters_tanya.glb", "Models/Characters/characters_tanya.glb", "Character", "Tanya Volkov at the headquarters, see CREDITS.txt"),
+        new("models/characters_david.glb", "Models/Characters/characters_david.glb", "Character", "David Mercer at the headquarters, see CREDITS.txt"),
         new("models/rifle.glb", "Models/Weapons/rifle.glb", "Weapon", "CC-BY-4.0 AR-15 by IVA (modified), third-person M4A1"),
         new("models/fp_m4a1.glb", "Models/Weapons/fp_m4a1.glb", "Weapon", "CC-BY-4.0 AR-15 by IVA (modified) with first-person arms, see CREDITS.txt"),
         new("models/fp_p226.glb", "Models/Weapons/fp_p226.glb", "Weapon", "First-person P226 with arms, source not recorded: ask the owner before any release"),

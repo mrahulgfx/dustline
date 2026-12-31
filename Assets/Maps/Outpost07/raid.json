@@ -26,7 +26,42 @@
   "truckYawDegrees": 90,
   "table": [-17.6, 2.2],
 
-  // The way in, skipped with any key. Each picture: where the camera stands [x, y, z], where it looks, how it moves in a
+  // The briefing at the headquarters, a room deep under the outpost (Assets/Maps/Headquarters, built by Tools/headquarters.py).
+  // Places are the room's own, from the middle of its floor. Every picture has one line, and "speaker" counts the people from 0.
+  // The words and voices were approved by the owner on 1 January 2027. After changing one, run Tools/voices.py.
+  "headquarters": {
+    "people": [
+      { "modelId": "characters_hale", "position": [0, -1.9], "yawDegrees": 4 },
+      { "modelId": "characters_tanya", "position": [-1.95, -0.75], "yawDegrees": 62 },
+      { "modelId": "characters_david", "position": [1.95, -0.6], "yawDegrees": -62 },
+      { "modelId": "characters_kestrel", "position": [0.25, 0.95], "yawDegrees": 184 }
+    ],
+    "entersFrom": [0.9, 4.35],
+    "shots": [
+      { "from": [4.9, 2.35, 4.1], "to": [-0.5, 1.15, -1.4], "slide": [-0.22, -0.03, -0.14], "seconds": 5.8, "viewDegrees": 46, "speaker": 0,
+        "line": { "voice": "brief1_0", "speaker": "COLONEL HALE / OVERWATCH", "words": "One of our aircraft went missing over Karsovia. Nobody will say what it was carrying.", "seconds": 5.3 } },
+      { "from": [-0.2, 1.6, 0.4], "to": [-1.95, 1.5, -0.75], "slide": [-0.03, 0, -0.02], "seconds": 5.4, "viewDegrees": 30, "speaker": 1, "hasGesture": true,
+        "line": { "voice": "brief1_1", "speaker": "TANYA VOLKOV / ECHO", "words": "Satellites have found our equipment at an old border checkpoint. The Saltmen hold it now.", "seconds": 5 } },
+      { "from": [1.15, 1.6, 1.5], "to": [0.1, 1.42, -1.9], "slide": [-0.02, 0, -0.05], "seconds": 5.4, "viewDegrees": 32, "speaker": 0, "hasGesture": true,
+        "line": { "voice": "brief1_2", "speaker": "COLONEL HALE / OVERWATCH", "words": "Find the cargo manifest. Photograph the crates. Then burn their fuel and get out.", "seconds": 5 } },
+      { "from": [0.2, 1.6, 0.2], "to": [1.95, 1.57, -0.6], "slide": [0.03, 0, -0.01], "seconds": 3.5, "viewDegrees": 30, "speaker": 2,
+        "line": { "voice": "brief1_3", "speaker": "DAVID MERCER / SPECTER", "words": "In and out. Nobody will even know you were there.", "seconds": 3.1 } },
+      { "from": [0.95, 1.58, -0.85], "to": [0.3, 1.56, 0.95], "slide": [-0.02, 0, 0.03], "seconds": 3.2, "viewDegrees": 30, "speaker": 3,
+        "line": { "voice": "brief1_4", "speaker": "ADRIAN COLE / KESTREL", "words": "You just asked me to blow up a truck.", "seconds": 2.7 } },
+      { "from": [0.6, 1.6, 0.35], "to": [1.95, 1.62, -0.6], "slide": [0, 0, 0], "seconds": 1.7, "viewDegrees": 24, "speaker": 2,
+        "line": { "voice": "brief1_5", "speaker": "DAVID MERCER / SPECTER", "words": "Quietly.", "seconds": 1.2 } },
+      { "from": [1.3, 1.85, 2.9], "to": [0, 1.3, -1.6], "slide": [0.05, 0.03, 0.25], "seconds": 4.2, "viewDegrees": 40, "speaker": 0,
+        "line": { "voice": "brief1_6", "speaker": "COLONEL HALE / OVERWATCH", "words": "The helicopter leaves in ten minutes. Good luck, Kestrel.", "seconds": 3.6 } }
+    ]
+  },
+
+  // Over the radio once the player can move, and on the way home. The rest belongs to the steps.
+  "radio": [
+    { "voice": "radio1_0", "speaker": "TANYA VOLKOV / ECHO", "words": "You're at the south gate. Seven guards. Take your time.", "seconds": 3.4 }
+  ],
+  "closingLine": { "voice": "radio1_3", "speaker": "DAVID MERCER / SPECTER", "words": "Very quiet. I'm impressed.", "seconds": 2.4 },
+
+  // The way in after the briefing, skipped with any key. Each picture: where the camera stands [x, y, z], where it looks, how it moves in a
   // second, how long it lasts, and how wide it sees. The last one drops into the player's own eyes by itself.
   "opening": [
     { "from": [-7, 7.6, 40.5], "to": [1.5, 2.5, 0], "slide": [0.4, 0.05, -1.3], "seconds": 3.6, "viewDegrees": 48 },
@@ -38,14 +73,20 @@
 
   "steps": [
     { "goal": "Reach", "text": "INFILTRATE OUTPOST 07", "position": [0, 15], "radiusMeters": 5.5 },
-    { "goal": "Take", "text": "RECOVER THE AIRCRAFT'S CARGO MANIFEST", "position": [-17.6, 2.2], "radiusMeters": 2.8, "prompt": "PRESS E TO TAKE THE MANIFEST" },
+    { "goal": "Take", "text": "RECOVER THE AIRCRAFT'S CARGO MANIFEST", "position": [-17.6, 2.2], "radiusMeters": 2.8, "prompt": "PRESS E TO TAKE THE MANIFEST",
+      "radio": [
+        { "voice": "radio1_1", "speaker": "TANYA VOLKOV / ECHO", "words": "That's the manifest. The crates are next to the helicopter.", "seconds": 3.5 }
+      ] },
     { "goal": "Photograph", "text": "PHOTOGRAPH THE UNIDENTIFIED MILITARY EQUIPMENT", "position": [6, -10], "radiusMeters": 45, "prompt": "PRESS E TO TAKE THE PHOTOGRAPH",
       "radio": [
         { "voice": "talk1_7_0", "speaker": "ADRIAN COLE / KESTREL", "words": "These containers are ours.", "seconds": 2.7 },
         { "voice": "talk1_7_1", "speaker": "TANYA VOLKOV / ECHO", "words": "That's impossible. According to the records, they were destroyed six months ago.", "seconds": 4.6 },
         { "voice": "talk1_7_2", "speaker": "DAVID MERCER / SPECTER", "words": "Well, somebody forgot to tell the containers.", "seconds": 2.8 }
       ] },
-    { "goal": "Destroy", "text": "DESTROY THE FUEL TRUCK", "position": [9, 21], "radiusMeters": 4.8, "prompt": "PRESS E TO PLANT THE CHARGE", "note": "CHARGE SET. GET CLEAR", "seconds": 7 },
+    { "goal": "Destroy", "text": "DESTROY THE FUEL TRUCK", "position": [9, 21], "radiusMeters": 4.8, "prompt": "PRESS E TO PLANT THE CHARGE", "note": "CHARGE SET. GET CLEAR", "seconds": 7,
+      "radio": [
+        { "voice": "radio1_2", "speaker": "COLONEL HALE / OVERWATCH", "words": "That woke them up. Get to the helicopter and hold on.", "seconds": 3.5 }
+      ] },
     { "goal": "Hold", "text": "REACH THE EXTRACTION POINT", "position": [13, -5], "radiusMeters": 17, "seconds": 50 },
     { "goal": "Board", "text": "BOARD THE HELICOPTER", "position": [13, -5], "radiusMeters": 6.5, "prompt": "PRESS E TO CLIMB ABOARD" }
   ]

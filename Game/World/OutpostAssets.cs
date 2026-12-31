@@ -1,6 +1,7 @@
 using System.Numerics;
 using Dustline.Engine.Physics;
 using Dustline.Engine.Resources;
+using Dustline.Engine.Resources.Materials;
 using Dustline.Engine.Resources.Models;
 using Dustline.Engine.Resources.Textures;
 using Dustline.Engine.Scene;
@@ -79,6 +80,12 @@ public static class OutpostAssets
         {
             yield return Single(EnvironmentMeshBuilder.CreateSignboardQuad(sign));
         }
+
+        // Underground nothing weathers, and white stone would outshine the screens.
+        yield return new(GlbModelLoader.LoadFromFile(Path.Combine(root, "Maps", "Headquarters", "headquarters.glb"), "headquarters",
+            name => DustlineMaterialCatalog.TryResolveSharedFinish(name) is SurfaceMaterialDefinition finish
+                ? finish with { Weathering = 0f, BaseColorFactor = name == "floor" ? new Vector4(0.30f, 0.32f, 0.34f, 1f) : new Vector4(0.62f, 0.68f, 0.74f, 1f) } : null),
+            [Matrix4x4.CreateTranslation(RaidCast.Room)]);
 
         var paths = Directory.EnumerateFiles(Path.Combine(root, "Models"), "*.glb", SearchOption.AllDirectories)
             .ToDictionary(path => Path.GetFileNameWithoutExtension(path), StringComparer.OrdinalIgnoreCase);
