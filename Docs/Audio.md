@@ -81,8 +81,13 @@ at closer ranges. If any of those are absent it uses `goshawk_far0` and `goshawk
 Guard shots reach half volume at 26 m. The fallback recordings need less gain.
 
 GOSHAWK now plays at natural speed or slightly faster. The guard firing interval
-remains 0.115 s. All six player weapons led individual guard shots by at least
-1.4 dB in the loudest sliding 10 ms, including SHIKRA. The offline check sampled
+remains 0.115 s. Its three reports were rebuilt on 31 December 2026 after figures measured
+from the AK in Project IGI, because the earlier ones had lost nearly everything above 1 kHz
+and below 60 Hz. They use the project's CC0 AK-47 recordings only. The distant report is
+duller on purpose. The fallback takes are unchanged.
+
+All six player weapons lead individual guard shots by at least 0.4 dB in loudness (K-weighted)
+and 0.5 dB in the loudest sliding 10 ms. SHIKRA is the closest. The offline check sampled
 speeds at 0.01 intervals with centred sources, the Windows reverb impulse and
 no radio. Multiple guards firing together can be louder.
 
@@ -98,7 +103,8 @@ The importer checks these 41 files in place and still copies the remaining
 `AudioNames` from the Rust archive. The three Flow files are separate local assets.
 The latest SAKER build script, CC0 source list and mix measurements are under
 `saker`. Run `python saker/build.py` from the Gun-Sounds folder to regenerate
-the three approved takes in `proposal/saker`.
+the three approved takes in `proposal/saker`. GOSHAWK is built the same way with
+`python bang/build.py`, and `python bang/check.py` compares it with the player's guns.
 
 Run `dotnet Tests/bin/Release/net10.0-windows/Dustline.Tests.dll audio` after the Release build.
 For a listening pass use `Dustline.bat --window` while holding the shared GPU lock.
