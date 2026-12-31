@@ -17,16 +17,20 @@ public sealed record OutpostCharacters(List<LoadedModelAsset> Models, IReadOnlyL
         var clips = MovementClips.Load(Path.Combine(assetsRoot, "Animations", "soldier_moves.bin"));
         var grip = WeaponGrip.Load(Path.Combine(assetsRoot, "Data", "Weapons", "m4a1-grip.json"));
 
-        List<LoadedModelAsset> models = LoadRifle(assetsRoot);
-        Skeleton rifle = models[0].Skeleton!;
-        foreach (string id in placement.Soldiers.Select(entry => entry.ModelId).Distinct(StringComparer.Ordinal))
-        {
-            models.Add(GlbModelLoader.LoadFromFile(Path.Combine(assetsRoot, "Models", "Characters", id + ".glb"), id));
-        }
-
+        // Unpacking the people's large pictures takes seconds, so every model gets a core of its own.
         var gun = WeaponDefinition.Load(Path.Combine(assetsRoot, "Data", "Weapons", "ak.json"));
+        string[] people = [.. placement.Soldiers.Select(entry => entry.ModelId).Distinct(StringComparer.Ordinal)];
+        var bodies = new LoadedModelAsset[people.Length];
+        List<LoadedModelAsset> models = [];
+        List<LoadedModelAsset> guardGun = [];
+        Parallel.Invoke(
+            [() => models = LoadRifle(assetsRoot), () => AddGuardRifle(assetsRoot, gun.ModelId, guardGun),
+                .. people.Select((id, i) => (Action)(() =>
+                    bodies[i] = GlbModelLoader.LoadFromFile(Path.Combine(assetsRoot, "Models", "Characters", id + ".glb"), id)))]);
+        Skeleton rifle = models[0].Skeleton!;
+        models.AddRange(bodies);
         int guardRifle = models.Count;
-        AddGuardRifle(assetsRoot, gun.ModelId, models);
+        models.AddRange(guardGun);
         var guardGrip = new WeaponGrip
         {
             Left = gun.LeftFingers, Right = gun.RightFingers, Magazine = gun.MagazineFingers,
