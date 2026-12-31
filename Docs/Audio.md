@@ -57,12 +57,25 @@ Numbers come from `GameInRust/native/src/`.
   toward 0.3 at 3.5 per second, recovering at 1 per second. Playback uses actual
   clip completion instead of subtitle durations.
 
+## Flow rifle previews
+
+With all three local Flow clips installed, a guard within the original 15 m half-volume
+distance uses the close report, or the indoor report if firing inside a room. Beyond
+15 m the distant take plays. The indoor report also covers the player inside a room.
+Outdoor player shots keep the three original randomized takes. The existing gain, pitch,
+panning and ducking rules still apply. If any of these clips are absent, the original
+rifle selection applies to everyone.
+
 ## Assets and checks
 
-The 118 approved Ogg files, including all 49 available mission lines, are ignored by Git.
+The 118 original Ogg files, including all 49 available mission lines, are ignored by Git.
 For another checkout, copy each stem in `AudioNames` in `Tools/AssetPipeline/Program.cs`
 from `GameInRust/native/assets/sounds/<stem>.ogg` to `Assets/Audio/<stem>.ogg` byte for byte
-before building. No raw voice sources are required. The full import tool needs the complete archive.
+before building. Also copy the separate Google Flow exports `flow_close.ogg`,
+`flow_distant.ogg` and `flow_indoor.ogg` into `Assets/Audio` for the full 121-file bank
+required by the audio tests and asset pipeline. These are trimmed, level-adjusted 44.1 kHz
+Vorbis versions of previews 01–03, with a high-frequency rolloff on the distant shot
+and a shortened indoor decay for automatic fire. No raw voice sources are required. The full import tool needs the complete archive.
 
 Run `dotnet Tests/bin/Release/net10.0-windows/Dustline.Tests.dll audio` after the Release build.
 For a listening pass use `Dustline.bat --window` while holding the shared GPU lock.

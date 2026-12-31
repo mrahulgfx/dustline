@@ -50,6 +50,23 @@ public sealed class SoundCues
         return false;
     }
 
+    internal bool HasFlowReports { get; set; }
+
+    internal void PlayerShot(Vector3 eye)
+    {
+        string report = HasFlowReports && Indoors(eye) ? "flow_indoor" : Take(Takes.Rifle);
+        Play(report, 0.55f, 0.96f + (Roll() * 0.08f));
+    }
+
+    internal void GuardShot(Vector3 muzzle, float distance)
+    {
+        const float reach = 15f;
+        string report = !HasFlowReports ? Take(Takes.RifleFar)
+            : distance > reach ? "flow_distant"
+            : Indoors(muzzle) ? "flow_indoor" : "flow_close";
+        PlayAt(report, muzzle, 0.75f, reach);
+    }
+
     internal float Roll() => _random.NextSingle();
 
     internal string Take(string[] takes) => takes[_random.Next(takes.Length)];

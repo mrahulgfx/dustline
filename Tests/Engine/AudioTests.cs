@@ -22,6 +22,7 @@ internal static class AudioTests
         runner.Run("Audio: reach, stereo direction, volumes and indoor wind", Levels);
         runner.Run("Audio: radio order, ducking, release and restart", Radio);
         runner.Run("Audio: one report per shot across empty and multi-step draws", Shots);
+        runner.Run("Audio: rifle distance, rooms and original fallback", Reports);
         runner.Run("Audio: wound, fatal hit and fall", GuardHits);
         runner.Run("Audio: dry and tactical reload contacts", Reload);
         runner.Run("Audio: no device logs once and drains silently", Silent);
@@ -119,9 +120,29 @@ internal static class AudioTests
         AssertTrue(shots > 1 && output.Shots == shots, "Lost a shot.");
         audio.Draw(Ear);
         AssertTrue(output.Shots == shots, "Repeated a shot.");
-        session.Squad!.Fire(new(0, 1, 10), Ear.WorldPosition, false);
+        var squad = session.Squad!;
+        squad.Fire(squad.PlayerEye + new Vector3(0, 0, 10), squad.PlayerEye, false);
         audio.Draw(Ear);
-        AssertTrue(output.Find("whiz") >= 0 && Takes.RifleFar.Any(n => output.Find(n) >= 0), "Missing guard report or miss.");
+        AssertTrue(output.Find("whiz") >= 0 && output.Find("flow_close") >= 0, "Missing guard report or miss.");
+    }
+
+    private static void Reports()
+    {
+        var session = Session();
+        using var audio = new GameAudio(session, new AudioConfig(), () => new Output());
+        var sounds = session.Combat!.Sounds;
+        Vector3 room = new(-13, 1.6f, 5);
+        sounds.GuardShot(Ear.WorldPosition, 15f);
+        sounds.GuardShot(Ear.WorldPosition, 15.1f);
+        sounds.GuardShot(room, 5f);
+        sounds.PlayerShot(room);
+        sounds.HasFlowReports = false;
+        sounds.GuardShot(room, 5f);
+        sounds.PlayerShot(room);
+        var cues = sounds.Pending;
+        AssertTrue(cues.Count == 6 && cues[0].Name == "flow_close" && cues[1].Name == "flow_distant"
+            && cues[2].Name == "flow_indoor" && cues[3].Name == "flow_indoor"
+            && Takes.RifleFar.Contains(cues[4].Name) && Takes.Rifle.Contains(cues[5].Name), "Wrong rifle report.");
     }
 
     private static void GuardHits()
@@ -205,7 +226,7 @@ internal static class AudioTests
         for (int i = 0; i < 1100; i++)
         {
             if (i == 100) before = GC.GetAllocatedBytesForCurrentThread();
-            sounds.PlayAt(sounds.Take(Takes.RifleFar), Vector3.UnitX, 0.75f, 15);
+            sounds.GuardShot(Vector3.UnitX, 1f);
             if (i % 30 == 0)
             {
                 sounds.Speak("talk1_0_0");
@@ -222,12 +243,13 @@ internal static class AudioTests
     private static void Files()
     {
         string root = Path.Combine(OutpostAssets.Root, "Audio");
-        string[] names = ["wind", "radio", "slide", "thud", "whiz", "empty", "mag_release", "mag_out", "mag_in", "bolt",
+        string[] names = ["flow_close", "flow_distant", "flow_indoor",
+            "wind", "radio", "slide", "thud", "whiz", "empty", "mag_release", "mag_out", "mag_in", "bolt",
             "say_body0", "say_contact0", "say_cover0", "say_death0", "say_down0", "say_hurt0", "say_lost0", "say_reload0", "say_what0",
             .. Takes.Rifle, .. Takes.RifleFar, .. Takes.Fall, .. Takes.Shell, .. Takes.Step, .. Takes.StepSand,
             .. Takes.Stone, .. Takes.Glass, .. Takes.Earth, .. Takes.Metal, .. Takes.Body, .. Takes.Head, .. Takes.Ricochet,
             .. Directory.GetFiles(root, "talk*.ogg").Select(path => Path.GetFileNameWithoutExtension(path))];
-        AssertTrue(names.Distinct().Count() == 118, "Incomplete Outpost audio bank.");
+        AssertTrue(names.Distinct().Count() == 121, "Incomplete Outpost audio bank.");
         foreach (string name in names)
         {
             using var clip = XAudioOutput.Decode(Path.Combine(root, name + ".ogg"));

@@ -132,7 +132,7 @@ public sealed class PlayerCombat
         Quaternion facing = Facing(player);
         if (fires)
         {
-            Sounds.Play(Sounds.Take(Takes.Rifle), 0.55f, 0.96f + (Sounds.Roll() * 0.08f));
+            Sounds.PlayerShot(eye);
             Fire(eye, facing, world, focalScale);
         }
 

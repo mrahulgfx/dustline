@@ -39,6 +39,10 @@ internal static class Program
     [
         .. AudioNames.Select(name => new ImportEntry($"sounds/{name}.ogg", $"Audio/{name}.ogg", "Audio", "Approved Dustline gameplay and radio audio")),
 
+        new(null, "Audio/flow_close.ogg", "Audio", "Google Flow, close rifle report"),
+        new(null, "Audio/flow_distant.ogg", "Audio", "Google Flow, distant rifle report"),
+        new(null, "Audio/flow_indoor.ogg", "Audio", "Google Flow, indoor rifle report"),
+
         // Required attribution & credits
         new("CREDITS.txt", "CREDITS.txt", "Credits", "CC-BY-4.0 / CC0 / SIL-OFL-1.1 attribution ledger"),
 
