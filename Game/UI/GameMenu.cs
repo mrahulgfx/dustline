@@ -33,7 +33,9 @@ internal sealed class GameMenu(OutpostSession first, PlayerSettings settings)
     public OutpostSession Session { get; set; } = first;
 
     /// <summary>The mission whose briefing is up. It may still be on its way.</summary>
-    public RaidPlan Plan { get; set; } = first.RaidPlan;
+    public RaidPlan Plan { get => _plan ?? Session.RaidPlan; set => _plan = value; }
+
+    private RaidPlan? _plan;
 
     /// <summary>Whether nothing has been chosen yet.</summary>
     public bool IsFresh { get; set; } = true;
@@ -432,6 +434,13 @@ internal sealed class GameMenu(OutpostSession first, PlayerSettings settings)
         if (outcome.Length > 0)
         {
             at = Page.Body(x, at + 14f, outcome);
+        }
+
+        int next = Array.IndexOf(RaidPlan.Missions, Session.Level.Name) + 1;
+        if (isWon && Session.Raid is not null && next < RaidPlan.Missions.Length)
+        {
+            Page.Buttons(x, at + 24f, next, ("NEXT MISSION", MenuCommand.Raid), ("QUIT TO TITLE", MenuCommand.ToTitle));
+            return;
         }
 
         Page.Buttons(x, at + 24f, (Session.Waves is null ? "RESTART MISSION" : "PLAY AGAIN", MenuCommand.Deploy), ("QUIT TO TITLE", MenuCommand.ToTitle));

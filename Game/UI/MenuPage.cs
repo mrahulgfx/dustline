@@ -201,17 +201,20 @@ internal sealed class MenuPage
     }
 
     /// <summary>Buttons side by side. The first is the main one.</summary>
-    public void Buttons(float x, float y, params ReadOnlySpan<(string Label, MenuCommand Command)> list)
+    public void Buttons(float x, float y, params ReadOnlySpan<(string Label, MenuCommand Command)> list) => Buttons(x, y, 0, list);
+
+    /// <summary>The same, with a number for whatever the main one chooses.</summary>
+    public void Buttons(float x, float y, int number, params ReadOnlySpan<(string Label, MenuCommand Command)> list)
     {
         for (int i = 0; i < list.Length; i++)
         {
-            x += Button(x, y, list[i].Label, list[i].Command, isMain: i == 0) + 12f;
+            x += Button(x, y, list[i].Label, list[i].Command, isMain: i == 0, number) + 12f;
         }
     }
 
     /// <summary>One button.</summary>
     /// <returns>Its width.</returns>
-    public float Button(float x, float y, string label, MenuCommand command, bool isMain = false)
+    public float Button(float x, float y, string label, MenuCommand command, bool isMain = false, int number = 0)
     {
         if (command == MenuCommand.None)
         {
@@ -224,7 +227,7 @@ internal sealed class MenuPage
         TextStyle style = isMain ? TextStyle.Strong : TextStyle.Button;
         float content = Canvas.Measure(style, label) + (icon is null ? 0f : 23f);
         float width = MathF.Max(isMain ? 196f : 142f, content + 48f);
-        bool isLit = Add(x, y, width, ButtonHeight, command);
+        bool isLit = Add(x, y, width, ButtonHeight, command, number);
         y += isLit && IsPressed ? PressDepth : 0f;
         Plate(x, y, width, ButtonHeight, isMain, isLit, isLit && IsPressed);
         // The main one is amber anyway, so what is lit also gets a line that runs along its foot.

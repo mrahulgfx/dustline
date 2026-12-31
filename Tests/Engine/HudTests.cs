@@ -19,6 +19,7 @@ internal static class HudTests
 
     public static void Register(TestRunner runner)
     {
+        runner.Run("Missions: five to choose from, each starts once it is loaded, and M opens the map in play", MissionsAreChosen);
         runner.Run("Menu: what is pointed at lights up from the left, gives under the button, and every action has a sound", MenuAnswers);
         runner.Run("HUD: the menus lead where they say, by keyboard and by mouse", MenusLeadSomewhere);
         runner.Run("Settings: sliders work with the mouse and the keys, reach the game at once and are kept in the file", SettingsLast);
@@ -49,6 +50,51 @@ internal static class HudTests
         [.. ui.BuildFrame(1920, 1080).Overlay.Where(quad => quad.Kind == OverlayKind.Picture
             && quad.Picture.X == sheet.Outline(outline).Place.X && quad.Picture.Z == sheet.Outline(outline).Place.Z
             && quad.Picture.Y >= sheet.Outline(outline).Place.Y && quad.Picture.W <= sheet.Outline(outline).Place.W)];
+
+    private static void MissionsAreChosen()
+    {
+        (OutpostSession session, UiSheet sheet) = Game.Value;
+        var ui = new GameUi(session, sheet, new PlayerSettings());
+        void To(MenuCommand command)
+        {
+            ui.BuildFrame(1920, 1080);
+            for (int i = 0; i < 12 && ui.Current != command; i++)
+            {
+                ui.Move(1);
+            }
+
+            TestRunner.AssertTrue(ui.Current == command, $"{ui.Screen} has no {command}.");
+        }
+
+        To(MenuCommand.Missions);
+        ui.Choose();
+        To(MenuCommand.Raid);
+        TestRunner.AssertTrue(ui.Page.Entries.Count(entry => entry.Command == MenuCommand.Raid) == 5, "Five missions to choose from.");
+        ui.Move(3);
+        ui.Choose();
+        ui.BuildFrame(1920, 1080);
+        TestRunner.AssertTrue(ui.Screen == GameScreen.Orders && ui.WantedMission == "PumpStation" && ui.Page.Entries.All(entry => entry.Command != MenuCommand.Deploy),
+            "The fourth is asked for, and cannot start before it is there.");
+        ui.Back();
+        TestRunner.AssertTrue(ui.Screen == GameScreen.Missions, "Back leads to the list.");
+        To(MenuCommand.Raid);
+        ui.Choose();
+        To(MenuCommand.Deploy);
+        TestRunner.AssertTrue(ui.WantedMission == "Outpost07", "The one that is loaded can start at once.");
+        TestRunner.AssertTrue(!ui.IsMapOpen, "The map stays away from menus.");
+        ui.Choose();
+        ui.ToggleMap();
+        TestRunner.AssertTrue(!ui.IsMapOpen || session.Scene is null, "No map during a film.");
+        while (session.Scene is not null)
+        {
+            session.StepSimulation(MovementInputState.Zero with { AnyPressed = true }, Step);
+        }
+
+        ui.ToggleMap();
+        TestRunner.AssertTrue(ui.IsMapOpen && ui.BuildFrame(1920, 1080).Camera.PitchRadians < -1.5f, "M looks down from above.");
+        ui.Back();
+        TestRunner.AssertTrue(!ui.IsMapOpen && ui.IsPlaying, "Escape puts the map away.");
+    }
 
     private static void MenuAnswers()
     {
@@ -249,10 +295,14 @@ internal static class HudTests
         Pick(ui, MenuCommand.AskQuit);
         Pick(ui, MenuCommand.ToTitle);
         At(GameScreen.Title);
+        Pick(ui, MenuCommand.Missions);
         Pick(ui, MenuCommand.Raid);
         At(GameScreen.Orders);
         ui.Back();
+        At(GameScreen.Missions);
+        ui.Back();
         At(GameScreen.Title);
+        Pick(ui, MenuCommand.Missions);
         Pick(ui, MenuCommand.Raid);
         TestRunner.AssertTrue(ui.Current == MenuCommand.Deploy && ui.HasMusic, "The briefing of the raid starts at DEPLOY.");
         Pick(ui, MenuCommand.Deploy);
@@ -367,6 +417,7 @@ internal static class HudTests
             // Every step of the raid with its longest words, the radio, the marker on either side, and both endings.
             void CheckRaid()
             {
+                Visit(MenuCommand.Missions);
                 Visit(MenuCommand.Raid);
                 Visit(MenuCommand.Deploy);
                 PlayFilm();
@@ -523,6 +574,9 @@ internal static class HudTests
         ui.BuildFrame(window.ClientSize.Width, window.ClientSize.Height);
 
         Press(Keys.Enter);
+        TestRunner.AssertTrue(ui.Screen == GameScreen.Missions, "Enter leads to the missions.");
+        ui.BuildFrame(window.ClientSize.Width, window.ClientSize.Height);
+        Press(Keys.Enter);
         TestRunner.AssertTrue(ui.Screen == GameScreen.Orders, "Enter leads to the briefing.");
         ui.BuildFrame(window.ClientSize.Width, window.ClientSize.Height);
         Press(Keys.Enter);
@@ -620,7 +674,7 @@ internal static class HudTests
         }
 
         // Code that is still being optimised boxes a number here and there, so it gets time to settle.
-        for (int i = 0; i < 480; i++)
+        for (int i = 0; i < 960; i++)
         {
             Frame();
             Thread.Sleep(i % 120 == 0 ? 150 : 0);

@@ -236,6 +236,13 @@ public sealed class GameUi
                 break;
             case MenuCommand.Raid:
                 Want(RaidPlan.Missions[number]);
+                // From the page of the last mission too: the place behind it goes on as if nothing had happened.
+                if (_home != GameScreen.Title)
+                {
+                    _session.StartPatrols(_settings.Difficulty);
+                    _home = GameScreen.Title;
+                }
+
                 Show(GameScreen.Orders);
                 break;
             case MenuCommand.Waves:
@@ -329,6 +336,12 @@ public sealed class GameUi
 
     private void Want(string mission)
     {
+        if (!RaidPlan.Missions.Contains(_session.Level.Name))
+        {
+            // A level made for a check stays as it is.
+            return;
+        }
+
         WantedMission = mission;
         _menu.Plan = RaidPlan.Load(OutpostAssets.Root, mission);
         _menu.IsReady = mission == _session.Level.Name;

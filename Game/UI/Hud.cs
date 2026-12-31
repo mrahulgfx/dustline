@@ -113,9 +113,13 @@ internal static class Hud
     {
         float near = MathF.Max(0f, (session.Raid!.AtScreen - 0.9f) * 10f);
         int count = Math.Max(1, session.Cameras?.Count ?? 0);
-        float width = canvas.Height * 0.62f;
+        // The lit part of the screen, seen from right before it.
+        float middle = canvas.Width / 2f;
+        float half = canvas.Height * 0.5f;
+        canvas.Box(middle - half, canvas.Height * 0.262f, half * 2f, canvas.Height * 0.525f, new Vector4(0.012f, 0.035f, 0.04f, 0.97f * near));
+        float width = canvas.Height * 0.74f;
         float left = (canvas.Width - width) / 2f;
-        float top = canvas.Height * 0.36f;
+        float top = canvas.Height * 0.37f;
         const float gap = 14f;
         float each = (width - ((count - 1) * gap)) / count;
         float height = each * 0.62f;

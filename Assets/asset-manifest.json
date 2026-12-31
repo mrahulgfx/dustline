@@ -1,13 +1,1686 @@
 {
-  "profile": "Phase3-Outpost07",
-  "totalBytes": 252010147,
+  "profile": "Dustline missions 1 to 5",
+  "totalBytes": 589540470,
   "assets": [
+    {
+      "path": "Audio/wind.ogg",
+      "category": "Audio",
+      "sizeBytes": 338354,
+      "sha256": "14291ec1abec5a910c445cdf51091efd8d62294ae0acd2e5b5f000e8f94841b4",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/radio.ogg",
+      "category": "Audio",
+      "sizeBytes": 10870,
+      "sha256": "a0194099c4194d98a97429b5056029e3ba4639f7df1ba2a3d1212b99cd68c9eb",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/slide.ogg",
+      "category": "Audio",
+      "sizeBytes": 14463,
+      "sha256": "d6438f26fca25903cf87d1fcd4e85cb84246f6f0e0efca1ac7c9bc2f3689b9bd",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/whiz.ogg",
+      "category": "Audio",
+      "sizeBytes": 8725,
+      "sha256": "ba9a5071587ae939f6ed730486a7e19c88ecaaa40e0fc2fdc304fbd07f15cadc",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/thud.ogg",
+      "category": "Audio",
+      "sizeBytes": 6387,
+      "sha256": "aeb7b3e421e02719a96bea24bb0e53a03450d67d7d82f1e3ed893dd0baae043a",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/rifle_far0.ogg",
+      "category": "Audio",
+      "sizeBytes": 21153,
+      "sha256": "8578b145a0e311eb9a446e0e29ce7278be8990e44fb36cba148d5e9a6d3f0519",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/rifle_far1.ogg",
+      "category": "Audio",
+      "sizeBytes": 21365,
+      "sha256": "ef201d75c7a5a770a5d3bfc4d6422e9e22a8b685276e9e36edb695d90488c350",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/hit_earth0.ogg",
+      "category": "Audio",
+      "sizeBytes": 16788,
+      "sha256": "01d5851fdeeddc15e829daa21dc190ab4946778d9b531889afd979c48434ee97",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/hit_earth1.ogg",
+      "category": "Audio",
+      "sizeBytes": 15808,
+      "sha256": "f8fbbc1bb48188554095709cd775d139f424e73834f755fcf78e34c90497ec2f",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/hit_earth2.ogg",
+      "category": "Audio",
+      "sizeBytes": 16066,
+      "sha256": "a0352935d2f6516ddcef624fe875382454fbaf7b3c96e398fd7bf11b07643997",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/hit_earth3.ogg",
+      "category": "Audio",
+      "sizeBytes": 16430,
+      "sha256": "a98b4a2aeb986f12b7013a8fd75e48b304b515e5b81e86c1063411fab028cc9e",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/hit_stone0.ogg",
+      "category": "Audio",
+      "sizeBytes": 16375,
+      "sha256": "745195c2b5a3b3f0a5700d61cffa85c29949569e6e32e31f30c347c4075c5d8b",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/hit_stone1.ogg",
+      "category": "Audio",
+      "sizeBytes": 13283,
+      "sha256": "6bf7ed1f440be6c85a09295af4459d3b28705f0f1c4c2a1ee5dc641b51d6d0b7",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/hit_stone2.ogg",
+      "category": "Audio",
+      "sizeBytes": 17235,
+      "sha256": "ffa8d353d08c1e5db90a65b1a5eecd0510fdaed5de9137611a6134dc8143143e",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/hit_stone3.ogg",
+      "category": "Audio",
+      "sizeBytes": 18140,
+      "sha256": "0a0170211d2b0ba4ad5692d77706f4e8756b9919f0df6e42717636305bb19cce",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/hit_metal0.ogg",
+      "category": "Audio",
+      "sizeBytes": 8456,
+      "sha256": "13e43fa156c625424a3c9e4c1b5ac3b1e9acb390d35f8c5d3ea9dfeacf1e0175",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/hit_metal1.ogg",
+      "category": "Audio",
+      "sizeBytes": 8668,
+      "sha256": "1a64bdcb8aca7c45c7262ef766d4394c3b359974ee3004acf492c4df659a3bdf",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/hit_metal2.ogg",
+      "category": "Audio",
+      "sizeBytes": 8324,
+      "sha256": "5c2d1b049cd977d5b4c21893060d47fb404099e6f1bf20848c8e8c8fbf57aa15",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/hit_metal3.ogg",
+      "category": "Audio",
+      "sizeBytes": 8411,
+      "sha256": "6c289916e46008f7b5d9c040d62ef1ef44c1eb25c287e9739ff7e7bc7479023b",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/hit_metal4.ogg",
+      "category": "Audio",
+      "sizeBytes": 8661,
+      "sha256": "ebc55a3e2a963a57ba13451b1e2de1ac87ed0be847adb36952552e9b2ebb1d79",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/hit_glass0.ogg",
+      "category": "Audio",
+      "sizeBytes": 18264,
+      "sha256": "589671c4b8469ab9aef738d9505471374cb3ac58fbfb720f553373636bb8c5d6",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/hit_glass1.ogg",
+      "category": "Audio",
+      "sizeBytes": 16638,
+      "sha256": "5ff6e180fcf70f27ee65ac4e75339ad754e57fef342e5c3cf463190151543211",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/hit_glass2.ogg",
+      "category": "Audio",
+      "sizeBytes": 12563,
+      "sha256": "266827390f78542b2e06ada03f024b22d4eb5a55342fad016628b47ea4592fc7",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/hit_body0.ogg",
+      "category": "Audio",
+      "sizeBytes": 6696,
+      "sha256": "430962760e60711529619203d3127d639aee32fdfa01942c32ce0c53f7233cb8",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/hit_body1.ogg",
+      "category": "Audio",
+      "sizeBytes": 6674,
+      "sha256": "5b59281ddc8af90e79597051fd84b04a52ffceeee35f3ceb354e64ae3973774b",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/hit_body2.ogg",
+      "category": "Audio",
+      "sizeBytes": 6505,
+      "sha256": "4958ea2a1ab19fd26027f0f4615b3c97bfc2ff7291f318c1938261415ec0d71b",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/hit_body3.ogg",
+      "category": "Audio",
+      "sizeBytes": 6626,
+      "sha256": "bb39cf10e8d5f1a101f8619d69d8e5e522e7a1c1e869df2b1a7db06c33cfbce7",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/hit_head0.ogg",
+      "category": "Audio",
+      "sizeBytes": 6133,
+      "sha256": "4ea53a8064e28b0cf6b3be4d9c9f5b72923e6f5260f45062a2ed29b7a5200cd4",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/hit_head1.ogg",
+      "category": "Audio",
+      "sizeBytes": 6241,
+      "sha256": "bfad9ddf9711d85155988241da22f40b4dc15ce2eb5f5c4a385c038561d45250",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/hit_head2.ogg",
+      "category": "Audio",
+      "sizeBytes": 6077,
+      "sha256": "3029b5db0b5b6508c7cca09cd18a9d638d1af4b28d87acd90ac543db25d92d51",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/ricochet0.ogg",
+      "category": "Audio",
+      "sizeBytes": 10044,
+      "sha256": "24ee17bb3cb385f41b82a0ea31bd3a5f9ea9f98f328612d18b56992aa1c0ec1b",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/ricochet1.ogg",
+      "category": "Audio",
+      "sizeBytes": 10864,
+      "sha256": "5627ff974324b42b7b206d546bb5897a4c7844bfc1252b8a2033648ca9e7b772",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/ricochet2.ogg",
+      "category": "Audio",
+      "sizeBytes": 12632,
+      "sha256": "69b778d40d036e7004cb92e4a1fcd1b64f32329c587b2656df3e56c13e1bf15f",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/shell0.ogg",
+      "category": "Audio",
+      "sizeBytes": 7480,
+      "sha256": "698197f02ca61c936b2324daccdb5c6bcac3bba8c6e8f70a1edc3b941a5c115d",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/shell1.ogg",
+      "category": "Audio",
+      "sizeBytes": 7618,
+      "sha256": "c8e6fc38c97e340e2de52b16aea092358538ec40c930ee3c7a55f16aff415bf0",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/shell2.ogg",
+      "category": "Audio",
+      "sizeBytes": 7796,
+      "sha256": "a2a14d1d1464e139ded6b09c04d7b41411df5a5ead2a664fbf49157fad03fc8f",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/shell3.ogg",
+      "category": "Audio",
+      "sizeBytes": 7888,
+      "sha256": "26bd9bf6f1c5ba2a1e7ef43cd63a08aeb8cdd2714a04a0241ced7ebef979fc69",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/step0.ogg",
+      "category": "Audio",
+      "sizeBytes": 7589,
+      "sha256": "e90fa1a0b4d4f8febbd05b2d605f527010b0b90a1fa96b808adff3bb4fc97935",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/step1.ogg",
+      "category": "Audio",
+      "sizeBytes": 7525,
+      "sha256": "fcd7da77f33e0ac89f372969b1f8065adf7b1e9d7c4d220eb757531806f15033",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/step2.ogg",
+      "category": "Audio",
+      "sizeBytes": 6620,
+      "sha256": "1efedeee6479deddc7eb7c94edbb79c111aeaa6a808176029a09038c6d107038",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/step3.ogg",
+      "category": "Audio",
+      "sizeBytes": 7145,
+      "sha256": "dc94c2e5cbe8029d9f039d951767c9bad400af35e222625adfb5610c96703353",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/step4.ogg",
+      "category": "Audio",
+      "sizeBytes": 7072,
+      "sha256": "58047da74b464a14d983cf38c934736c84a6873b4c989969be011a5a71956ae3",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/step5.ogg",
+      "category": "Audio",
+      "sizeBytes": 7640,
+      "sha256": "bbc9d526239913765f87539d11838b87c905a4df581ae383eb04daddd1ccda12",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/step_sand0.ogg",
+      "category": "Audio",
+      "sizeBytes": 7772,
+      "sha256": "55dc982775d4e510580a00e693bd45eca78805665d2282499efc48b5a96f5a89",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/step_sand1.ogg",
+      "category": "Audio",
+      "sizeBytes": 7823,
+      "sha256": "aaa49028e01ac5ffbab099aa0817e12317b0389b672850fe7e7e6e3008b62026",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/step_sand2.ogg",
+      "category": "Audio",
+      "sizeBytes": 7379,
+      "sha256": "f0a384822d6fd432b2788eb6f6eef88a75eb0432b64ec7defdec98faa45c92d0",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/step_sand3.ogg",
+      "category": "Audio",
+      "sizeBytes": 7763,
+      "sha256": "5c6c62587f0fb84fd6ce1ee2c1cb337fab1001e5e222f1cd4d0a2d3e71d01121",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/step_sand4.ogg",
+      "category": "Audio",
+      "sizeBytes": 7752,
+      "sha256": "54ccfc7767b8ce85d17f15a9f41fda62abea4d175c8572c30e0abb25a279f462",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/step_sand5.ogg",
+      "category": "Audio",
+      "sizeBytes": 8153,
+      "sha256": "f0ca663184b8d978bd188eeefa79ad7bc5a54c3e8e6d073fee34cb1ad3bf36d3",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/fall0.ogg",
+      "category": "Audio",
+      "sizeBytes": 11892,
+      "sha256": "3c4ae9c5d49b521cae0cec2e0a2cd41ac4830d8a9f65f00b7b9e4a887f6e99ab",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/fall1.ogg",
+      "category": "Audio",
+      "sizeBytes": 11493,
+      "sha256": "3cd2c638dc0226d3c9f04496b5bc156e84f9b880f6779bd9b033cff886dafb5b",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/fall2.ogg",
+      "category": "Audio",
+      "sizeBytes": 10997,
+      "sha256": "4b75447e201c7dc7416de8f32d1b91dbc6212ec22d43ed6d92100c04b657769b",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/say_what0.ogg",
+      "category": "Audio",
+      "sizeBytes": 13234,
+      "sha256": "7b37d7852c450526508257f67f34d507a2e65813711ae0938215660394af3c87",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/say_contact0.ogg",
+      "category": "Audio",
+      "sizeBytes": 14926,
+      "sha256": "80e0326411ec73ada955577f0cb397a9d6eef4f53fc3409feac3743a2d4cb9de",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/say_lost0.ogg",
+      "category": "Audio",
+      "sizeBytes": 12569,
+      "sha256": "0458c520914086422ab1e4bf541f8c962daa8e39f902cdb57b4335de56d827cd",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/say_hurt0.ogg",
+      "category": "Audio",
+      "sizeBytes": 16396,
+      "sha256": "bd56d22763148e573b0385ef57f2f9301ebf1b255d65b49a6640e58471a3612f",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/say_death0.ogg",
+      "category": "Audio",
+      "sizeBytes": 19352,
+      "sha256": "603b3be8443020d3e7b4d6123a3e6eb56c94e25fc7dda6afa10d13951a9262f6",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/say_down0.ogg",
+      "category": "Audio",
+      "sizeBytes": 14654,
+      "sha256": "32e097fb4a377bbade74ca7a5fccb673161b3c45e2fe3fa321b670401a7df8f6",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/say_body0.ogg",
+      "category": "Audio",
+      "sizeBytes": 14655,
+      "sha256": "51c74af5eeb9776011916d8196f5fec62d7f9400b8810fcf2dc6b67dcbdfc65c",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/say_cover0.ogg",
+      "category": "Audio",
+      "sizeBytes": 11151,
+      "sha256": "b2d89eb447133b17c140d1d50736477da4e202e7672ae226f9542660b508c734",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/say_reload0.ogg",
+      "category": "Audio",
+      "sizeBytes": 17132,
+      "sha256": "979eab1a87d25a7f9e7d201fc8924f814957954add9203a1d54aaf2c0c7b9376",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk10_6_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 24618,
+      "sha256": "98f20e6f5e59c1d40a86e517314dbd89ab32fd96528ed704b43f601aff55e1a0",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk10_6_1.ogg",
+      "category": "Audio",
+      "sizeBytes": 27168,
+      "sha256": "b3ccbaac8a0340bb97479ff605e6151d161c664063dd62c4ab4206ce1abba3da",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk11_7_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 31298,
+      "sha256": "22d2ab607dd588de8f7e9bc1544df0f340c6055361b6b212a22b9103bdaf0688",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk11_7_1.ogg",
+      "category": "Audio",
+      "sizeBytes": 16135,
+      "sha256": "ba06544370539c178e478b1b4c92c7fdeaa7c1f592606bea64fcc7ebe08f029d",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk11_7_2.ogg",
+      "category": "Audio",
+      "sizeBytes": 15326,
+      "sha256": "23e6a39e385da31dc7535119a4eee018d9b4621f4404e10e622b26af49f989c5",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk11_7_3.ogg",
+      "category": "Audio",
+      "sizeBytes": 34427,
+      "sha256": "78ce730ec145319f7738654343ee239b410f8d6f3c5f44b8be3b4b2a982bfd67",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk12_55_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 21016,
+      "sha256": "b24eaf57f70a23d3a41ce798665556995f8d95aaf7064eefa99b8f39847871cb",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk12_55_1.ogg",
+      "category": "Audio",
+      "sizeBytes": 18345,
+      "sha256": "facf5931d855a2b4f96b6accd2aed4a2f7d23aed4d353e0a3f71759fb3606d1b",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk12_55_2.ogg",
+      "category": "Audio",
+      "sizeBytes": 12263,
+      "sha256": "9fcaeee5d64298b05238ce9851603b567bd7390a476e6bc6eab8532d4ea6c117",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk12_60_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 15268,
+      "sha256": "0fe445997357d8902625a4f228e4416497214132a773d0aa635daafb4b15a99f",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk12_60_1.ogg",
+      "category": "Audio",
+      "sizeBytes": 14700,
+      "sha256": "7940ae73f35fe3e002bcefc591046a19d49d1d0b3e11b7c0b67c0ccdc3746b8b",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk12_60_2.ogg",
+      "category": "Audio",
+      "sizeBytes": 21635,
+      "sha256": "40ec80c54b155e2e5856eb6deb9d8a480f37f4a9369ed83d132f0224586cffdf",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk12_61_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 19723,
+      "sha256": "8867ec3d7a29a08d31297086de6c4f6b7deb5b95126cf5b215e895707050e01a",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk12_62_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 38961,
+      "sha256": "b71fd2e0d02b73806fa086db95fd59a3b10fbd31b9b043a8a3f4318b0b26aa73",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk12_6_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 10821,
+      "sha256": "4ad839001a1c393d251d499a1774f46c211d7009167875bd9862f2475dfbc44b",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk12_6_1.ogg",
+      "category": "Audio",
+      "sizeBytes": 22341,
+      "sha256": "273c9a960fe34413916e62be8f7b92451e4ba481ef10c9291d9467c982954f11",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk1_0_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 42603,
+      "sha256": "2366a21ab9f494bce6f584ea40daff42a20b2d9df73309bae71c758296af8e36",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk1_7_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 21452,
+      "sha256": "8e5f43393aed7ac169bc3dffeb5855f1eaee58e2ec74245defb29e8ea7957a13",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk1_7_1.ogg",
+      "category": "Audio",
+      "sizeBytes": 41536,
+      "sha256": "047f874f3023b90104084d725aa50ae96c5a35755b238b300548309601f61c8a",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk1_7_2.ogg",
+      "category": "Audio",
+      "sizeBytes": 26440,
+      "sha256": "0aba52737e858a13779a5eac75fb69b996f7e682c03764d45830f51d8a7d9c0f",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk2_7_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 52381,
+      "sha256": "0e4b0e46cf0f28b60cd3ad343c50753e405734ae2ce62806a59d43773a6500d6",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk2_9_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 21325,
+      "sha256": "43a062424fd089f3db36332e8d7b30141544f1cecc48a4ad0593d6899ff1fc59",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk2_9_1.ogg",
+      "category": "Audio",
+      "sizeBytes": 25858,
+      "sha256": "840f0313fe09605a1b696718ec4d938f7d77aa2d8adaf9ebddee2476ecf9d10f",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk2_9_2.ogg",
+      "category": "Audio",
+      "sizeBytes": 27134,
+      "sha256": "ec27c50cdc4a731b3e0e8bc4d0a615762bec51c4ca6665e759f082639724fe1f",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk3_9_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 17750,
+      "sha256": "747ca3b2e86fa5725d55742806a42b753d3a8bc89a33900ad9d54d5c278fbaf5",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk3_9_1.ogg",
+      "category": "Audio",
+      "sizeBytes": 17060,
+      "sha256": "c4e838a255411702f4a8854ff5dc62d514bd1c394a6db842962a7f0ca7d39c38",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk3_9_2.ogg",
+      "category": "Audio",
+      "sizeBytes": 39538,
+      "sha256": "5a421c96484f7b395794feb6ccea92f6419c1326ae8d28e974e039d0cb32b2bf",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk4_13_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 55726,
+      "sha256": "83f49b39527274b5e07676c69de9759eb8df1db9117e6baa936fce9f2c3a1c56",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk4_8_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 37448,
+      "sha256": "84c771455a1d2b667bbb6ce6a8731b2d9504b47acae191161478479768a2dfc4",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk5_11_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 13601,
+      "sha256": "9272f8d4a5f74793cf2ca575603d070b39b2559cf0f1f4484d918abb5c844672",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk5_11_1.ogg",
+      "category": "Audio",
+      "sizeBytes": 25878,
+      "sha256": "c14e187db34b525a9b6b958a720a29b9d3ee4f6050b240b5752adca7cc3aba5e",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk5_11_2.ogg",
+      "category": "Audio",
+      "sizeBytes": 27501,
+      "sha256": "8351d360d814d790bab6533d3658086744e2db87673abf298eb7fa4f298e73bb",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk5_9_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 53588,
+      "sha256": "84aa8e8b7bab2f1d30d7b8508fdae06002fe5f99833e7ee24aad132c2bdebc0c",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk6_8_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 34803,
+      "sha256": "502827862832ef32c2cb78cffb8d70ef73bb6b82c52f7eb5e7817554312d2d67",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk6_8_1.ogg",
+      "category": "Audio",
+      "sizeBytes": 25757,
+      "sha256": "058c23653f2777462369ded31156bbe9c38314dac2ff519254685c563f62d23f",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk6_8_2.ogg",
+      "category": "Audio",
+      "sizeBytes": 19284,
+      "sha256": "99e1e77f28b66356f41cbad444f92d4d0b8c0e3f12c6fc92ed77b0b6071e1421",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk6_8_3.ogg",
+      "category": "Audio",
+      "sizeBytes": 46038,
+      "sha256": "fbd021f32a7a4107dba1e3a2eb0c232be70956413e6ae501ad4643c01cd4ef3a",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk7_9_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 20017,
+      "sha256": "7103ee887156232ab6ed543553deca74dcc0466d8dc2559f6553a9b82b91ee45",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk7_9_1.ogg",
+      "category": "Audio",
+      "sizeBytes": 38308,
+      "sha256": "6f64af6d951824632a38af43a9c0c648b71911eb107384bdbfa6f2efee2d5515",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk7_9_2.ogg",
+      "category": "Audio",
+      "sizeBytes": 40833,
+      "sha256": "614ea07a48ce460dd32f6f190c809c99231b302757b4da01271dcbef475a6bce",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk8_3_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 35724,
+      "sha256": "0a01185d62fa592c489a28ba42fb5981e67195d5312532c0b78b2f11bc8c72e4",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk8_3_1.ogg",
+      "category": "Audio",
+      "sizeBytes": 15962,
+      "sha256": "02051dc1923749eaf229c3027fb599ae13bed96dda08578a31dce59cecd15e04",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk8_3_2.ogg",
+      "category": "Audio",
+      "sizeBytes": 18028,
+      "sha256": "3824a401859767b4e8e9bfd947c36e540b27ba22723e6e1874ca9a98a2e902d1",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk9_8_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 18369,
+      "sha256": "865fa12f2e7c2c9c940310f1ad80214960e49159f995d8f5cbe3428362d111d7",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk9_8_1.ogg",
+      "category": "Audio",
+      "sizeBytes": 24990,
+      "sha256": "3b24dffc8cfa7846399c21e47107b7b225b89f859343eb017dba3439c61c3c07",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk9_8_2.ogg",
+      "category": "Audio",
+      "sizeBytes": 20370,
+      "sha256": "4398b97d5f5488c947d0566fc2b0b05a1e44582d571c2766b2e1571874f7547f",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk9_8_3.ogg",
+      "category": "Audio",
+      "sizeBytes": 54314,
+      "sha256": "b556442da8ec63e7053ca6ec796292d662961d4ffd30b34ec680c5885d8a51bc",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk9_8_4.ogg",
+      "category": "Audio",
+      "sizeBytes": 9766,
+      "sha256": "4c00db5efecba4286341b11663b1fe5e0f5233fc2720d9d320bbf1025eb4285e",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/talk9_8_5.ogg",
+      "category": "Audio",
+      "sizeBytes": 15012,
+      "sha256": "277381383c8013e25a379f27c43df471ee2a2bc5802905a78e99330cd1da3c63",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/music_menu.ogg",
+      "category": "Audio",
+      "sizeBytes": 1580093,
+      "sha256": "b6e05e6e816c87db3cd8807f6d23aaffd6f9af5b78191b0479dd5cf11f3e9a76",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/boom0.ogg",
+      "category": "Audio",
+      "sizeBytes": 61490,
+      "sha256": "b41efd8681c5a82f798807ff593605487a0467b5732f63eeb6dcfb4a2d8dded9",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/boom1.ogg",
+      "category": "Audio",
+      "sizeBytes": 63479,
+      "sha256": "eb2b2aecd36a7f18a9a1ae7db6f0bd2c4fe67f0a76ce02aa864c9c5a50dacae9",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/beep.ogg",
+      "category": "Audio",
+      "sizeBytes": 4481,
+      "sha256": "793c1fed96ad75a64d2b45650c3a0505cfb7a85e05b899ae9b1eb6bb2f26504f",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/rotor.ogg",
+      "category": "Audio",
+      "sizeBytes": 128068,
+      "sha256": "8b042535649044579517895e15f9a67504ade96df762f773258c48f4fd7f0ca5",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/camera_off.ogg",
+      "category": "Audio",
+      "sizeBytes": 7804,
+      "sha256": "455fa0b53eccbfe6913c40b8fcbd19474c01f58ddd710293b766bc61816a23d9",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/engine.ogg",
+      "category": "Audio",
+      "sizeBytes": 48299,
+      "sha256": "9152113201fbd93c2511f936d295735fa1d1ee363120a0a6bd14b788fbe3d285",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/skid.ogg",
+      "category": "Audio",
+      "sizeBytes": 13051,
+      "sha256": "b859d917359488cd3f2d30ef328109f45e7ba47fc5051642543318e64f656388",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/land.ogg",
+      "category": "Audio",
+      "sizeBytes": 7706,
+      "sha256": "8b70ba465a9c020247b1dcc3966dfa9ee7765d8b08ad8ffa911551390d7f451a",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/spotted.ogg",
+      "category": "Audio",
+      "sizeBytes": 9070,
+      "sha256": "1f6c07dc464e0c1de64d808fe3419d87506f6851225ec14de648ef388241a290",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/cover.ogg",
+      "category": "Audio",
+      "sizeBytes": 6901,
+      "sha256": "a728857e650559dbdbe34c160ea0e88053143bf1cb2822ea5dc2fdc42ef5db7d",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/belt.ogg",
+      "category": "Audio",
+      "sizeBytes": 20121,
+      "sha256": "773c9317307c177efd123b6f09a50109e3cb4c499875650b7cabaf41fb8ceb43",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/ak0.ogg",
+      "category": "Audio",
+      "sizeBytes": 28736,
+      "sha256": "f5fb70aab523899d692ab8ba3ec3339c2fbbc450125061f6a8c6430acd9bd0d1",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/ak1.ogg",
+      "category": "Audio",
+      "sizeBytes": 27984,
+      "sha256": "322369ea7030e2a988efffb097066fabe79f90936decfac24c746a52e6503188",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/ak2.ogg",
+      "category": "Audio",
+      "sizeBytes": 28648,
+      "sha256": "9a9cf98cfbaeb4c6073088b0ed4a4377959c58712b14c39338a48112d94e33a2",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/eagle0.ogg",
+      "category": "Audio",
+      "sizeBytes": 28861,
+      "sha256": "9e8f9ec70a55e0f6e500ab3b243c94a6df90e9c17881074401590e5f6fbe016a",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/eagle1.ogg",
+      "category": "Audio",
+      "sizeBytes": 28136,
+      "sha256": "c2e641fed4ddf32aa5c960dd9359b63574c360e982298706ce09588c8fc73582",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/eagle2.ogg",
+      "category": "Audio",
+      "sizeBytes": 28882,
+      "sha256": "10057e9cc82db8a3d8a00a4821a827aa29b6cf76f28ec9269a2838d86351cde0",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/lmg0.ogg",
+      "category": "Audio",
+      "sizeBytes": 28764,
+      "sha256": "236721d9a6acde8f0acc7f571b0fab16402d98b790f5679392e3984e0650cad6",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/lmg1.ogg",
+      "category": "Audio",
+      "sizeBytes": 29344,
+      "sha256": "5fd08981d985087f0b3c455d1b80177ca463fd41f763c2fecd8342c2ac328ef4",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/lmg2.ogg",
+      "category": "Audio",
+      "sizeBytes": 28873,
+      "sha256": "2869e4dab32c10182369596d108320e9185801ddf1738d6548d101fa5795c5b9",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/air_snow.ogg",
+      "category": "Audio",
+      "sizeBytes": 418500,
+      "sha256": "15f30dd61ca5f051b4e72c5dd2cd12ca7014a23bd05cdbec761189bc84a39f1d",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/air_coast.ogg",
+      "category": "Audio",
+      "sizeBytes": 415493,
+      "sha256": "49904bfe17bfd95c3f35ee7524f685a21401c223e2b4f883864c38e24c8ada06",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/step_snow0.ogg",
+      "category": "Audio",
+      "sizeBytes": 11275,
+      "sha256": "0aecd43ae57e1cb37429c9476ede3c231751a9a159bb118816337198429883da",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/step_snow1.ogg",
+      "category": "Audio",
+      "sizeBytes": 6183,
+      "sha256": "561887e1877e0f5323e9e706b73e581af75b66b5462691ce67901d397f8c2417",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/step_snow2.ogg",
+      "category": "Audio",
+      "sizeBytes": 9569,
+      "sha256": "d903f61e5be0cd3dc3117ecc34f45aa9cdfcd99dcf8d63adda3dc0b7f569aa64",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/step_snow3.ogg",
+      "category": "Audio",
+      "sizeBytes": 12955,
+      "sha256": "0704ff7110dceab8100aea5af8aeda39a5f48477a5881fbbbe54f32badd4a696",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/step_snow4.ogg",
+      "category": "Audio",
+      "sizeBytes": 11020,
+      "sha256": "b9dba818df810eb2b3e53d68d4cc178c97788222a98283c6313ea3f345a60f9b",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/step_snow5.ogg",
+      "category": "Audio",
+      "sizeBytes": 8099,
+      "sha256": "0605d3ecbf6133fadfa10ed0dcaeacf1ad0e6ef516b4aa707c5b88aac017b856",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/rifle0.ogg",
+      "category": "Audio",
+      "sizeBytes": 22112,
+      "sha256": "b54dad2eba716a2c389c48575b1d1f69612ab2228ad79e81d974560dc46b909c",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/rifle1.ogg",
+      "category": "Audio",
+      "sizeBytes": 21748,
+      "sha256": "52ec39184cf767ce0d2d045fc910f9d15912be1be9745e900d8874c3de697641",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/rifle2.ogg",
+      "category": "Audio",
+      "sizeBytes": 21040,
+      "sha256": "bd1aa0621b71acdc67946a417b85a1bbe25ac67a18a71ebdb0f31b89cef06a04",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/pistol0.ogg",
+      "category": "Audio",
+      "sizeBytes": 20862,
+      "sha256": "2531c16868db118fc0603510ed6e5b85fe3bc4e1ff3de680db1faa7bda09d297",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/pistol1.ogg",
+      "category": "Audio",
+      "sizeBytes": 21108,
+      "sha256": "4e138e8a8b2602ce8dbf7b4b6bbdf562bf65ca4ad7a80162b738aa422f3c0724",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/pistol2.ogg",
+      "category": "Audio",
+      "sizeBytes": 20998,
+      "sha256": "ead2cffb88a41aabf9d009f5d451fd2353f343a472c951817cbf13ec2ef803f1",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/smg_sd0.ogg",
+      "category": "Audio",
+      "sizeBytes": 7941,
+      "sha256": "e926715810c33ea11944f2e81a51c3f04890d5f2324501282915a191a54eef1a",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/smg_sd1.ogg",
+      "category": "Audio",
+      "sizeBytes": 7915,
+      "sha256": "2a3160a2a78648629fe9254f284d90faef8c3b891fa69587f8adee52a82e3527",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/smg_sd2.ogg",
+      "category": "Audio",
+      "sizeBytes": 8051,
+      "sha256": "ff851c5b3a693e9c59a404daed4f0e6ea92e885c7e492b2f4569c8b9cc64300c",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/marksman0.ogg",
+      "category": "Audio",
+      "sizeBytes": 20791,
+      "sha256": "9e312dc69e15dd659dea9737d5eaf215dfcf5cae9068467f3515841136ce2570",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/marksman1.ogg",
+      "category": "Audio",
+      "sizeBytes": 20166,
+      "sha256": "73caafe81f334273b387a82b92672ea35008fd247aab01fa6197e7320f7c19f5",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/marksman2.ogg",
+      "category": "Audio",
+      "sizeBytes": 19935,
+      "sha256": "bf63a804711784a2c4c2957ed1af911b93d4b33555b8fb7fc897ea67eabc366c",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/shotgun0.ogg",
+      "category": "Audio",
+      "sizeBytes": 29083,
+      "sha256": "01ca6e428ffc706e707602523be1f657dcc56f58a0c1044090390a56072ffc09",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/shotgun1.ogg",
+      "category": "Audio",
+      "sizeBytes": 28122,
+      "sha256": "ac74792ed36065803f300280bd18a5caff070db0707574add508a0065d46c903",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/shotgun2.ogg",
+      "category": "Audio",
+      "sizeBytes": 30291,
+      "sha256": "0bc6a78b1bd44195c33055169169dbe7b49edf6506ee1384e96f399d87d48784",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/magnum0.ogg",
+      "category": "Audio",
+      "sizeBytes": 16061,
+      "sha256": "3d72d82339eb3db94beb77f5e5af23fc9a8b8e388407d34317310e988beda2c7",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/magnum1.ogg",
+      "category": "Audio",
+      "sizeBytes": 15442,
+      "sha256": "c904e6d916ecbb940457a076011719ebd6ea904882f590f4284f17cb5bba21c8",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/magnum2.ogg",
+      "category": "Audio",
+      "sizeBytes": 15135,
+      "sha256": "648c9a07eb4d81f4ab17e7ef84a85b3fda7b5aa8656863685c79d6145a0361be",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/sniper0.ogg",
+      "category": "Audio",
+      "sizeBytes": 24681,
+      "sha256": "96a99887adcf468595c282ca019924b9332a432d368be37c222e1dcca2a5a17d",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/sniper1.ogg",
+      "category": "Audio",
+      "sizeBytes": 24424,
+      "sha256": "ef0e5512e445e12e2969d8a48618c83c539d53d6e0e7e0e526ae45f5d4c5591d",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/sniper2.ogg",
+      "category": "Audio",
+      "sizeBytes": 25496,
+      "sha256": "737f5fd9fb285abded6ea92cb2dc15e78f81875351a50f217e6c65af297d1637",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/goshawk_close.ogg",
+      "category": "Audio",
+      "sizeBytes": 19960,
+      "sha256": "ecb34228d16bdafd390b2ffd50d759f89e1063368ab02c7154569a1af4160077",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/goshawk_distant.ogg",
+      "category": "Audio",
+      "sizeBytes": 21016,
+      "sha256": "f5a183cf6d4515998b3646ad84db83e0750dbd6fae361539de2b8f2377e02b02",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/goshawk_indoor.ogg",
+      "category": "Audio",
+      "sizeBytes": 23288,
+      "sha256": "b12d6d270146c8ffe7207ce5b2cd0bf450e3f2102f8ac5f8d4ea314473a2b0c2",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/goshawk_far0.ogg",
+      "category": "Audio",
+      "sizeBytes": 20601,
+      "sha256": "e67ee564b6db994833cc935116642447feae849157fe6fb289006cde272c3a0e",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/goshawk_far1.ogg",
+      "category": "Audio",
+      "sizeBytes": 20330,
+      "sha256": "21205659585e3abd592d98ee27324c033cb6d299c7fe8fc06d1de03860478586",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/mag_release.ogg",
+      "category": "Audio",
+      "sizeBytes": 6823,
+      "sha256": "97279183bc476441d95edc730e50f5a05da775a10748a82d20a9f0d6ceef749a",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/mag_out.ogg",
+      "category": "Audio",
+      "sizeBytes": 11993,
+      "sha256": "d19ba58d4baf6ea2934451d84765dd192c61f3a07c59b2a20094b9ee1da75d40",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/mag_in.ogg",
+      "category": "Audio",
+      "sizeBytes": 10031,
+      "sha256": "fa699c66ba0324904e4154f33d09d56e5142fbd8e22ef2f3c3e497393baa3b38",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/bolt.ogg",
+      "category": "Audio",
+      "sizeBytes": 11154,
+      "sha256": "8f6c477502cbc9ae4e0f441bf567b62e1aa144cd2c7ad415e981e6b47b74e836",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/bolt_pull.ogg",
+      "category": "Audio",
+      "sizeBytes": 9910,
+      "sha256": "e54d33d208da2286b5dc30a4f2c29a8f2b9976abc50223ee31806028dd4469c1",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/clip_out.ogg",
+      "category": "Audio",
+      "sizeBytes": 10690,
+      "sha256": "db5e35017c529cfbf70728c8fdd1a0830600d279aff3a9c7445fed86e7167490",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/clip_in.ogg",
+      "category": "Audio",
+      "sizeBytes": 9255,
+      "sha256": "fcf960efee63b3eeed52b58c10e47fecba3bf6170a7e7da238a336ddf1efb025",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/slide_home.ogg",
+      "category": "Audio",
+      "sizeBytes": 11784,
+      "sha256": "848bd2dfb3e352fc64746fa8f2f010b03667165382b57a6848ecc077757c56ab",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/shell_in0.ogg",
+      "category": "Audio",
+      "sizeBytes": 8987,
+      "sha256": "0447f409ba10ca0489e759f0e97dd7c3d32d00ce1401bc28a83f6057866a1675",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/shell_in1.ogg",
+      "category": "Audio",
+      "sizeBytes": 9132,
+      "sha256": "2a0d703bccc54ca7a5a573acb218d18f5c8831afdf653f0c9be941a85915d0b2",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/shell_in2.ogg",
+      "category": "Audio",
+      "sizeBytes": 8987,
+      "sha256": "e8783d754ee9861514a8d1bcaf3afa3128e8a86020b684e0f7b5cdb9e5bb98de",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/shell_in3.ogg",
+      "category": "Audio",
+      "sizeBytes": 8907,
+      "sha256": "0389845c3776d97e8495f6f83a7a9da7f2376e3c9f223845bb8d55064a1dfa24",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/shell_bolt.ogg",
+      "category": "Audio",
+      "sizeBytes": 10874,
+      "sha256": "5c78b4f6cef244f1c9ac12154af7b9603fee6f3c6f2a694361d267cd767855bd",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/draw.ogg",
+      "category": "Audio",
+      "sizeBytes": 12569,
+      "sha256": "f50a58172a1f5fcb250219fd29c20bb8189c75bbb48f72f125d2f30d64868f74",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/empty.ogg",
+      "category": "Audio",
+      "sizeBytes": 6571,
+      "sha256": "2fdc3825977436e8f978c0c8c58d4584a4cfb68c8a5b5853416f422a12dd41a5",
+      "attribution": "Dustline weapons, CC0 recordings"
+    },
+    {
+      "path": "Audio/menu_move.ogg",
+      "category": "Audio",
+      "sizeBytes": 4882,
+      "sha256": "9f55dd6f6deb27372e547a5cd2bc76cb178232e7c2a71bf5dd9a2c2dcc1daea2",
+      "attribution": "Original Dustline menu clicks, Tools/menu_sounds.py"
+    },
+    {
+      "path": "Audio/menu_choose.ogg",
+      "category": "Audio",
+      "sizeBytes": 6008,
+      "sha256": "3c213b2fd210304bd7bc869ad14a239aa5ba138c074a7434d91ba7b58bcd853e",
+      "attribution": "Original Dustline menu clicks, Tools/menu_sounds.py"
+    },
+    {
+      "path": "Audio/menu_back.ogg",
+      "category": "Audio",
+      "sizeBytes": 5891,
+      "sha256": "51ed54fa32a51ca967c3ffc3670bafe4ed6c01d475f62c79958961c4658bf05b",
+      "attribution": "Original Dustline menu clicks, Tools/menu_sounds.py"
+    },
+    {
+      "path": "Audio/menu_deploy.ogg",
+      "category": "Audio",
+      "sizeBytes": 9901,
+      "sha256": "2ed586fb9b3f6aaa94f7a2df8c79f748eb6997bd106490ac8010ffdd35f19e94",
+      "attribution": "Original Dustline menu clicks, Tools/menu_sounds.py"
+    },
+    {
+      "path": "Audio/brief1_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 52738,
+      "sha256": "b98f68ce754ab89a4f091574382874a1c1636fd1e85e7f53b18787a388e81cc5",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief1_1.ogg",
+      "category": "Audio",
+      "sizeBytes": 49718,
+      "sha256": "d9c8a0f9bb87f19dfd8c350d7829af87cd1e8a37693ccf0c5155462e921d3fb3",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief1_2.ogg",
+      "category": "Audio",
+      "sizeBytes": 46185,
+      "sha256": "c6c3f8965b8d0e1de63086841bc1a03fcdd77fe2ec3a69645bd011f023aac9d9",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief1_3.ogg",
+      "category": "Audio",
+      "sizeBytes": 31798,
+      "sha256": "b8de023ce21d2ccefc49b10b97cab64d31e7d655ebe977915013f52383f76194",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief1_4.ogg",
+      "category": "Audio",
+      "sizeBytes": 26161,
+      "sha256": "7772c4ee7416210c1c21d3b067c7e88edaea69297a19ac81095c0aa207b023cd",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief1_5.ogg",
+      "category": "Audio",
+      "sizeBytes": 10121,
+      "sha256": "27440f0e98bd928005e3f83186c7b9ddac2c387f0d38b9997ad3236a584091f3",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief1_6.ogg",
+      "category": "Audio",
+      "sizeBytes": 34065,
+      "sha256": "7495904b2f3ceabea78f6234e31eb633d30641d1d74a7d5948f9bbcf5704a515",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/radio1_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 29941,
+      "sha256": "8451684f73b9e4715e8ce03f5985cb9aa272210a3f10abb465660dbc60e1f849",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/radio1_1.ogg",
+      "category": "Audio",
+      "sizeBytes": 32680,
+      "sha256": "7933f10e8d7fb41dc44abf54fe594700ed8d8231507509804917a44238b7f05a",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/radio1_2.ogg",
+      "category": "Audio",
+      "sizeBytes": 30276,
+      "sha256": "e499f62e2f61416ced9e4cc82ca9eaf8feff2196c82d74c1cbb9158a79f97bfd",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/radio1_3.ogg",
+      "category": "Audio",
+      "sizeBytes": 19172,
+      "sha256": "4044636424d7db9238d322d8c104ebda42fa7b98e4aa8a34892ab3c43a921c57",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief2_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 51878,
+      "sha256": "4e66a40a95d1625a8df7dd93dc95cac9f1e6d040175d4d00124b2621e3ed0f40",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief2_1.ogg",
+      "category": "Audio",
+      "sizeBytes": 34545,
+      "sha256": "504d1bf03be21c996a59581dcdadf467de826e2f0ff86da34679c65a26b853fc",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief2_2.ogg",
+      "category": "Audio",
+      "sizeBytes": 34195,
+      "sha256": "7614706a13c7e0efe046f19547577c75ca8685c0a6a46ff61dd9dafc5b6f3614",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief2_3.ogg",
+      "category": "Audio",
+      "sizeBytes": 16197,
+      "sha256": "b73942e17b986df531315eb901a2c22034316522cba256c41266ca5d3d9e57d6",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief2_4.ogg",
+      "category": "Audio",
+      "sizeBytes": 23183,
+      "sha256": "404ac3511cc2fe48d088959c5d8b1e0dd23b4c11d03d9aaabf4ba999739652a6",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/radio2_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 34702,
+      "sha256": "f99c66e1fa58a80062aab68b19cc24453f7175b3776936708939b37ebb14fe53",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/radio2_1.ogg",
+      "category": "Audio",
+      "sizeBytes": 32120,
+      "sha256": "effb21231d758168ddbb26cfd7f01bfcd393b9029448d9a84c3f706b26a247de",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/radio2_2.ogg",
+      "category": "Audio",
+      "sizeBytes": 25858,
+      "sha256": "18737315c4086cd033c5d99d6db06ecd77dbd2c8959287419f2074c3015f08e2",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief3_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 37856,
+      "sha256": "e7d98b1b2ae226d4334f489b3cbbdc870ea417e613ba4f05a3ac23c01cb7c195",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief3_1.ogg",
+      "category": "Audio",
+      "sizeBytes": 35591,
+      "sha256": "9b959245f315ce9e14a5749f00ecef100cab23c065fafcfc5fc9e6f79637325b",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief3_2.ogg",
+      "category": "Audio",
+      "sizeBytes": 26790,
+      "sha256": "fe7e68ba3f08934a1469e64b665df325868a8af15e1098be0a263a9778980bad",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief3_3.ogg",
+      "category": "Audio",
+      "sizeBytes": 25190,
+      "sha256": "9925e6696e9d1744ac0bdb35ba3ac63f7c4c16706fce3ea12165ccf6611d963a",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief3_4.ogg",
+      "category": "Audio",
+      "sizeBytes": 17473,
+      "sha256": "fa22a022382a07098dc6430e24f059fee6b48440405caccaceafce74359c25c7",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/radio3_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 33873,
+      "sha256": "965c842b32c675984c35de0257e9efa686ca0bb50e0033e902c24d2d5bc7409c",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/radio3_1.ogg",
+      "category": "Audio",
+      "sizeBytes": 19280,
+      "sha256": "3128da3b81220a2f46e783ca0098cc90fc8baf1ad8951d130388ca6ee5b50b8a",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/radio3_2.ogg",
+      "category": "Audio",
+      "sizeBytes": 28423,
+      "sha256": "f35d0447664f0c4026413b7b09cbef9d24e73129421ca129e27adf3f197a0540",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/radio3_3.ogg",
+      "category": "Audio",
+      "sizeBytes": 18182,
+      "sha256": "0bb3749aaddcd55b925e6010f043155a48037aa2e47fce3563510297734d07bf",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief4_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 37049,
+      "sha256": "c233035d5b095662158b9442f0f8967aa5578dd42389c1233fab41a763b89081",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief4_1.ogg",
+      "category": "Audio",
+      "sizeBytes": 34576,
+      "sha256": "f8b04d684e1491d8d0fe531f0f45e9f6000263c67a7a879af8794da419418175",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief4_2.ogg",
+      "category": "Audio",
+      "sizeBytes": 40282,
+      "sha256": "61ff199c61ac20fe2ab6efa976d451d895eafe997ec32118637cc04aa6e124a5",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief4_3.ogg",
+      "category": "Audio",
+      "sizeBytes": 38897,
+      "sha256": "1659a32013cf2a67ac0e1d34ef1a7383f98015bb062704029bd88820f9c27032",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief4_4.ogg",
+      "category": "Audio",
+      "sizeBytes": 19803,
+      "sha256": "deb21398b5a93eee8e07c60c81ebb3b9752613853e25c4b6f7c149e48f6b8da6",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/radio4_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 25640,
+      "sha256": "e90545ca2d2bab15ae548b95327a09b7dae16a02bb995afbcdc82d2a9d87ea5d",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/radio4_1.ogg",
+      "category": "Audio",
+      "sizeBytes": 20763,
+      "sha256": "0a99fa3f6969a22e6466591a861f120ebded4b5d3dfb721091e37bfba423d9ac",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/radio4_2.ogg",
+      "category": "Audio",
+      "sizeBytes": 25408,
+      "sha256": "c0818be9ee374da0ecba7e554174ae82bee2e26ceeee8d1313d4d581f4cf7596",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief5_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 41727,
+      "sha256": "fe3886fc36ff09daaefd4f02bf4a2ec81928762aee765a6b7c5105350680ea87",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief5_1.ogg",
+      "category": "Audio",
+      "sizeBytes": 28076,
+      "sha256": "1ad76ff7577c02ecf21723f3188107242dc875d443add8dd0809481654b2ff7b",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief5_2.ogg",
+      "category": "Audio",
+      "sizeBytes": 32475,
+      "sha256": "5888a1461ea3e74e7485b8ca6a75b64e946a8aaf59645139de27ce75d70ba48b",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief5_3.ogg",
+      "category": "Audio",
+      "sizeBytes": 22896,
+      "sha256": "67f6d8ba6ee5b3a5da88a8d5e108bfd90b96be4191eb06f63eeabd06f6825642",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/brief5_4.ogg",
+      "category": "Audio",
+      "sizeBytes": 14031,
+      "sha256": "df0fa7f5db663b0354f26e1948bfb5c44385caa8fc4dd2c960785849cd23d324",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/radio5_0.ogg",
+      "category": "Audio",
+      "sizeBytes": 30058,
+      "sha256": "1ff84c03301ab2b93ce4620065dcdfd4ce91314faeb69b265cb9879d22441cce",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/radio5_1.ogg",
+      "category": "Audio",
+      "sizeBytes": 25042,
+      "sha256": "d568d6ea02e667c215cb49bdea2a4eeb59adc13adbe05c3c25ee238ad60e2f31",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/radio5_2.ogg",
+      "category": "Audio",
+      "sizeBytes": 28982,
+      "sha256": "25ca5d2ec462b32b5f1528db2ec5e02a4a66ff363df02e31e346138d1b8cb5dc",
+      "attribution": "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py"
+    },
+    {
+      "path": "Audio/music_game.ogg",
+      "category": "Audio",
+      "sizeBytes": 1992252,
+      "sha256": "2bb9c6764e3b1aae2a8c019ba48d8327405e231532584c801adddf4199850e07",
+      "attribution": "Google Flow Music, Desert Recon, looped by Tools/game_music.py"
+    },
+    {
+      "path": "Audio/rain.ogg",
+      "category": "Audio",
+      "sizeBytes": 413366,
+      "sha256": "3c282ee999deda30d7bc37787d89f313c114c0c295d7f1f47abcecde2087f0d5",
+      "attribution": "Original Dustline rain, Tools/weather_sounds.py"
+    },
+    {
+      "path": "Audio/flow_close.ogg",
+      "category": "Audio",
+      "sizeBytes": 26402,
+      "sha256": "c027181725b32f0b73457b6728eedbc2c0433d82af333cbb7e4a8514ce5ba32b",
+      "attribution": "Google Flow, close rifle report"
+    },
+    {
+      "path": "Audio/flow_distant.ogg",
+      "category": "Audio",
+      "sizeBytes": 21701,
+      "sha256": "42bb4374d317992ba40dcc33c5d43b262b0f36414287e9f4cdec4f9b35b859aa",
+      "attribution": "Google Flow, distant rifle report"
+    },
+    {
+      "path": "Audio/flow_indoor.ogg",
+      "category": "Audio",
+      "sizeBytes": 20308,
+      "sha256": "13d445114d97fbee082d1619fc8a9051849580a9e1a8148a44b00f4927154dbd",
+      "attribution": "Google Flow, indoor rifle report"
+    },
     {
       "path": "CREDITS.txt",
       "category": "Credits",
       "sizeBytes": 4798,
       "sha256": "b40274410b2db5f8c6160251a6ad7587ff574f1ab79f9fbf7277a98cb30177cb",
       "attribution": "CC-BY-4.0 / CC0 / SIL-OFL-1.1 attribution ledger"
+    },
+    {
+      "path": "Fonts/Rajdhani-Bold.ttf",
+      "category": "Font",
+      "sizeBytes": 400680,
+      "sha256": "691470dd3286a14e9677940d0bf75796179841ba5215cbda1a2c8910a3226afd",
+      "attribution": "SIL-OFL-1.1 Rajdhani by Indian Type Foundry"
+    },
+    {
+      "path": "Fonts/Rajdhani-Medium.ttf",
+      "category": "Font",
+      "sizeBytes": 384348,
+      "sha256": "12ff7dcfe4c206e3875ac53b1762eab57de6a2fa7f5a86c26b97b88d6591eac2",
+      "attribution": "SIL-OFL-1.1 Rajdhani by Indian Type Foundry"
+    },
+    {
+      "path": "Fonts/OFL.txt",
+      "category": "Credits",
+      "sizeBytes": 4373,
+      "sha256": "f62ef357d3a1c3d27edd35a6e1ba350e8a8d13499797964eeadefbf0b3b15d1f",
+      "attribution": "Licence of Rajdhani"
+    },
+    {
+      "path": "Textures/Brand/game-falcon.png",
+      "category": "Brand",
+      "sizeBytes": 12252,
+      "sha256": "515165b2b9a6b798a1694044a998f2e7ed0529ae756242905d2f6f36be8b3ca3",
+      "attribution": "Original Dustline falcon"
+    },
+    {
+      "path": "Textures/Brand/game-wordmark.png",
+      "category": "Brand",
+      "sizeBytes": 21075,
+      "sha256": "6e31fe14106bfdd1e302a67f6739c9714a7f939fbace31ffc1e26b2677e2b8bb",
+      "attribution": "Original Dustline lettering"
+    },
+    {
+      "path": "Textures/Brand/game-wordmark-small.png",
+      "category": "Brand",
+      "sizeBytes": 6925,
+      "sha256": "50cddf91d673417a6e2d37601681914b48b1188bb0d8b7aa33d45310e295d94b",
+      "attribution": "Original Dustline lettering for page heads"
     },
     {
       "path": "Maps/Outpost07/outpost.glb",
@@ -24,6 +1697,13 @@
       "attribution": "Outpost 07 collision boxes, props, and signs"
     },
     {
+      "path": "Maps/Headquarters/headquarters.glb",
+      "category": "Environment",
+      "sizeBytes": 7501244,
+      "sha256": "7f053fe604897908ab0a7b7f10980eee744c7d9924f48392be5063dd77bfa7ce",
+      "attribution": "Original Dustline briefing room, built by Tools/headquarters.py"
+    },
+    {
       "path": "Maps/Outpost07/camp.glb",
       "category": "Environment",
       "sizeBytes": 881232,
@@ -36,6 +1716,69 @@
       "sizeBytes": 75117,
       "sha256": "7c52250ccf906ce838273bfc32d07cc2b1d45a70245056ff1e67dbe14b4c19da",
       "attribution": "Outer camp collision and prop placements"
+    },
+    {
+      "path": "Maps/Headquarters/mouths.txt",
+      "category": "MapData",
+      "sizeBytes": 2405,
+      "sha256": "dd5663457fa74fa54e41d8cffee98b28270a53d9022e19190b64b0b0b08bbd7a",
+      "attribution": "How far the mouths open in the briefing, Tools/voices.py"
+    },
+    {
+      "path": "Maps/SaltFlats/salt.glb",
+      "category": "Environment",
+      "sizeBytes": 7658480,
+      "sha256": "15b31e1f0af43c89c67f1f9ab0f030d37899466115f8062a2cc245593aca060e",
+      "attribution": "Original Dustline salt flats"
+    },
+    {
+      "path": "Maps/SaltFlats/salt.txt",
+      "category": "MapData",
+      "sizeBytes": 3522,
+      "sha256": "efe652edabdbcbbeeb572ade6de4605c4c3833b862425b5dac75f75a79debf5c",
+      "attribution": "Salt flats collision boxes and props"
+    },
+    {
+      "path": "Maps/Quarry/quarry.glb",
+      "category": "Environment",
+      "sizeBytes": 10573168,
+      "sha256": "b19ea5b3689a45b78042870e7ccbcbe0bc6ad3ab52eee765b387199cef566431",
+      "attribution": "Original Dustline quarry"
+    },
+    {
+      "path": "Maps/Quarry/quarry.txt",
+      "category": "MapData",
+      "sizeBytes": 2652,
+      "sha256": "718331a3bc02797be54923e5f9730a6921f92c59ba42cb2cc80975e531b6f1a0",
+      "attribution": "Quarry collision boxes and props"
+    },
+    {
+      "path": "Maps/PumpStation/pump.glb",
+      "category": "Environment",
+      "sizeBytes": 10705096,
+      "sha256": "262a636c19565d32163ae8180839ed66d76a78988826eaa2ded4038677da6b4a",
+      "attribution": "Original Dustline pump station"
+    },
+    {
+      "path": "Maps/PumpStation/pump.txt",
+      "category": "MapData",
+      "sizeBytes": 2880,
+      "sha256": "e73efcbaa90cdde71d6c0607fd5fae1212a0aa680c7b27c057578d093030fb53",
+      "attribution": "Pump station collision boxes and props"
+    },
+    {
+      "path": "Maps/Northgate/north.glb",
+      "category": "Environment",
+      "sizeBytes": 4038504,
+      "sha256": "53adf512dcd8a66cf28cd35fc2d6660dea624c525e4ec0b288b31e2f7da032c0",
+      "attribution": "Original Dustline border crossing"
+    },
+    {
+      "path": "Maps/Northgate/north.txt",
+      "category": "MapData",
+      "sizeBytes": 1783,
+      "sha256": "41cfd6d6d089222d70fdbbb3bb537279583624b134aba60ede861b61bafc0d9d",
+      "attribution": "Northgate collision boxes and props"
     },
     {
       "path": "Models/Vehicles/jeep.glb",
@@ -73,6 +1816,41 @@
       "attribution": "CC-BY-4.0 artist-made soldier (modified), see CREDITS.txt"
     },
     {
+      "path": "Models/Characters/characters_hale.glb",
+      "category": "Character",
+      "sizeBytes": 28876824,
+      "sha256": "c019dddbd2343e6e336df8eeb65ab7552e86597bccfe24678b5ccb415ce06982",
+      "attribution": "Colonel Hale at the headquarters, see CREDITS.txt"
+    },
+    {
+      "path": "Models/Characters/characters_tanya.glb",
+      "category": "Character",
+      "sizeBytes": 28056424,
+      "sha256": "7abb11ed6e553440a6666c42c98b690f038b0d31a0d7afc9f00d08a7106be310",
+      "attribution": "Tanya Volkov at the headquarters, see CREDITS.txt"
+    },
+    {
+      "path": "Models/Characters/characters_david.glb",
+      "category": "Character",
+      "sizeBytes": 33198836,
+      "sha256": "54c96d91504d25e3ff470e9c739da60093aa0f1982181626e18d2c92877b531d",
+      "attribution": "David Mercer at the headquarters, see CREDITS.txt"
+    },
+    {
+      "path": "Models/Characters/characters_arctic.glb",
+      "category": "Character",
+      "sizeBytes": 21291712,
+      "sha256": "0338cdee91875a74d289f219c7c1c40ddda08495a07d47a32016ddeec5f3a7e9",
+      "attribution": "Soldier in white for the snow missions, see CREDITS.txt"
+    },
+    {
+      "path": "Models/Characters/characters_noah.glb",
+      "category": "Character",
+      "sizeBytes": 29922452,
+      "sha256": "12718115c870ac21583cbf2521c1c2f92c20a220606e5bd6a1a7c02151c02c78",
+      "attribution": "Noah Reed at the quarry, see CREDITS.txt"
+    },
+    {
       "path": "Models/Weapons/rifle.glb",
       "category": "Weapon",
       "sizeBytes": 4299612,
@@ -85,6 +1863,62 @@
       "sizeBytes": 31353536,
       "sha256": "54f3b539eea8bcbe55903f82c9da1d18c61174b516a44705052dfc27fb47e50b",
       "attribution": "CC-BY-4.0 AR-15 by IVA (modified) with first-person arms, see CREDITS.txt"
+    },
+    {
+      "path": "Models/Weapons/fp_p226.glb",
+      "category": "Weapon",
+      "sizeBytes": 11763168,
+      "sha256": "60e385169dd9f988c2454ac14a93d6078bddd6f13f20891242bb13de4da9a879",
+      "attribution": "First-person P226 with arms, source not recorded: ask the owner before any release"
+    },
+    {
+      "path": "Models/Weapons/fp_ak.glb",
+      "category": "Weapon",
+      "sizeBytes": 21526008,
+      "sha256": "1cde34d8f2724ad359b7ee96452317d59e2795c9e14ebde96e2d871006782333",
+      "attribution": "CC-BY-4.0 AKM by kennethtzh (modified) with first-person arms, see CREDITS.txt"
+    },
+    {
+      "path": "Models/Weapons/fp_mp5.glb",
+      "category": "Weapon",
+      "sizeBytes": 17315988,
+      "sha256": "b4b2cd36a0f73cd2ed070ba4723c522b331dc533a37a99702462e95adb224962",
+      "attribution": "CC-BY-4.0 MP5SD by ecler (modified) with first-person arms, see CREDITS.txt"
+    },
+    {
+      "path": "Models/Weapons/fp_saker.glb",
+      "category": "Weapon",
+      "sizeBytes": 20294500,
+      "sha256": "f5258b2e943d2279ae1675dd572b6e0ebcdbf8b0665b21ff981c4c7a1f3cb9fa",
+      "attribution": "CC-BY-4.0 M110 by D_U, changed suppressor and finish, see CREDITS.txt"
+    },
+    {
+      "path": "Models/Weapons/fp_m110.glb",
+      "category": "Weapon",
+      "sizeBytes": 20294364,
+      "sha256": "72382f819b2cb07864e2b7511dbed2399d90f18fd607402be1c427ae0204fedc",
+      "attribution": "CC-BY-4.0 M110 SASS by D_U (modified) with first-person arms, see CREDITS.txt"
+    },
+    {
+      "path": "Models/Weapons/fp_eagle.glb",
+      "category": "Weapon",
+      "sizeBytes": 13772292,
+      "sha256": "859e0697196068c2b908085ab5006b4780333807420e40150871a541b6d5e4f4",
+      "attribution": "CC-BY-4.0 Desert Eagle by drcrazzie (modified) with first-person arms, see CREDITS.txt"
+    },
+    {
+      "path": "Models/Weapons/fp_m1014.glb",
+      "category": "Weapon",
+      "sizeBytes": 16647064,
+      "sha256": "748aef49dabb82afd8683fb37910e9b002ba453016ed45c75028e3f56ef4ebf0",
+      "attribution": "CC-BY-4.0 Benelli M4 by drollShark (modified) with first-person arms, see CREDITS.txt"
+    },
+    {
+      "path": "Models/Weapons/fp_m249.glb",
+      "category": "Weapon",
+      "sizeBytes": 18935364,
+      "sha256": "7a834ac7b10466c89715a40d2dfdfdc465cae8d198c9ff2a2ee1ef5eac4c861e",
+      "attribution": "CC-BY-4.0 M249 by Nortenko Dmytro (modified) with first-person arms, see CREDITS.txt"
     },
     {
       "path": "Animations/soldier_moves.bin",
@@ -143,6 +1977,13 @@
       "attribution": "Approved electrical utility cabinet (LOD0..2)"
     },
     {
+      "path": "Models/Props/charge.glb",
+      "category": "Prop",
+      "sizeBytes": 1151868,
+      "sha256": "355d975ca4e0449310ac7eb3d77bb0a4052411803331f0eabf05538c282d9a9a",
+      "attribution": "Original Dustline demolition charge"
+    },
+    {
       "path": "Models/Props/cctv.glb",
       "category": "Prop",
       "sizeBytes": 2144196,
@@ -197,6 +2038,27 @@
       "sizeBytes": 33656,
       "sha256": "8691d3d830811c71e1a0a61efb407d104302a7b5f2f023d2ab4f1e7f9708dca1",
       "attribution": "Original Dustline desert grass tuft (LOD0..2)"
+    },
+    {
+      "path": "Models/Vegetation/pine.glb",
+      "category": "Vegetation",
+      "sizeBytes": 806420,
+      "sha256": "e6ec5c2f7d2cc4e47013d8aa560ea2c640b3a814fdb9e95e0414505aa294ca01",
+      "attribution": "Original Dustline pine"
+    },
+    {
+      "path": "Models/Vegetation/crag.glb",
+      "category": "Rock",
+      "sizeBytes": 1209536,
+      "sha256": "c7ac96fcc25ad030040a4450c38924a5e3020b322f09ce3f89bdbdfd61bd823e",
+      "attribution": "Approved crag"
+    },
+    {
+      "path": "Models/Vegetation/stone.glb",
+      "category": "Rock",
+      "sizeBytes": 1209536,
+      "sha256": "a498c474d1e619a5673236e24e9876c3e4b95b030baebf768a7b080fd34202a2",
+      "attribution": "Approved stone"
     },
     {
       "path": "Textures/concrete_wall_004.jpg",

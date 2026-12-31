@@ -33,12 +33,17 @@ internal static class Program
         "talk7_9_2", "talk8_3_0", "talk8_3_1", "talk8_3_2", "talk9_8_0", "talk9_8_1",
         "talk9_8_2", "talk9_8_3", "talk9_8_4", "talk9_8_5", "music_menu",
         "boom0", "boom1", "beep", "rotor", "camera_off", "engine", "skid", "land", "spotted",
-        "cover", "belt", "ak0", "ak1", "ak2", "eagle0", "eagle1", "eagle2", "lmg0", "lmg1", "lmg2"
+        "cover", "belt", "ak0", "ak1", "ak2", "eagle0", "eagle1", "eagle2", "lmg0", "lmg1", "lmg2",
+        "air_snow", "air_coast", "step_snow0", "step_snow1", "step_snow2", "step_snow3", "step_snow4", "step_snow5"
     ];
 
     private static readonly string[] BriefingAudio =
     [
-        "brief1_0", "brief1_1", "brief1_2", "brief1_3", "brief1_4", "brief1_5", "brief1_6", "radio1_0", "radio1_1", "radio1_2", "radio1_3"
+        "brief1_0", "brief1_1", "brief1_2", "brief1_3", "brief1_4", "brief1_5", "brief1_6", "radio1_0", "radio1_1", "radio1_2", "radio1_3",
+        "brief2_0", "brief2_1", "brief2_2", "brief2_3", "brief2_4", "radio2_0", "radio2_1", "radio2_2",
+        "brief3_0", "brief3_1", "brief3_2", "brief3_3", "brief3_4", "radio3_0", "radio3_1", "radio3_2", "radio3_3",
+        "brief4_0", "brief4_1", "brief4_2", "brief4_3", "brief4_4", "radio4_0", "radio4_1", "radio4_2",
+        "brief5_0", "brief5_1", "brief5_2", "brief5_3", "brief5_4", "radio5_0", "radio5_1", "radio5_2"
     ];
 
     private static readonly string[] MenuAudio = ["menu_move", "menu_choose", "menu_back", "menu_deploy"];
@@ -62,6 +67,7 @@ internal static class Program
         .. MenuAudio.Select(name => new ImportEntry(null, $"Audio/{name}.ogg", "Audio", "Original Dustline menu clicks, Tools/menu_sounds.py")),
         .. BriefingAudio.Select(name => new ImportEntry(null, $"Audio/{name}.ogg", "Audio", "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py")),
         new(null, "Audio/music_game.ogg", "Audio", "Google Flow Music, Desert Recon, looped by Tools/game_music.py"),
+        new(null, "Audio/rain.ogg", "Audio", "Original Dustline rain, Tools/weather_sounds.py"),
         new(null, "Audio/flow_close.ogg", "Audio", "Google Flow, close rifle report"),
         new(null, "Audio/flow_distant.ogg", "Audio", "Google Flow, distant rifle report"),
         new(null, "Audio/flow_indoor.ogg", "Audio", "Google Flow, indoor rifle report"),
@@ -84,6 +90,18 @@ internal static class Program
         new("level/camp.glb", "Maps/Outpost07/camp.glb", "Environment", "Outer Outpost 07 desert camp structures"),
         new("level/camp.txt", "Maps/Outpost07/camp.txt", "MapData", "Outer camp collision and prop placements"),
 
+        new(null, "Maps/Headquarters/mouths.txt", "MapData", "How far the mouths open in the briefing, Tools/voices.py"),
+
+        // Missions 2 to 5
+        new("level/salt.glb", "Maps/SaltFlats/salt.glb", "Environment", "Original Dustline salt flats"),
+        new("level/salt.txt", "Maps/SaltFlats/salt.txt", "MapData", "Salt flats collision boxes and props"),
+        new("level/quarry.glb", "Maps/Quarry/quarry.glb", "Environment", "Original Dustline quarry"),
+        new("level/quarry.txt", "Maps/Quarry/quarry.txt", "MapData", "Quarry collision boxes and props"),
+        new("level/pump.glb", "Maps/PumpStation/pump.glb", "Environment", "Original Dustline pump station"),
+        new("level/pump.txt", "Maps/PumpStation/pump.txt", "MapData", "Pump station collision boxes and props"),
+        new("level/north.glb", "Maps/Northgate/north.glb", "Environment", "Original Dustline border crossing"),
+        new("level/north.txt", "Maps/Northgate/north.txt", "MapData", "Northgate collision boxes and props"),
+
         // Military vehicles placed in Outpost 07 / camp
         new("models/jeep.glb", "Models/Vehicles/jeep.glb", "Vehicle", "CC-BY-4.0 UAZ 001 by hawol (modified)"),
         new("models/truck.glb", "Models/Vehicles/truck.glb", "Vehicle", "Original Dustline 3-axle military truck"),
@@ -96,6 +114,8 @@ internal static class Program
         new("models/characters_hale.glb", "Models/Characters/characters_hale.glb", "Character", "Colonel Hale at the headquarters, see CREDITS.txt"),
         new("models/characters_tanya.glb", "Models/Characters/characters_tanya.glb", "Character", "Tanya Volkov at the headquarters, see CREDITS.txt"),
         new("models/characters_david.glb", "Models/Characters/characters_david.glb", "Character", "David Mercer at the headquarters, see CREDITS.txt"),
+        new("models/characters_arctic.glb", "Models/Characters/characters_arctic.glb", "Character", "Soldier in white for the snow missions, see CREDITS.txt"),
+        new("models/characters_noah.glb", "Models/Characters/characters_noah.glb", "Character", "Noah Reed at the quarry, see CREDITS.txt"),
         new("models/rifle.glb", "Models/Weapons/rifle.glb", "Weapon", "CC-BY-4.0 AR-15 by IVA (modified), third-person M4A1"),
         new("models/fp_m4a1.glb", "Models/Weapons/fp_m4a1.glb", "Weapon", "CC-BY-4.0 AR-15 by IVA (modified) with first-person arms, see CREDITS.txt"),
         new("models/fp_p226.glb", "Models/Weapons/fp_p226.glb", "Weapon", "First-person P226 with arms, source not recorded: ask the owner before any release"),
@@ -127,6 +147,10 @@ internal static class Program
         new("models/rock_09.glb", "Models/Vegetation/rock_09.glb", "Rock", "Approved desert rock cluster (LOD0..2)"),
         new("models/shrub_04.glb", "Models/Vegetation/shrub_04.glb", "Vegetation", "Approved desert scrub bush (LOD0..2)"),
         new("models/grass.glb", "Models/Vegetation/grass.glb", "Vegetation", "Original Dustline desert grass tuft (LOD0..2)"),
+
+        new("models/pine.glb", "Models/Vegetation/pine.glb", "Vegetation", "Original Dustline pine"),
+        new("models/crag.glb", "Models/Vegetation/crag.glb", "Rock", "Approved crag"),
+        new("models/stone.glb", "Models/Vegetation/stone.glb", "Rock", "Approved stone"),
 
         // Shared environment PBR surface textures (CC0 Poly Haven / procedural) & hangar signs
         new("textures/concrete_wall_004.jpg", "Textures/concrete_wall_004.jpg", "Texture", "CC0 concrete wall albedo"),
@@ -203,7 +227,7 @@ internal static class Program
 
         string manifestPath = Path.Combine(targetRoot, "asset-manifest.json");
         string json = JsonSerializer.Serialize(
-            new AssetManifest("Phase3-Outpost07", totalBytes, manifestItems),
+            new AssetManifest("Dustline missions 1 to 5", totalBytes, manifestItems),
             new JsonSerializerOptions { WriteIndented = true });
         File.WriteAllText(manifestPath, json);
 

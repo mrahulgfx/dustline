@@ -179,7 +179,7 @@
       "viewDegrees": 46
     }
   ],
-  "closingFrom": [89, 4.2, 60],
+  "closingFrom": [86, 4.2, 56],
   "steps": [
     {
       "goal": "Reach",

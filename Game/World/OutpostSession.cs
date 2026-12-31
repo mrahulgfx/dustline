@@ -106,7 +106,7 @@ public sealed class OutpostSession
     public SecurityCameras? Cameras => _pieces?.Cameras;
 
     /// <summary>What the raid asks for.</summary>
-    public RaidPlan RaidPlan => _raidPlan ??= RaidPlan.Load(OutpostAssets.Root, Level.Name);
+    public RaidPlan RaidPlan => _raidPlan ??= RaidPlan.Load(OutpostAssets.Root, RaidPlan.Missions.Contains(Level.Name) ? Level.Name : RaidPlan.Missions[0]);
 
     /// <summary>Null while it is undecided, true once the raid is done or the outpost held, false once the player fell.</summary>
     public bool? Outcome { get; private set; }
@@ -417,7 +417,7 @@ public sealed class OutpostSession
     /// <param name="seconds">Time that moves the view.</param>
     public RenderFrameState BuildMenuFrame(bool isOverview, float seconds)
     {
-        if (Level.Name != RaidPlan.Missions[0] && RaidPlan.Opening is [RaidPlan.Shot shot, ..])
+        if (Array.IndexOf(RaidPlan.Missions, Level.Name) > 0 && RaidPlan.Opening is [RaidPlan.Shot shot, ..])
         {
             // Any other place shows itself as in its film.
             var from = new Vector3(shot.From[0], shot.From[1], shot.From[2]);
