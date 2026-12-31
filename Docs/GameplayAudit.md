@@ -51,7 +51,7 @@ The game is fast enough. It feels bad because of input delay, movement without w
 - **Guns and how they are held**: five guns with names of our own, the pistol's kick as in Project IGI, rifles carried and aimed from the shoulder. The owner approved it, and the new gun sounds too: `Docs/Audio.md`.
 - **9, memory**: decoded textures are let go of after their upload. The running game at the title went from 2,761 to 879 MB. While loading it still needs about 3.1 GB for a moment. The people's models now load side by side, and the window came after 16 seconds instead of 19 to 26 on the same PC.
 
-- **3, the mission**: OUTPOST 07 is a raid of six steps with a briefing, films, radio lines and an ending. A bot with a steady hand needs 78 seconds. Waits for the owner's playtest: `Docs/superpowers/specs/2027-01-01-outpost-07-raid-design.md`.
+- **3, the mission**: OUTPOST 07 is a raid of six steps with a briefing, films, radio lines and an ending. A bot with a steady hand needs 78 seconds. The owner played it and approved it: `Docs/superpowers/specs/2027-01-01-outpost-07-raid-design.md`.
 
 Open: 4, whether the guards are a threat. Decide it after the playtest.
 
