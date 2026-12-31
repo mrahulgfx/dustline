@@ -152,7 +152,7 @@
     [-66, 27, -40.1]
   ],
   "computers": [
-    [-91, 18, 180]
+    [-89, 18.5, 180]
   ],
   "opening": [
     {
@@ -194,7 +194,7 @@
     {
       "goal": "Computer",
       "text": "DISABLE THE ALARM NETWORK",
-      "position": [-91, 18],
+      "position": [-89, 18.5],
       "radiusMeters": 2.4,
       "prompt": "PRESS E TO DISABLE THE ALARM",
       "seconds": 3

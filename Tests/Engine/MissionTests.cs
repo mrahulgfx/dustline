@@ -106,6 +106,15 @@ internal static class MissionTests
             }
         }
 
+        foreach (float[] post in plan.Computers)
+        {
+            int there = session.CollisionWorld.Boxes.Count(box => box.Min.X < post[0] + 0.5f && box.Max.X > post[0] - 0.5f && box.Min.Z < post[1] + 0.5f && box.Max.Z > post[1] - 0.5f);
+            if (there != 1)
+            {
+                wrong.Add($"{there} things stand where the computer at {post[0]}, {post[1]} is");
+            }
+        }
+
         foreach (Guard guard in session.Squad.Guards.Where(guard => guard.Body.IsPresent))
         {
             if (session.CollisionWorld.IsBlocked(guard.Body.Position, 0.3f, 1.8f))
@@ -188,7 +197,7 @@ internal static class MissionTests
         float isAside = 0f;
         var times = new float[plan.Steps.Length];
         var clock = new Stopwatch();
-        double slowest = 0;
+        var slow = new List<double>();
         int steps = 0;
         for (int i = 0; i < 60 * 60 * 14 && session.Outcome is null; i++)
         {
@@ -250,13 +259,14 @@ internal static class MissionTests
             session.Combat.Sounds.Pending.Clear();
             clock.Restart();
             session.StepSimulation(input, Step);
-            slowest = Math.Max(slowest, i < 300 ? 0 : clock.Elapsed.TotalMilliseconds);
+            slow.Add(i < 300 ? 0 : clock.Elapsed.TotalMilliseconds);
             steps++;
             times[Math.Min(times.Length - 1, session.Raid.StepNumber)] = session.PlayedSeconds;
         }
 
         TestRunner.AssertTrue(session.Outcome == true,
             $"The bot got to '{session.Raid!.Current?.Text}' in {session.PlayedSeconds:F0} s with {session.Combat!.Kills} kills and {session.Health.Health:F0} health at {session.Player.Position}, {session.Squad.Guards.Count(guard => guard.Body.IsAlive)} guards left.");
-        Console.WriteLine($"       the bot needed {session.PlayedSeconds:F0} s, {session.Combat.Kills} kills; slowest step {slowest:F1} ms");
+        slow.Sort();
+        Console.WriteLine($"       the bot needed {session.PlayedSeconds:F0} s, {session.Combat.Kills} kills; step {slow[slow.Count / 2]:F2} ms, 99 of 100 under {slow[slow.Count * 99 / 100]:F1}, {slow.Count(ms => ms > 5)} over 5 ms, slowest {slow[^1]:F1}");
     }
 }

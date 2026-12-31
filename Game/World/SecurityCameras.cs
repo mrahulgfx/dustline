@@ -218,7 +218,7 @@ public sealed class SecurityCameras
         Matrix4x4 world = Matrix4x4.CreateTranslation(-pivot) * Matrix4x4.CreateRotationY(eye.Yaw) * Matrix4x4.CreateTranslation(pivot)
             * Matrix4x4.CreateRotationY(eye.Face) * Matrix4x4.CreateTranslation(eye.Foot);
         eye.Head.Matrices[0] = world;
-        eye.Lamp.Matrices[0] = Matrix4x4.CreateTranslation(0f, 4.1f, 0.5f) * world;
+        eye.Lamp.Matrices[0] = Matrix4x4.CreateTranslation(0f, 3.92f, 0.45f) * world;
         eye.Head.Centre = eye.Lamp.Centre = eye.Lens;
     }
 

@@ -154,12 +154,12 @@
   ],
   "computers": [
     [84, -61, 90],
-    [75, -56, 180]
+    [75, -57.5, 180]
   ],
   "opening": [
     {
       "from": [40, 17, -22],
-      "to": [76, 7, -60],
+      "to": [85, 7, -54],
       "slide": [0.7, -0.1, -0.3],
       "seconds": 3.8,
       "viewDegrees": 48
@@ -233,7 +233,7 @@
     {
       "goal": "Computer",
       "text": "DISABLE THE RELAY'S BACKUP POWER",
-      "position": [75, -56],
+      "position": [75, -57.5],
       "radiusMeters": 2.4,
       "prompt": "PRESS E TO CUT THE POWER",
       "seconds": 2.6
