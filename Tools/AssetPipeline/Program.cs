@@ -61,6 +61,7 @@ internal static class Program
 
         .. MenuAudio.Select(name => new ImportEntry(null, $"Audio/{name}.ogg", "Audio", "Original Dustline menu clicks, Tools/menu_sounds.py")),
         .. BriefingAudio.Select(name => new ImportEntry(null, $"Audio/{name}.ogg", "Audio", "Dustline voices by Kokoro-82M (Apache 2.0), Tools/voices.py")),
+        new(null, "Audio/music_game.ogg", "Audio", "Google Flow Music, Desert Recon, looped by Tools/game_music.py"),
         new(null, "Audio/flow_close.ogg", "Audio", "Google Flow, close rifle report"),
         new(null, "Audio/flow_distant.ogg", "Audio", "Google Flow, distant rifle report"),
         new(null, "Audio/flow_indoor.ogg", "Audio", "Google Flow, indoor rifle report"),

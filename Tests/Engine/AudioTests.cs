@@ -367,8 +367,10 @@ internal static class AudioTests
             "shotgun0", "shotgun1", "shotgun2", "clip_out", "clip_in", "slide_home", "draw", "bolt_pull", "shell_bolt", .. Takes.ShellIn,
             .. Takes.Fall, .. Takes.Shell, .. Takes.Step, .. Takes.StepSand,
             .. Takes.Stone, .. Takes.Glass, .. Takes.Earth, .. Takes.Metal, .. Takes.Body, .. Takes.Head, .. Takes.Ricochet,
+            "music_menu", "music_game", "menu_move", "menu_choose", "menu_back", "menu_deploy", "engine", "skid", "land",
+            .. Enumerable.Range(0, 7).Select(i => $"brief1_{i}"), .. Enumerable.Range(0, 4).Select(i => $"radio1_{i}"),
             .. Directory.GetFiles(root, "talk*.ogg").Select(path => Path.GetFileNameWithoutExtension(path))];
-        AssertTrue(names.Distinct().Count() == 154, "Incomplete Outpost audio bank.");
+        AssertTrue(names.Distinct().Count() == 174, "Incomplete Outpost audio bank.");
         foreach (string name in names)
         {
             using var clip = XAudioOutput.Decode(Path.Combine(root, name + ".ogg"));

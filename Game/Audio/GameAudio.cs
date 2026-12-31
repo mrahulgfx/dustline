@@ -21,9 +21,9 @@ internal sealed class GameAudio : IDisposable
     private readonly PlayerSettings? _settings;
     private bool _isPaused;
     private float _heat;
-    // Sneaking, the tune is barely there. Guns stay louder than it in any fight.
-    private const float CalmScore = 0.3f;
-    private const float FightScore = 0.62f;
+    // Sneaking, the tune stays in the background. Guns are louder than it in any fight.
+    private const float CalmScore = 0.45f;
+    private const float FightScore = 0.72f;
     private const float MenuVolume = 0.5f;
 
     /// <summary>Whether there is a tune for the game itself. It is distributed with the other sounds.</summary>

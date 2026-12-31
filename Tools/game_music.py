@@ -17,8 +17,9 @@ def loudness(x):
     n = RATE // 10; power = (x[:len(x) // n * n].reshape(-1, n * 2) ** 2).mean(1); power = power[power > 1e-6]; return 10 * np.log10(power.mean())
 
 def loop(x, bpm):
-    """Cuts silence, keeps whole bars, and lays the end over the beginning."""
-    level = np.abs(x).max(1); loud = np.nonzero(level > .02 * level.max())[0]; x = x[loud[0]:loud[-1] + 1]
+    """Cuts silence and the fade at the end, keeps whole bars, and lays the end over the beginning."""
+    level = np.abs(x).max(1); x = x[np.nonzero(level > .02 * level.max())[0][0]:]
+    second = 10 * np.log10((x[:len(x) // RATE * RATE].reshape(-1, RATE * 2) ** 2).mean(1) + 1e-9); x = x[:(np.nonzero(second > np.median(second) - 7)[0][-1] + 1) * RATE]
     bar = 4 * 60 / bpm * RATE; over = round(2 * bar); bars = int((len(x) - over) / bar); assert bars >= 8, 'Too short to repeat.'
     n = round(bars * bar); y = x[:n].copy(); t = np.linspace(0, np.pi / 2, over)[:, None]
     y[:over] = x[:over] * np.sin(t) + x[n:n + over] * np.cos(t); return y
