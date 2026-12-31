@@ -33,7 +33,7 @@ internal static class GuardTests
     private static readonly Lazy<CollisionWorld> Outpost = new(() => new OutpostSession(OutpostAssets.LoadLevel()).CollisionWorld);
 
     // A plain floor, with whatever a test wants on it. The player stands at the origin.
-    private static OutpostSession NewScene(Vector2[] places, float yawDegrees, params AxisAlignedBox[] boxes)
+    internal static OutpostSession NewScene(Vector2[] places, float yawDegrees, params AxisAlignedBox[] boxes)
     {
         OutpostCharacters characters = SoldierTests.Characters.Value;
         string root = OutpostAssets.Root;

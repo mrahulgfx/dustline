@@ -4,12 +4,14 @@ using Dustline.Engine.Graphics.Abstractions;
 using Dustline.Engine.Graphics.DirectX12.Commands;
 using Dustline.Engine.Graphics.DirectX12.Device;
 using Dustline.Engine.Graphics.DirectX12.Diagnostics;
+using Dustline.Engine.Graphics.DirectX12.Overlay;
 using Dustline.Engine.Graphics.DirectX12.Pipeline;
 using Dustline.Engine.Graphics.DirectX12.Presentation;
 using Dustline.Engine.Graphics.DirectX12.Resources;
 using Dustline.Engine.Graphics.Resources;
 using Dustline.Engine.Rendering;
 using Dustline.Engine.Resources.Models;
+using Dustline.Engine.Resources.Textures;
 using Dustline.Engine.Scene;
 using Vortice.Direct3D;
 using Vortice.Direct3D12;
@@ -44,6 +46,7 @@ public sealed class DirectX12SceneRenderer : IRenderer
 
     private TexturedScene? _scene;
     private GpuMeshBuffer? _activeMesh;
+    private OverlayRenderer? _overlay;
     private int _viewportWidth;
     private int _viewportHeight;
     private bool _isMinimized;
@@ -173,6 +176,18 @@ public sealed class DirectX12SceneRenderer : IRenderer
             environment ?? new LevelEnvironment(), movingModels ?? []);
     }
 
+    /// <summary>Prepares what <see cref="RenderFrameState.Overlay"/> needs. Without it no overlay is drawn.</summary>
+    /// <param name="shader">Path of <c>Overlay.hlsl</c>.</param>
+    /// <param name="letters">The font's picture, with the letters in its alpha.</param>
+    public void LoadOverlay(string shader, DecodedTextureData letters)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        _commands.WaitForGpuIdle();
+        _overlay?.Dispose();
+        _overlay = null;
+        _overlay = new OverlayRenderer(_deviceContext.Device, _commands, shader, letters);
+    }
+
     /// <summary>
     /// Renders one frame and reads back the exact hardware-rendered backbuffer pixels for visual validation.
     /// </summary>
@@ -193,6 +208,7 @@ public sealed class DirectX12SceneRenderer : IRenderer
 
         _disposed = true;
         _commands?.WaitForGpuIdle();
+        _overlay?.Dispose();
         _scene?.Dispose();
         _scene = null;
         _activeMesh?.Dispose();
@@ -281,6 +297,13 @@ public sealed class DirectX12SceneRenderer : IRenderer
                 triangles = _activeMesh.TriangleCount;
             }
         }
+
+        if (_overlay is not null && frame.Overlay.Count > 0)
+        {
+            _overlay.Draw(commandList, frameSlot, frame.Overlay, _viewportWidth, _viewportHeight);
+            drawCalls++;
+        }
+
         ID3D12Resource? readbackBuffer = null;
         uint readbackPitch = 0;
 

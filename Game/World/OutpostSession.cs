@@ -38,9 +38,11 @@ public sealed class OutpostSession
         if (combat is not null)
         {
             Squad = new GuardSquad(Soldiers, CollisionWorld, combat.Targets, combat.Effects, Health);
+            Sightings = new Sightings(Squad);
         }
 
-        _dynamicModels = [.. Soldiers.SelectMany(soldier => soldier.Models), .. combat?.Models ?? []];
+        _soldierModels = [.. Soldiers.SelectMany(soldier => soldier.Models)];
+        _dynamicModels = [.. _soldierModels, .. combat?.Models ?? []];
         foreach (Soldier soldier in Soldiers)
         {
             // The first frame may be drawn before the first step.
@@ -70,6 +72,10 @@ public sealed class OutpostSession
     /// <summary>The hostile soldiers' minds, or null for a session without combat.</summary>
     public GuardSquad? Squad { get; }
 
+    /// <summary>Which guards the player has seen, or null for a session without combat.</summary>
+    public Sightings? Sightings { get; }
+
+    private readonly DynamicModel[] _soldierModels;
     private readonly DynamicModel[] _dynamicModels;
 
     /// <summary>Advances the simulation by one fixed step.</summary>
@@ -105,6 +111,7 @@ public sealed class OutpostSession
 
         FallAndStartOver(deltaSeconds);
         Combat.Update(input, deltaSeconds, Player, CollisionWorld, HorizontalFocalScale, Health);
+        Sightings!.Update(Combat.CreateCamera(Player, CollisionWorld, HorizontalFocalScale), CollisionWorld, deltaSeconds);
         if (Combat.LastShot is (Vector3 origin, Vector3 direction, float distance))
         {
             Squad.OnPlayerShot(origin, direction, distance, Combat.Weapon.Definition.NoiseMeters);
@@ -117,6 +124,7 @@ public sealed class OutpostSession
         Player.Reset();
         Health.Reset();
         Squad?.Reset();
+        Sightings?.Reset();
         Combat?.Reset();
         _brightens = BrightensForSeconds;
     }
@@ -135,6 +143,14 @@ public sealed class OutpostSession
 
         Combat!.Darkness = MathF.Max(_brightens / BrightensForSeconds,
             (Combat.DownSeconds - DarkensAfterSeconds) / (RestartsAfterSeconds - DarkensAfterSeconds));
+    }
+
+    /// <summary>The outpost behind the start menu, without the player's gun.</summary>
+    public RenderFrameState BuildMenuFrame()
+    {
+        var place = new Vector2(7.5f, 24f);
+        var camera = new FirstPersonCamera(place, CollisionWorld.GroundHeight(place) + 3.1f, -0.42f, HorizontalFocalScale, pitchRadians: -0.04f);
+        return new RenderFrameState(camera, CollisionWorld.Boxes, _soldierModels);
     }
 
     /// <summary>

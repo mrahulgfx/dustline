@@ -1,0 +1,78 @@
+using System.Numerics;
+using Dustline.Engine.Mathematics;
+using Dustline.Engine.Physics;
+using Dustline.Engine.Rendering;
+using Dustline.Game.AI;
+using Dustline.Game.World;
+
+namespace Dustline.Game.UI;
+
+/// <summary>The round view from above: walls, and the guards the player has seen. Ahead is up.</summary>
+/// <remarks>Reach and colours follow <c>GameInRust/native/src/hud.rs</c>.</remarks>
+internal static class Radar
+{
+    public const float Radius = 73f;
+    private const float ReachMeters = 30f;
+    // What is lower than this can be stepped over or looked across, and what starts higher is a roof.
+    private const float LowMeters = 0.6f;
+    private const float HighMeters = 1.6f;
+    private static readonly Vector4 Ground = new(0.027f, 0.094f, 0.125f, 0.75f);
+    private static readonly Vector4 Wall = new(0.36f, 0.416f, 0.44f, 1f);
+    private static readonly Vector4 Rim = new(1f, 1f, 1f, 0.9f);
+    private static readonly Vector4 Seen = new(1f, 0.604f, 0.478f, 1f);
+    private static readonly Vector4 Fighting = new(1f, 0.333f, 0.204f, 1f);
+
+    public static void Draw(Canvas canvas, Vector2 middle, OutpostSession session)
+    {
+        canvas.Disc(middle, Radius, Ground);
+        Vector2 player = session.Player.Position;
+        float yaw = session.Player.YawRadians;
+        Vector2 right = PlanarOrientation.GetRight(yaw);
+        Vector2 ahead = PlanarOrientation.GetForward(yaw);
+        const float unitsPerMeter = Radius / ReachMeters;
+        Vector2 OnRadar(Vector2 place)
+        {
+            Vector2 to = place - player;
+            return new Vector2(Vector2.Dot(to, right), -Vector2.Dot(to, ahead)) * unitsPerMeter;
+        }
+
+        float ground = session.CollisionWorld.GroundHeight(player);
+        IReadOnlyList<AxisAlignedBox> boxes = session.CollisionWorld.Boxes;
+        for (int i = 0; i < boxes.Count; i++)
+        {
+            AxisAlignedBox box = boxes[i];
+            Vector2 min = new(box.Min.X, box.Min.Z);
+            Vector2 max = new(box.Max.X, box.Max.Z);
+            if (box.Max.Y < ground + LowMeters || box.Min.Y > ground + HighMeters
+                || Vector2.Distance(Vector2.Clamp(player, min, max), player) > ReachMeters)
+            {
+                continue;
+            }
+
+            // Thin walls would vanish at this scale.
+            Vector2 half = Vector2.Max((max - min) * (unitsPerMeter / 2f), new Vector2(0.6f));
+            canvas.Turned(OverlayKind.Shape, middle + OnRadar((min + max) / 2f), half, -yaw, Wall, middle, Radius);
+        }
+
+        if (session.Squad is GuardSquad squad)
+        {
+            for (int i = 0; i < squad.Guards.Length; i++)
+            {
+                Guard guard = squad.Guards[i];
+                if (!guard.Body.IsAlive || !session.Sightings!.HasSeen(i))
+                {
+                    continue;
+                }
+
+                // Beyond the edge they stay on it, so the direction is never lost.
+                Vector2 at = OnRadar(guard.Body.Position);
+                float most = Radius - 7f;
+                at = at.Length() > most ? Vector2.Normalize(at) * most : at;
+                canvas.Disc(middle + at, 4f, guard.Alert == GuardAlert.Fight ? Fighting : Seen);
+            }
+        }
+
+        canvas.Disc(middle, Radius, Rim, border: 2f);
+        canvas.Turned(OverlayKind.Triangle, middle, new Vector2(4.5f, 6.5f), 0f, Palette.Gold);
+    }
+}

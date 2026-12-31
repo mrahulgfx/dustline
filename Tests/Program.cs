@@ -11,8 +11,9 @@ using Dustline.Tests.Rendering;
     ("combat", [CombatTests.Register]),
     ("guards", [GuardTests.Register]),
     ("editor", [EditorTests.Register]),
+    ("hud", [HudTests.Register]),
     ("rendering", [AssetAndConfigTests.Register, GraphicsResourcesAndMeshTests.Register, AssetPipelineFoundationTests.Register,
-        ResourceDisposalTests.Register, DirectX12RendererTests.Register])
+        ResourceDisposalTests.Register, DirectX12RendererTests.Register, OverlayTests.Register])
 ];
 
 if (args.FirstOrDefault(arg => !parts.Any(part => part.Name == arg)) is string unknown)

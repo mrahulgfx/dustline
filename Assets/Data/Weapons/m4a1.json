@@ -1,6 +1,7 @@
 {
   // Approved values from GameInRust/native/src/game.rs. Lengths in the gun's own space: one unit is 0.48 m.
   "modelId": "fp_m4a1",
+  "label": "M4A1",
   "automatic": true,
   "secondsPerShot": 0.105,
   "magazineCapacity": 30,

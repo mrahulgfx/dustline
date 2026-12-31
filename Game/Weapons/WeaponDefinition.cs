@@ -11,6 +11,9 @@ public sealed class WeaponDefinition
     public const float MetersPerUnit = 0.48f;
 
     public string ModelId { get; init; } = string.Empty;
+
+    /// <summary>Its name on the screen.</summary>
+    public string Label { get; init; } = string.Empty;
     public bool Automatic { get; init; }
     public float SecondsPerShot { get; init; }
     public int MagazineCapacity { get; init; }
@@ -77,6 +80,7 @@ public sealed class WeaponDefinition
             Require(value >= low && value <= high, field, $"Value {value} must be within [{low}, {high}].");
 
         Require(!string.IsNullOrWhiteSpace(ModelId), nameof(ModelId), "Must name a model.");
+        Require(!string.IsNullOrWhiteSpace(Label), nameof(Label), "Must give the name on the screen.");
         Within(SecondsPerShot, 0.03f, 5f, nameof(SecondsPerShot));
         Within(MagazineCapacity, 1, 500, nameof(MagazineCapacity));
         Within(ReserveRounds, 0, 5000, nameof(ReserveRounds));

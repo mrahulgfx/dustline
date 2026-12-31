@@ -7,6 +7,7 @@ using Dustline.Game.Configuration;
 using Dustline.Game.Diagnostics;
 using Dustline.Game.Platform;
 using Dustline.Game.Rendering;
+using Dustline.Game.UI;
 using Dustline.Game.World;
 
 namespace Dustline.Game;
@@ -47,10 +48,24 @@ internal static class Program
         LiveRefresh? live = liveArgument >= 0 && liveArgument + 1 < args.Length ? new LiveRefresh(args[liveArgument + 1]) : null;
         live?.ReturnToPlace(session);
 
+        bool isFullscreen = configuration.Graphics.Fullscreen && !isCheck && live is null && !args.Contains("--window", StringComparer.OrdinalIgnoreCase);
+        FontAtlas? font = null;
+        GameUi? ui = null;
+        if (!forceSoftware)
+        {
+            int height = isFullscreen ? Screen.PrimaryScreen!.Bounds.Height : configuration.Graphics.WindowHeight;
+            font = FontAtlas.Bake(GameUi.FontPath(OutpostAssets.Root), Canvas.ScaleFor(height));
+            ui = new GameUi(session, font);
+            if (live is not null)
+            {
+                ui.Play();
+            }
+        }
+
         using var window = new GameWindow(
             session,
             configuration,
-            isFullscreen: configuration.Graphics.Fullscreen && !isCheck && live is null && !args.Contains("--window", StringComparer.OrdinalIgnoreCase),
+            isFullscreen,
             (hwnd, width, height) => CreateRenderer(
                 hwnd,
                 width,
@@ -59,10 +74,12 @@ internal static class Program
                 outpostLevel,
                 characters.Models,
                 targets,
+                font,
                 configuration.Graphics.VerticalSync,
                 forceSoftware,
                 requestDebugLayer),
-            live);
+            live,
+            ui);
 
         if (isCheck)
         {
@@ -98,6 +115,7 @@ internal static class Program
         LevelData level,
         IReadOnlyList<LoadedModelAsset> movingModels,
         ShotTargets targets,
+        FontAtlas? font,
         bool verticalSync,
         bool forceSoftware,
         bool requestDebugLayer)
@@ -118,6 +136,11 @@ internal static class Program
                 string root = OutpostAssets.Root;
                 dx12Renderer.LoadScene(Path.Combine(AppContext.BaseDirectory, "Shaders", "Materials", "TexturedEnvironment.hlsl"),
                     root, Scenery(root, level, targets), level.Environment, movingModels);
+                if (font is not null)
+                {
+                    dx12Renderer.LoadOverlay(Path.Combine(AppContext.BaseDirectory, "Shaders", "Overlay", "Overlay.hlsl"), font.Picture);
+                }
+
                 return (dx12Renderer, null);
             }
             catch (Exception exception)

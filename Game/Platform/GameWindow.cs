@@ -4,6 +4,7 @@ using Dustline.Engine.Core;
 using Dustline.Engine.Input;
 using Dustline.Engine.Rendering;
 using Dustline.Game.Configuration;
+using Dustline.Game.UI;
 using Dustline.Game.World;
 
 namespace Dustline.Game.Platform;
@@ -26,6 +27,7 @@ public sealed class GameWindow : Form
     private bool _loopActive;
     private bool _mouseCaptured;
     private readonly LiveRefresh? _live;
+    private readonly GameUi? _ui;
     private bool _pointerCentred;
 
     /// <summary>
@@ -36,12 +38,14 @@ public sealed class GameWindow : Form
     /// <param name="isFullscreen">Fills the main screen instead of opening a window.</param>
     /// <param name="createRenderer">Makes the renderer for a window handle and its size.</param>
     /// <param name="live">Starts the game again when its files change. Only in the live version.</param>
+    /// <param name="ui">The HUD and the menus. Without them the game starts at once and Esc closes it.</param>
     public GameWindow(
         OutpostSession session,
         GameConfiguration configuration,
         bool isFullscreen,
         Func<nint, int, int, (IRenderer Renderer, Action<Graphics>? PresentToSurface)> createRenderer,
-        LiveRefresh? live = null)
+        LiveRefresh? live = null,
+        GameUi? ui = null)
     {
         _live = live;
         _session = session ?? throw new ArgumentNullException(nameof(session));
@@ -68,6 +72,8 @@ public sealed class GameWindow : Form
         }
 
         (_renderer, _presentToSurface) = createRenderer(Handle, ClientSize.Width, ClientSize.Height);
+        // The software preview cannot draw a menu, so nobody may have to get past one.
+        _ui = _presentToSurface is null ? ui : null;
 
         if (_presentToSurface is null)
         {
@@ -87,7 +93,7 @@ public sealed class GameWindow : Form
 
         KeyDown += (_, e) =>
         {
-            if (e.KeyCode == Keys.Escape)
+            if (e.KeyCode == Keys.Escape && _ui is null)
             {
                 Close();
                 return;
@@ -99,12 +105,24 @@ public sealed class GameWindow : Form
                 return;
             }
 
+            if (_ui is not null && e.KeyCode == Keys.Escape)
+            {
+                LeaveOrReturn();
+                return;
+            }
+
+            if (_ui is { IsPlaying: false })
+            {
+                OnMenuKey(e.KeyCode);
+                return;
+            }
+
             _inputCollector.OnKeyDown(e.KeyCode);
         };
         Activated += (_, _) =>
         {
             // In a window the pointer may still be on its way to the title bar.
-            if (isFullscreen)
+            if (isFullscreen && _ui is not { IsPlaying: false })
             {
                 CaptureMouse();
             }
@@ -112,12 +130,25 @@ public sealed class GameWindow : Form
         KeyUp += (_, e) => _inputCollector.OnKeyUp(e.KeyCode);
         Deactivate += (_, _) =>
         {
-            ReleaseMouse();
-            _inputCollector.Clear();
-            _timestepLoop.Reset();
+            LetGo();
+            // The live version loses the focus to the editor all the time and has to play on.
+            if (_live is null)
+            {
+                _ui?.Pause();
+            }
         };
         MouseDown += (_, e) =>
         {
+            if (_ui is { IsPlaying: false })
+            {
+                if (e.Button == MouseButtons.Left && PointAt(e.Location))
+                {
+                    Choose();
+                }
+
+                return;
+            }
+
             if (!_mouseCaptured)
             {
                 // The first click only takes hold of the mouse; it must not fire.
@@ -128,7 +159,16 @@ public sealed class GameWindow : Form
             _inputCollector.OnMouseButton(e.Button, isDown: true);
         };
         MouseUp += (_, e) => _inputCollector.OnMouseButton(e.Button, isDown: false);
-        MouseMove += (_, e) => FollowMouse(e.Location);
+        MouseMove += (_, e) =>
+        {
+            if (_ui is { IsPlaying: false })
+            {
+                Cursor = PointAt(e.Location) ? Cursors.Hand : Cursors.Default;
+                return;
+            }
+
+            FollowMouse(e.Location);
+        };
 
         _renderer.Resize(ClientSize.Width, ClientSize.Height);
     }
@@ -187,7 +227,7 @@ public sealed class GameWindow : Form
         }
 
         _renderer.Resize(ClientSize.Width, ClientSize.Height);
-        RenderFrameState frame = _session.BuildRenderFrame();
+        RenderFrameState frame = BuildFrame();
         _renderer.Render(frame);
         _presentToSurface?.Invoke(e.Graphics);
     }
@@ -222,7 +262,7 @@ public sealed class GameWindow : Form
 
             if (WindowState != FormWindowState.Minimized)
             {
-                RenderFrameState frame = _session.BuildRenderFrame();
+                RenderFrameState frame = BuildFrame();
                 _renderer.Render(frame);
             }
             else
@@ -243,10 +283,70 @@ public sealed class GameWindow : Form
     {
         double elapsedSeconds = _frameClock.Elapsed.TotalSeconds;
         _frameClock.Restart();
-        _timestepLoop.Advance(elapsedSeconds, _stepSimulationCallback);
+        if (_ui is not { IsPlaying: false })
+        {
+            _timestepLoop.Advance(elapsedSeconds, _stepSimulationCallback);
+        }
+
         if (_live?.IsAsked((float)elapsedSeconds) == true)
         {
             StartAgain();
+        }
+    }
+
+    private RenderFrameState BuildFrame() => _ui?.BuildFrame(ClientSize.Width, ClientSize.Height) ?? _session.BuildRenderFrame();
+
+    private bool PointAt(Point at) => _ui!.Point(at.X, at.Y, ClientSize.Height);
+
+    /// <summary>Forgets held keys and gives the pointer back.</summary>
+    private void LetGo()
+    {
+        ReleaseMouse();
+        _inputCollector.Clear();
+        _timestepLoop.Reset();
+    }
+
+    /// <summary>Esc opens the pause menu and closes it again.</summary>
+    private void LeaveOrReturn()
+    {
+        if (_ui!.IsPlaying)
+        {
+            _ui.Pause();
+            LetGo();
+        }
+        else if (_ui.Screen == GameScreen.Paused)
+        {
+            _ui.Play();
+            CaptureMouse();
+        }
+    }
+
+    private void OnMenuKey(Keys key)
+    {
+        switch (key)
+        {
+            case Keys.Up or Keys.W:
+                _ui!.Move(-1);
+                break;
+            case Keys.Down or Keys.S:
+                _ui!.Move(1);
+                break;
+            case Keys.Enter or Keys.Space:
+                Choose();
+                break;
+        }
+    }
+
+    private void Choose()
+    {
+        if (_ui!.Choose() == MenuChoice.Quit)
+        {
+            Close();
+        }
+        else if (_ui.IsPlaying)
+        {
+            Cursor = Cursors.Default;
+            CaptureMouse();
         }
     }
 
