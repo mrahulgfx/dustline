@@ -1,6 +1,6 @@
 {
   "profile": "Phase3-Outpost07",
-  "totalBytes": 206155875,
+  "totalBytes": 252010147,
   "assets": [
     {
       "path": "CREDITS.txt",
@@ -61,15 +61,15 @@
     {
       "path": "Models/Characters/characters_guard.glb",
       "category": "Character",
-      "sizeBytes": 68208484,
-      "sha256": "2a4f2056243dc063acf3c0f1cf277e5348d14d44909f2c8e8260b47a2994250e",
+      "sizeBytes": 68056888,
+      "sha256": "478c55c86fa227d28b5075561d633b4b08fe4aa65459188a3ecfe430a0352f33",
       "attribution": "CC-BY-4.0 artist-made soldier (modified), see CREDITS.txt"
     },
     {
       "path": "Models/Characters/characters_kestrel.glb",
       "category": "Character",
-      "sizeBytes": 33545692,
-      "sha256": "313f7b75b86c0556fe1efac3bd4c1f0e5bf163fba4a413822593b428826cafe1",
+      "sizeBytes": 79551560,
+      "sha256": "57a6c322a1b1ce68c64cc948c812761d4b7cacb2faa88c766435885098762841",
       "attribution": "CC-BY-4.0 artist-made soldier (modified), see CREDITS.txt"
     },
     {

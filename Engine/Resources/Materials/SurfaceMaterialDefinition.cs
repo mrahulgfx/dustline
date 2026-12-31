@@ -47,6 +47,9 @@ public sealed record SurfaceMaterialDefinition
     /// <summary>Sideways sway in meters of a point one meter above the root, for plants in the wind.</summary>
     public float WindSwayMeters { get; init; }
 
+    /// <summary>Belongs to a person: what has the colour of skin on it is lit like skin.</summary>
+    public bool MayShowSkin { get; init; }
+
     /// <summary>Optional sRGB paving layer. Vertex alpha holds the distance to the road's edge.</summary>
     public string? OverlayTextureKey { get; init; }
 

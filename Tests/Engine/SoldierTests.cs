@@ -1,6 +1,7 @@
 using System.Numerics;
 using Dustline.Engine.Animation;
 using Dustline.Engine.Core;
+using Dustline.Engine.Physics;
 using Dustline.Engine.Resources.Models;
 using Dustline.Game.Characters.Soldiers;
 using Dustline.Game.World;
@@ -31,6 +32,8 @@ internal static class SoldierTests
         runner.Run("Unarmed: no joint snaps through changes of pace and falling", () => NothingSnaps(NewRig(true)));
         runner.Run("Unarmed: hands clear the torso, counter the stride and allocate nothing", FreeHands);
         runner.Run("Soldiers: running keeps the gaze forward", RunGaze);
+        runner.Run("Soldiers: walking and running upright, not in a crouch", LegsAreUpright);
+        runner.Run("Soldiers: whoever watches the player turns the body along with the head", BodyFollowsHead);
         runner.Run("Soldiers: the head follows a target within a neck's reach", HeadFollows);
     }
 
@@ -323,6 +326,44 @@ internal static class SoldierTests
         }
     }
 
+    private static void LegsAreUpright()
+    {
+        int[] bones = RecordedBones(Characters.Value.Models[2].Skeleton!);
+        int Bone(string name) => bones[Array.IndexOf(SoldierPose.Bones, name)];
+        foreach (var (name, speed, aim, most) in new (string, float, float?, float)[]
+        {
+            ("patrol", 1.05f, null, 24f), ("search", 2.4f, null, 28f), ("run", 3.1f, null, 36f),
+            ("walk aiming", 1.8f, 0f, 42f), ("back away aiming", -1.8f, 0f, 42f)
+        })
+        {
+            SoldierRig rig = NewRig();
+            float bend = 0f;
+            float lowest = 9f;
+            float highest = 0f;
+            for (int i = 0; i < 480; i++)
+            {
+                rig.Update(new SoldierMotion(Vector3.UnitZ * (i * Step * speed), 0f) { AimPitchRadians = aim }, Step, Flat);
+                if (i < 120)
+                {
+                    continue;
+                }
+
+                // The lower foot is the one that carries the weight.
+                string side = rig.Ankles.Left.Y < rig.Ankles.Right.Y ? "Left" : "Right";
+                Vector3 knee = rig.Global[Bone(side + "Leg")].Translation;
+                Vector3 thigh = Vector3.Normalize(knee - rig.Global[Bone(side + "UpLeg")].Translation);
+                Vector3 shin = Vector3.Normalize(rig.Global[Bone(side + "Foot")].Translation - knee);
+                bend += MathF.Acos(Math.Clamp(Vector3.Dot(thigh, shin), -1f, 1f)) * 180f / MathF.PI / 360f;
+                float hips = rig.Global[Bone("Hips")].Translation.Y;
+                lowest = MathF.Min(lowest, hips);
+                highest = MathF.Max(highest, hips);
+            }
+
+            TestRunner.AssertTrue(bend > 10f && bend < most, $"{name}: the carrying knee is bent by {bend:F0} degrees.");
+            TestRunner.AssertTrue(highest - lowest < 0.09f, $"{name}: the hips bob by {highest - lowest:F3} m.");
+        }
+    }
+
     private static void FreeHands()
     {
         for (int model = 2; model <= 3; model++)
@@ -406,6 +447,33 @@ internal static class SoldierTests
             rig.Update(Still with { AimPitchRadians = 0f }, Step, Flat);
         }
         TestRunner.AssertNear(rig.Gaze.Y, 0f, 0.02f, "Looking along level sights");
+    }
+
+    private static void BodyFollowsHead()
+    {
+        // The player walks round Kestrel once, as people do, and stops here and there.
+        OutpostCharacters characters = Characters.Value;
+        Skeleton skeleton = characters.Models[3].Skeleton!;
+        var kestrel = new Soldier(NewRig(model: 3), skeleton, 3, 0, new SoldierPlacement.Entry("kestrel", [0f, 0f], 0f, WatchesPlayer: true));
+        var floor = new CollisionWorld([]);
+        float angle = 0f;
+        float worst = 0f;
+        float settled = 0f;
+        for (int i = 0; i < 2400; i++)
+        {
+            bool walks = i % 480 < 240;
+            angle += walks ? 0.9f * Step : 0f;
+            kestrel.Update(Step, floor, new Vector2(MathF.Sin(angle), MathF.Cos(angle)) * 2.2f);
+            float head = MathF.Atan2(kestrel.Rig.Gaze.X, kestrel.Rig.Gaze.Z);
+            worst = MathF.Max(worst, MathF.Abs(MathF.IEEERemainder(head - kestrel.Rig.ChestYaw, MathF.Tau)));
+            if (i % 480 == 479)
+            {
+                settled = MathF.Max(settled, MathF.Abs(MathF.IEEERemainder(angle - kestrel.YawRadians - head, MathF.Tau)));
+            }
+        }
+
+        TestRunner.AssertTrue(worst < 0.95f, $"The head turned {worst} rad away from the chest.");
+        TestRunner.AssertTrue(settled < 0.15f, $"Kestrel looks {settled} rad past somebody who stands still.");
     }
 
     private static void HeadFollows()

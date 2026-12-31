@@ -13,14 +13,18 @@ public sealed class DepthStencilBuffer : IDisposable
 
     private readonly ID3D12Device _device;
     private readonly DescriptorHeapAllocator _dsvHeap;
+    private readonly int _sampleCount;
     private ID3D12Resource? _depthTexture;
     private int _width;
     private int _height;
     private bool _disposed;
 
     /// <summary>Initializes a depth-stencil buffer manager and allocates its DSV descriptor heap.</summary>
-    public DepthStencilBuffer(ID3D12Device device)
+    /// <param name="device">The device.</param>
+    /// <param name="sampleCount">Samples per pixel, the same as in the colour target it is used with.</param>
+    public DepthStencilBuffer(ID3D12Device device, int sampleCount = 1)
     {
+        _sampleCount = sampleCount;
         _device = device ?? throw new ArgumentNullException(nameof(device));
         _dsvHeap = new DescriptorHeapAllocator(device, DescriptorHeapType.DepthStencilView, 1);
     }
@@ -58,7 +62,7 @@ public sealed class DepthStencilBuffer : IDisposable
             (uint)height,
             arraySize: 1,
             mipLevels: 1,
-            sampleCount: 1,
+            sampleCount: (uint)_sampleCount,
             sampleQuality: 0,
             flags: ResourceFlags.AllowDepthStencil);
 
@@ -78,7 +82,7 @@ public sealed class DepthStencilBuffer : IDisposable
             new DepthStencilViewDescription
             {
                 Format = DepthFormat,
-                ViewDimension = DepthStencilViewDimension.Texture2D
+                ViewDimension = _sampleCount > 1 ? DepthStencilViewDimension.Texture2DMultisampled : DepthStencilViewDimension.Texture2D
             },
             DsvHandle);
 

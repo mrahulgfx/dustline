@@ -36,6 +36,7 @@ public sealed class DirectX12SceneRenderer : IRenderer
     private readonly CommandSubmissionContext _commands;
     private readonly SwapChainPresenter _swapChain;
     private readonly DepthStencilBuffer _depthBuffer;
+    private readonly MultisampledTarget _sceneTarget;
     private readonly SolidGeometryPipeline _pipeline;
     private readonly FrameConstantBufferRing _constantBufferRing;
     private readonly GpuTimestampProfiler _gpuProfiler;
@@ -80,7 +81,8 @@ public sealed class DirectX12SceneRenderer : IRenderer
                 height,
                 FramesInFlight,
                 _deviceContext.Capabilities.SupportsTearing);
-            _depthBuffer = new DepthStencilBuffer(_deviceContext.Device);
+            _depthBuffer = new DepthStencilBuffer(_deviceContext.Device, MultisampledTarget.SampleCount);
+            _sceneTarget = new MultisampledTarget(_deviceContext.Device);
             _pipeline = new SolidGeometryPipeline(_deviceContext.Device, shaderFilePath);
             _constantBufferRing = new FrameConstantBufferRing(_deviceContext.Device, FramesInFlight);
             _gpuProfiler = new GpuTimestampProfiler(_deviceContext.Device, _commands.CommandQueue, FramesInFlight);
@@ -89,6 +91,7 @@ public sealed class DirectX12SceneRenderer : IRenderer
             _viewportWidth = _swapChain.Width;
             _viewportHeight = _swapChain.Height;
             _depthBuffer.Resize(_viewportWidth, _viewportHeight);
+            _sceneTarget.Resize(_viewportWidth, _viewportHeight, ClearColor);
         }
         catch
         {
@@ -152,6 +155,7 @@ public sealed class DirectX12SceneRenderer : IRenderer
         _commands.WaitForGpuIdle();
         _swapChain.Resize(viewportWidth, viewportHeight);
         _depthBuffer.Resize(viewportWidth, viewportHeight);
+        _sceneTarget.Resize(viewportWidth, viewportHeight, ClearColor);
 
         _viewportWidth = viewportWidth;
         _viewportHeight = viewportHeight;
@@ -215,6 +219,7 @@ public sealed class DirectX12SceneRenderer : IRenderer
         _gpuProfiler?.Dispose();
         _constantBufferRing?.Dispose();
         _pipeline?.Dispose();
+        _sceneTarget?.Dispose();
         _depthBuffer?.Dispose();
         _swapChain?.Dispose();
         _commands?.Dispose();
@@ -243,15 +248,12 @@ public sealed class DirectX12SceneRenderer : IRenderer
         _gpuProfiler.BeginFrame(commandList, frameSlot);
 
         ID3D12Resource backbuffer = _swapChain.CurrentBackBuffer;
-        CpuDescriptorHandle rtvHandle = _swapChain.CurrentRtvHandle;
+        CpuDescriptorHandle rtvHandle = _sceneTarget.RtvHandle;
         CpuDescriptorHandle dsvHandle = _depthBuffer.DsvHandle;
 
         DynamicModel[] moving = frame.DynamicModels ?? [];
         commandList.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
         _scene?.PrepareMovingModels(commandList, frameSlot, moving, frame.Camera.WorldPosition);
-
-        // Transition backbuffer from PRESENT to RENDER_TARGET so the Output Merger can write color pixels.
-        commandList.ResourceBarrierTransition(backbuffer, ResourceStates.Present, ResourceStates.RenderTarget);
 
         commandList.OMSetRenderTargets(rtvHandle, dsvHandle);
         commandList.ClearRenderTargetView(rtvHandle, ClearColor);
@@ -309,8 +311,8 @@ public sealed class DirectX12SceneRenderer : IRenderer
 
         if (capturePixels)
         {
-            // Transition RENDER_TARGET -> COPY_SOURCE -> readback -> PRESENT only during explicit captures.
-            commandList.ResourceBarrierTransition(backbuffer, ResourceStates.RenderTarget, ResourceStates.CopySource);
+            // Resolve -> COPY_SOURCE -> readback -> PRESENT only during explicit captures.
+            _sceneTarget.ResolveTo(commandList, backbuffer, ResourceStates.CopySource);
             (readbackBuffer, readbackPitch) = BackbufferReadback.RecordCopy(
                 _deviceContext.Device,
                 commandList,
@@ -321,8 +323,7 @@ public sealed class DirectX12SceneRenderer : IRenderer
         }
         else
         {
-            // Transition RENDER_TARGET -> PRESENT before handing the backbuffer to the DXGI flip-model compositor.
-            commandList.ResourceBarrierTransition(backbuffer, ResourceStates.RenderTarget, ResourceStates.Present);
+            _sceneTarget.ResolveTo(commandList, backbuffer, ResourceStates.Present);
         }
 
         _gpuProfiler.EndFrame(commandList, frameSlot);

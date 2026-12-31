@@ -361,7 +361,7 @@ public static class GlbModelLoader
                 lodBuckets.Add(lodIndex, bucket);
             }
 
-            bucket.Add(new ModelPrimitivePart(primLabel, vertices, indices, material, new AxisAlignedBox(minBounds, maxBounds))
+            bucket.Add(new ModelPrimitivePart(primLabel, vertices, indices, skinned ? material with { MayShowSkin = true } : material, new AxisAlignedBox(minBounds, maxBounds))
             {
                 Influences = skinned ? ReadInfluences(primitive, vertices.Length, filePath, primLabel) : []
             });
