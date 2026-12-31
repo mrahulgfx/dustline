@@ -227,7 +227,7 @@ public sealed class GameUi
     }
 
     /// <summary>The picture of this moment with what lies over it.</summary>
-    public RenderFrameState BuildFrame(int pixelWidth, int pixelHeight)
+    public RenderFrameState BuildFrame(int pixelWidth, int pixelHeight, float part = 1f, Vector2 look = default)
     {
         if (IsPlaying && _session.Outcome is not null)
         {
@@ -246,7 +246,7 @@ public sealed class GameUi
 
         RenderFrameState frame = HasMusic
             ? _session.BuildMenuFrame(isOverview: Screen == GameScreen.Briefing, (float)_clock.Elapsed.TotalSeconds)
-            : _session.BuildRenderFrame();
+            : _session.BuildRenderFrame(part, look);
         return frame with { Overlay = _canvas.Quads };
     }
 

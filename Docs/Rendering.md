@@ -45,6 +45,21 @@ A swap chain keeps up to three finished frames waiting for the screen. Each show
 
 The price: one frame that takes longer than a refresh is seen at once, where three waiting frames used to hide it. Not measured: a fight at 1080p over the whole screen, and the time from a key to light with a camera.
 
+## Drawing between steps
+
+The simulation runs at 60 steps a second, the screen at its own rate: 60.02 Hz here. About every 53 s the two drift past each other, and then a frame shows no step or two. `Game/World/BetweenSteps.cs` blends the last two steps by the time that has passed, for the camera, the gun, soldiers and casings. What hangs before the eye is blended as seen from the eye. The turn of the mouse is never blended: every frame adds what the hand has moved since the step. Smoke and tracers still move in whole steps.
+
+31 December 2026, same setup, scripted strafe that begins where screen and steps drift past each other:
+
+| | Before | After |
+|---|---:|---:|
+| Frames that repeated / doubled a step, wall contact left out | 7 / 7 of 609 | 0 / 0 of 620 |
+| Shortest / longest way in one frame at 4 m/s | 0 / 133 mm | 63 / 70 mm |
+| Wave fight: simulation and frame snapshot, median / 99th percentile | 0.16 / 0.74 ms | 0.18 / 0.63 ms |
+| From reading the mouse to the screen, median | 16.6 ms | 16.6 ms |
+
+The price: walking, recoil and soldiers are seen up to one step (17 ms) later than before. Shots still meet what the last step holds.
+
 ## Coordinate, Winding, and Clip-Space Conventions
 
 - **World space:** Right-handed, Y-up, units in **meters** (`+X` right, `+Y` up, `-Z` forward at `yaw = 0`).

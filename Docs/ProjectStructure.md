@@ -133,6 +133,7 @@ Game/                           Windows client executable (Dustline.Game.*, asse
     AudioConfig.cs              Audio.json schema and validator
     GameConfiguration.cs        Aggregated strict/fallback config loader
   World/
+    BetweenSteps.cs             Blends the last two simulation steps for an even picture
     OutpostSession.cs           Active level simulation coordinator
     OutpostAssets.cs            Groups static model instances
     OutpostCharacters.cs        Loads the soldiers and their models

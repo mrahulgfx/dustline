@@ -346,12 +346,15 @@ public sealed class GameWindow : Form
 
     private RenderFrameState BuildFrame()
     {
+        // Between two steps the picture moves on, and the mouse turns it right away.
+        float part = (float)_timestepLoop.InterpolationAlpha;
+        System.Numerics.Vector2 look = _inputCollector.PendingLook(_session.Combat?.Weapon.Aim ?? 0f, _session.Combat?.Weapon.IsScoped ?? false);
         if (_ui is null)
         {
-            return _session.BuildRenderFrame();
+            return _session.BuildRenderFrame(part, look);
         }
 
-        RenderFrameState frame = _ui.BuildFrame(ClientSize.Width, ClientSize.Height);
+        RenderFrameState frame = _ui.BuildFrame(ClientSize.Width, ClientSize.Height, part, look);
         if (_mouseCaptured && !_ui.IsPlaying)
         {
             // The game is decided and shows its result.
@@ -372,8 +375,8 @@ public sealed class GameWindow : Form
     private void LetGo()
     {
         ReleaseMouse();
+        // The time since the last step stays, or the picture would hop back as a menu opens.
         _inputCollector.Clear();
-        _timestepLoop.Reset();
     }
 
     /// <summary>Takes hold of the mouse or gives it back, whatever the screen asks for now.</summary>

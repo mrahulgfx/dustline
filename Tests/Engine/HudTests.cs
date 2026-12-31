@@ -341,6 +341,21 @@ internal static class HudTests
         Raise("OnMouseMove", new MouseEventArgs(MouseButtons.None, 0, middle.X + 50, middle.Y, 0));
         PassTime();
         TestRunner.AssertTrue(session.Player.YawRadians == yaw, "The pointer turned the view.");
+
+        // The window shows as much of the last step as has passed since.
+        T Private<T>(string field) => (T)typeof(GameWindow).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+        Raise("OnKeyDown", new KeyEventArgs(Keys.W));
+        PassTime();
+        PassTime();
+        var collector = Private<WinFormsInputCollector>("_inputCollector");
+        collector.OnMouseMoved(40, 0);
+        var drawn = (Dustline.Engine.Rendering.RenderFrameState)typeof(GameWindow)
+            .GetMethod("BuildFrame", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, null)!;
+        float part = (float)Private<Dustline.Engine.Core.FixedTimestepLoop>("_timestepLoop").InterpolationAlpha;
+        System.Numerics.Vector2 look = collector.PendingLook(session.Combat.Weapon.Aim, session.Combat.Weapon.IsScoped);
+        TestRunner.AssertTrue(look.X > 0f && look.Y == 0f, "The mouse is not heard between steps.");
+        TestRunner.AssertTrue(drawn.Camera.Equals(session.BuildRenderFrame(part, look).Camera), "The window draws another moment.");
+        TestRunner.AssertTrue(!drawn.Camera.Equals(session.BuildRenderFrame().Camera), "The window draws whole steps only.");
     }
 
     private static void RawMouseReadsMovement()

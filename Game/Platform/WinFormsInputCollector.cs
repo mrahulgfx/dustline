@@ -69,6 +69,12 @@ public sealed class WinFormsInputCollector
     /// <summary>Adds a movement of the captured mouse in its own steps, right and down.</summary>
     public void OnMouseMoved(int right, int down) => _pendingMousePixels += new Vector2(right, down);
 
+    /// <summary>How far the mouse will turn the view right and up in the next step, in radians.</summary>
+    /// <param name="aim">How far the gun is up at the eye, from 0 to 1.</param>
+    /// <param name="isScoped">Whether the view is through a telescope.</param>
+    public Vector2 PendingLook(float aim, bool isScoped) => new Vector2(_pendingMousePixels.X, -_pendingMousePixels.Y)
+        * (_config.MouseSensitivityRadiansPerPixel * Sensitivity * (isScoped ? ScopeSpeed : 1f - (AimSlowdown * aim)));
+
     /// <summary>Adds a turn of the wheel. Towards the player brings the next gun.</summary>
     public void OnMouseWheel(int delta) => _wheel -= delta;
 
@@ -94,11 +100,11 @@ public sealed class WinFormsInputCollector
         float forward = ReadAxis(Keys.W, Keys.S);
         float keyboardTurn = ReadAxis(Keys.Right, Keys.Left) * _config.KeyboardTurnSpeedRadiansPerStep;
         float keyboardPitch = ReadAxis(Keys.Up, Keys.Down) * _config.KeyboardTurnSpeedRadiansPerStep;
-        Vector2 look = _pendingMousePixels * (_config.MouseSensitivityRadiansPerPixel * Sensitivity * (isScoped ? ScopeSpeed : 1f - (AimSlowdown * aim)));
+        Vector2 look = PendingLook(aim, isScoped);
 
         var input = new MovementInputState(new Vector2(strafe, forward), look.X + keyboardTurn)
         {
-            PitchDeltaRadians = keyboardPitch - look.Y,
+            PitchDeltaRadians = keyboardPitch + look.Y,
             Fire = _fireHeld,
             FirePressed = _firePressed,
             Aim = _aimHeld,
