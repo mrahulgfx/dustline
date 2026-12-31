@@ -11,8 +11,34 @@ namespace Dustline.AssetPipeline;
 /// </summary>
 internal static class Program
 {
+    private static readonly string[] AudioNames =
+    [
+        "wind", "radio", "empty", "mag_release", "mag_out", "mag_in",
+        "bolt", "slide", "whiz", "thud", "rifle0", "rifle1",
+        "rifle2", "rifle_far0", "rifle_far1", "hit_earth0", "hit_earth1", "hit_earth2",
+        "hit_earth3", "hit_stone0", "hit_stone1", "hit_stone2", "hit_stone3", "hit_metal0",
+        "hit_metal1", "hit_metal2", "hit_metal3", "hit_metal4", "hit_glass0", "hit_glass1",
+        "hit_glass2", "hit_body0", "hit_body1", "hit_body2", "hit_body3", "hit_head0",
+        "hit_head1", "hit_head2", "ricochet0", "ricochet1", "ricochet2", "shell0",
+        "shell1", "shell2", "shell3", "step0", "step1", "step2",
+        "step3", "step4", "step5", "step_sand0", "step_sand1", "step_sand2",
+        "step_sand3", "step_sand4", "step_sand5", "fall0", "fall1", "fall2",
+        "say_what0", "say_contact0", "say_lost0", "say_hurt0", "say_death0", "say_down0",
+        "say_body0", "say_cover0", "say_reload0", "talk10_6_0", "talk10_6_1", "talk11_7_0",
+        "talk11_7_1", "talk11_7_2", "talk11_7_3", "talk12_55_0", "talk12_55_1", "talk12_55_2",
+        "talk12_60_0", "talk12_60_1", "talk12_60_2", "talk12_61_0", "talk12_62_0", "talk12_6_0",
+        "talk12_6_1", "talk1_0_0", "talk1_7_0", "talk1_7_1", "talk1_7_2", "talk2_7_0",
+        "talk2_9_0", "talk2_9_1", "talk2_9_2", "talk3_9_0", "talk3_9_1", "talk3_9_2",
+        "talk4_13_0", "talk4_8_0", "talk5_11_0", "talk5_11_1", "talk5_11_2", "talk5_9_0",
+        "talk6_8_0", "talk6_8_1", "talk6_8_2", "talk6_8_3", "talk7_9_0", "talk7_9_1",
+        "talk7_9_2", "talk8_3_0", "talk8_3_1", "talk8_3_2", "talk9_8_0", "talk9_8_1",
+        "talk9_8_2", "talk9_8_3", "talk9_8_4", "talk9_8_5"
+    ];
+
     private static readonly ImportEntry[] ApprovedOutpost07Entries =
     [
+        .. AudioNames.Select(name => new ImportEntry($"sounds/{name}.ogg", $"Audio/{name}.ogg", "Audio", "Approved Dustline gameplay and radio audio")),
+
         // Required attribution & credits
         new("CREDITS.txt", "CREDITS.txt", "Credits", "CC-BY-4.0 / CC0 / SIL-OFL-1.1 attribution ledger"),
 

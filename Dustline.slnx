@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="Engine.Audio.XAudio2/Engine.Audio.XAudio2.csproj" />
   <Project Path="Engine/Engine.csproj" />
   <Project Path="Engine.Graphics.DirectX12/Engine.Graphics.DirectX12.csproj" />
   <Project Path="Game/Game.csproj" />
