@@ -174,3 +174,26 @@ The scene goes into a target with four samples per pixel, which every DirectX 12
 `LoadedModelAsset.ReleaseTextures` drops a model's decoded pictures once `LoadScene` has uploaded them, and `GpuTextureLibrary.ForgetPreDecoded`
 those the parts of a split gun register again. `Program` then runs one collection, so that Windows gets the memory back before play begins.
 Load a scene again only from freshly loaded models. Script and figures: `D:\Dustline-Pictures\Memory`.
+
+## Weather, night and other ground, 1 January 2027
+
+`environment.json` holds `rain`, `snowCover`, `snowfall`, `clouds`, `brightness`, `sunStrength` and `groundColor`. Three of them reach the shader in
+`FogColorAndDistance.xyz` (wet, snow, clouds); `Soak`, `SkyLight` and `HazeLight` in `TexturedEnvironment.hlsl` use them. Snow lies on what faces up,
+less on needles, and never on the player's own gun: `DirectX12SceneRenderer` sets it to zero for view models. `Game/Combat/Weather.cs` draws up to
+1,100 drops or flakes around the viewer, each from its number and the time, so nothing is stored. None falls under a roof.
+
+GTX 1650, 1080p, VSync off, start of each mission, after choosing it in the menu:
+
+| Mission | Median / 1% low | GPU | Triangles | Card |
+|---|---:|---:|---:|---:|
+| Outpost 07 | 173 / 145 FPS | 5.9 ms | 826,000 | 666 MiB |
+| Salt Flats | 273 / 209 FPS | 3.7 ms | 712,000 | |
+| Quarry, rain | 239 / 175 FPS | 4.4 ms | 740,000 | 659 MiB |
+| Pump Station, night | 174 / 150 FPS | 5.8 ms | 968,000 | |
+| Northgate, snowfall | 110 / 92 FPS | 9.1 ms | 948,000 | 593 MiB |
+
+## Changing the scene while the game runs
+
+`PrepareScene` uploads a scene with a command queue of its own, so it runs on another thread while the old scene is drawn; `ShowPreparedScene` swaps
+them. `LoadedModelAsset.PackTextures` packs a model's pictures beforehand. Reading a mission takes about 10 s; the menu stands still 0.3 s of it,
+before 4 s. Both scenes are on the card for a moment. `D:\Dustline-Pictures\Headquarters\switch.sh` measures it in the real window.

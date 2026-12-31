@@ -128,3 +128,9 @@ of their own, which plays while everything else is held.
 game starts. The owner wants no tune after that. `music_menu.ogg` is only the fallback without it.
 It comes from Google Flow Music. `python Tools/game_music.py <file> [bpm]` cuts a
 piece to whole bars, lets its end run over into its beginning and brings it to the loudness of the title's tune.
+
+## Missions 2 to 5
+
+`brief2_*` to `brief5_*` and `radio2_*` to `radio5_*` are made the same way and still wait for the owner's yes; the lines are listed in
+`Docs/superpowers/specs/2027-01-01-missions-2-to-5-design.md`. Closing and some radio lines are the approved recordings of the first game.
+`rain.ogg` is computed by `Tools/weather_sounds.py`. `air_snow`, `air_coast` and `step_snow0` to `step_snow5` come from the first game.
