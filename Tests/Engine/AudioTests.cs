@@ -1,0 +1,237 @@
+using System.Numerics;
+using Dustline.Engine.Audio;
+using Dustline.Engine.Audio.XAudio2;
+using Dustline.Engine.Input;
+using Dustline.Engine.Rendering.Cameras;
+using Dustline.Engine.Scene;
+using Dustline.Game.Audio;
+using Dustline.Game.Combat;
+using Dustline.Game.Configuration;
+using Dustline.Game.World;
+using static Dustline.Tests.TestRunner;
+
+namespace Dustline.Tests.Engine;
+
+internal static class AudioTests
+{
+    private const float Step = 1f / 60f;
+    private static readonly FirstPersonCamera Ear = new(Vector2.Zero, 1.6f, 0f);
+
+    public static void Register(TestRunner runner)
+    {
+        runner.Run("Audio: reach, stereo direction, volumes and indoor wind", Levels);
+        runner.Run("Audio: radio order, ducking, release and restart", Radio);
+        runner.Run("Audio: one report per shot across empty and multi-step draws", Shots);
+        runner.Run("Audio: wound, fatal hit and fall", GuardHits);
+        runner.Run("Audio: dry and tactical reload contacts", Reload);
+        runner.Run("Audio: no device logs once and drains silently", Silent);
+        runner.Run("Audio: pooled playback allocates nothing", Allocations);
+        runner.Run("Audio: approved clips exist and decode without a device", Files);
+    }
+
+    private sealed class Output : IAudioOutput
+    {
+        internal readonly string?[] Names = new string?[AudioMixer.Slots];
+        internal readonly Vector2[] Gains = new Vector2[AudioMixer.Slots];
+        internal int Shots;
+
+        public bool Playing(int slot) => Names[slot] is not null;
+        public void Stop(int slot) => Names[slot] = null;
+        public void Dispose() => Array.Clear(Names);
+        public void SetGain(int slot, float left, float right) => Gains[slot] = new(left, right);
+
+        public void Start(int slot, string name, float speed, float left, float right, bool loop)
+        {
+            if (Playing(slot)) throw new InvalidOperationException("Occupied voice.");
+            Names[slot] = name;
+            SetGain(slot, left, right);
+            if (Array.IndexOf(Takes.Rifle, name) >= 0) Shots++;
+        }
+
+        internal int Find(string name) => Array.IndexOf(Names, name);
+        internal float Level(string name) => Gains[Find(name)].X;
+    }
+
+    private static OutpostSession Session()
+    {
+        var level = new LevelData("Audio", [])
+        {
+            Environment = LevelEnvironment.Load(Path.Combine(OutpostAssets.Root, "Maps", "Outpost07", "environment.json"))
+        };
+        return new OutpostSession(level, combat: PlayerCombat.Load(OutpostAssets.Root, "m4a1", [], new ShotTargets([])));
+    }
+
+    private static void Levels()
+    {
+        AssertNear(AudioMixer.Heard(0, 15), 1, 1e-6f, "At source");
+        AssertNear(AudioMixer.Heard(45, 15), 0.25f, 1e-6f, "Three reaches");
+        var session = Session();
+        var output = new Output();
+        using var audio = new GameAudio(session, new AudioConfig(), () => output);
+        session.Combat!.Sounds.PlayAt("rifle_far0", Ear.WorldPosition + (Vector3.UnitX * 15), 0.75f, 15);
+        audio.Drain(Ear, Step);
+        Vector2 shot = output.Gains[output.Find("rifle_far0")];
+        AssertNear(shot.X, 0f, 1e-6f, "Left");
+        AssertNear(shot.Y, 0.75f * 0.7f * 0.8f * 0.85f * 0.5f, 1e-6f, "Right at reach");
+        AssertNear(output.Level("wind"), 0.25f * 0.8f * 0.85f, 1e-6f, "Outside");
+        audio.Drain(new FirstPersonCamera(new(-13, 5), 1.6f, 0), 1.25f);
+        AssertNear(output.Level("wind"), 0.25f * 0.8f * 0.85f * 0.25f, 1e-6f, "Inside");
+    }
+
+    private static void Radio()
+    {
+        var session = Session();
+        var sounds = session.Combat!.Sounds;
+        var output = new Output();
+        using var audio = new GameAudio(session, new AudioConfig(), () => output);
+        sounds.Play("slide");
+        sounds.Speak("talk1_0_0");
+        sounds.Speak("talk1_7_0");
+        audio.Drain(Ear, 0.1f);
+        audio.Drain(Ear, 0.1f);
+        AssertNear(output.Level("talk1_0_0"), 1.05f * 0.8f, 1e-6f, "Voice");
+        AssertTrue(output.Find("talk1_7_0") < 0, "Lines overlapped.");
+        float gain = 0.7f * 0.8f * 0.85f;
+        AssertNear(output.Level("slide"), gain * 0.3f, 1e-6f, "Ducked");
+        output.Stop(output.Find("talk1_0_0"));
+        audio.Drain(Ear, Step);
+        output.Stop(output.Find("talk1_7_0"));
+        for (int i = 0; i < 8; i++) audio.Drain(Ear, 0.1f);
+        AssertNear(output.Level("slide"), gain, 1e-6f, "Released");
+        sounds.Speak("talk1_0_0");
+        sounds.Speak("talk1_7_0");
+        audio.Drain(Ear, Step);
+        sounds.Play("empty");
+        session.Restart();
+        audio.Drain(Ear, Step);
+        AssertTrue(output.Names.All(n => n is null or "wind"), "Old cues survived restart.");
+    }
+
+    private static void Shots()
+    {
+        var session = Session();
+        var output = new Output();
+        using var audio = new GameAudio(session, new AudioConfig(), () => output);
+        for (int i = 0; i < 30; i++) session.StepSimulation(MovementInputState.Zero with { Fire = true }, Step);
+        var gun = session.Combat!.Weapon;
+        int shots = gun.Definition.MagazineCapacity - gun.Magazine;
+        audio.Draw(Ear);
+        AssertTrue(shots > 1 && output.Shots == shots, "Lost a shot.");
+        audio.Draw(Ear);
+        AssertTrue(output.Shots == shots, "Repeated a shot.");
+        session.Squad!.Fire(new(0, 1, 10), Ear.WorldPosition, false);
+        audio.Draw(Ear);
+        AssertTrue(output.Find("whiz") >= 0 && Takes.RifleFar.Any(n => output.Find(n) >= 0), "Missing guard report or miss.");
+    }
+
+    private static void GuardHits()
+    {
+        var guard = OutpostCharacters.Load(OutpostAssets.Root).Soldiers.First(s => s.IsHostile);
+        var combat = PlayerCombat.Load(OutpostAssets.Root, "m4a1", [], new ShotTargets([guard]));
+        var session = new OutpostSession(new LevelData("Audio", []), spawnPosition: new Vector2(0, 10), soldiers: [guard], combat: combat);
+        var cues = combat.Sounds.Pending;
+        foreach (bool head in new[] { true, false })
+        {
+            session.Restart();
+            void Hit(float damage, bool isHead)
+            {
+                guard.TakeHit(damage, isHead, Ear.WorldPosition, session.CollisionWorld);
+                session.StepSimulation(MovementInputState.Zero, Step);
+            }
+
+            Hit(36, false);
+            AssertTrue(cues.Any(c => c.Name == "say_hurt0"), "Missing hurt voice.");
+            if (!head) Hit(36, false);
+            Hit(head ? 100 : 36, head);
+            AssertTrue(cues.Any(c => c.Name == "say_death0") == !head, "Death cry must depend on the final hit.");
+            for (int i = 0; i < 300; i++) session.StepSimulation(MovementInputState.Zero, Step);
+            AssertTrue(cues.Count(c => Takes.Fall.Contains(c.Name)) == 1, "Expected one ground contact.");
+        }
+    }
+
+    private static void Reload()
+    {
+        var combat = Session().Combat!;
+        var gun = combat.Weapon;
+        var cues = combat.Sounds.Pending;
+        void Check(bool dry)
+        {
+            while (gun.Magazine > (dry ? 0 : gun.Definition.MagazineCapacity - 1))
+            {
+                gun.Update(MovementInputState.Zero with { Fire = true }, Step);
+            }
+
+            for (int i = 0; i < 10; i++) gun.Update(MovementInputState.Zero, Step);
+            cues.Clear();
+            gun.Update(MovementInputState.Zero with { Fire = dry, ReloadPressed = !dry }, Step);
+            while (gun.IsReloading) gun.Update(MovementInputState.Zero, Step);
+            string[] expected = dry ? ["empty", "mag_release", "mag_out", "mag_in", "bolt"] : ["mag_release", "mag_out", "mag_in"];
+            AssertTrue(cues.Select(c => c.Name).SequenceEqual(expected), "Wrong reload sequence.");
+        }
+
+        Check(false);
+        Check(true);
+    }
+
+    private static void Silent()
+    {
+        var session = Session();
+        var original = Console.Error;
+        using var log = new StringWriter();
+        try
+        {
+            Console.SetError(log);
+            using var audio = new GameAudio(session, new AudioConfig(), () => throw new InvalidOperationException("no endpoint"));
+            session.Combat!.Sounds.Speak("talk1_0_0");
+            audio.Draw(Ear);
+            audio.Draw(Ear);
+            AssertTrue(session.Combat.Sounds.Pending.Count == 0, "Silent queue grew.");
+        }
+        finally
+        {
+            Console.SetError(original);
+        }
+
+        AssertTrue(log.ToString().Count(c => c == '\n') == 1, "Expected one diagnostic.");
+    }
+
+    private static void Allocations()
+    {
+        var session = Session();
+        var sounds = session.Combat!.Sounds;
+        var output = new Output();
+        using var audio = new GameAudio(session, new AudioConfig(), () => output);
+        long before = 0;
+        for (int i = 0; i < 1100; i++)
+        {
+            if (i == 100) before = GC.GetAllocatedBytesForCurrentThread();
+            sounds.PlayAt(sounds.Take(Takes.RifleFar), Vector3.UnitX, 0.75f, 15);
+            if (i % 30 == 0)
+            {
+                sounds.Speak("talk1_0_0");
+                if (i > 0) output.Stop(output.Find("talk1_0_0"));
+            }
+
+            audio.Draw(Ear);
+        }
+
+        long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+        AssertTrue(bytes == 0, $"Playback allocated {bytes} bytes.");
+    }
+
+    private static void Files()
+    {
+        string root = Path.Combine(OutpostAssets.Root, "Audio");
+        string[] names = ["wind", "radio", "slide", "thud", "whiz", "empty", "mag_release", "mag_out", "mag_in", "bolt",
+            "say_body0", "say_contact0", "say_cover0", "say_death0", "say_down0", "say_hurt0", "say_lost0", "say_reload0", "say_what0",
+            .. Takes.Rifle, .. Takes.RifleFar, .. Takes.Fall, .. Takes.Shell, .. Takes.Step, .. Takes.StepSand,
+            .. Takes.Stone, .. Takes.Glass, .. Takes.Earth, .. Takes.Metal, .. Takes.Body, .. Takes.Head, .. Takes.Ricochet,
+            .. Directory.GetFiles(root, "talk*.ogg").Select(path => Path.GetFileNameWithoutExtension(path))];
+        AssertTrue(names.Distinct().Count() == 118, "Incomplete Outpost audio bank.");
+        foreach (string name in names)
+        {
+            using var clip = XAudioOutput.Decode(Path.Combine(root, name + ".ogg"));
+            AssertTrue(clip.AudioBytes > 0 && clip.AsSpan<float>().ContainsAnyExcept(0f), $"Empty clip {name}.");
+        }
+    }
+}

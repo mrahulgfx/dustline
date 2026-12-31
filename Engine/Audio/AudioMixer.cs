@@ -10,7 +10,8 @@ public sealed class AudioMixer(IAudioOutput output, float master, float effects,
     private const int Speech = Slots - 1;
     private const int Ambience = Speech - 1;
     private readonly Vector2[] _gains = new Vector2[Ambience];
-    private readonly Queue<(string Name, float Volume)> _lines = new(128);
+    private const int LineLimit = 256;
+    private readonly Queue<(string Name, float Volume)> _lines = new(LineLimit);
     private int _next;
 
     /// <summary>Current effects and ambience multiplier.</summary>
@@ -19,8 +20,14 @@ public sealed class AudioMixer(IAudioOutput output, float master, float effects,
     /// <summary>Linear gain at a distance in meters, half volume at reach.</summary>
     public static float Heard(float distance, float reach) => reach / (reach + distance);
 
-    /// <summary>Queue a non-overlapping voice line.</summary>
-    public void Speak(string name, float volume) => _lines.Enqueue((name, volume));
+    /// <summary>Queue a non-overlapping voice line. Keep existing lines if the backlog is full.</summary>
+    public void Speak(string name, float volume)
+    {
+        if (_lines.Count < LineLimit)
+        {
+            _lines.Enqueue((name, volume));
+        }
+    }
 
     /// <summary>Play an effect. Offset is in meters, right is the listener's unit right vector.</summary>
     public void Play(string name, float volume, float speed, Vector3 offset, Vector3 right, float reach)

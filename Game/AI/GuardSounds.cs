@@ -40,7 +40,7 @@ internal sealed class GuardSounds
         if (body.Health < _health)
         {
             _line = null;
-            if (body.IsAlive || _health < Soldier.FullHealth)
+            if (body.IsAlive || body.CriesOnDeath)
             {
                 Queue(body.IsAlive ? "say_hurt0" : "say_death0", 0f);
             }
