@@ -134,3 +134,6 @@ piece to whole bars, lets its end run over into its beginning and brings it to t
 `brief2_*` to `brief5_*` and `radio2_*` to `radio5_*` are made the same way. The owner approved the words on 1 January 2027; the lines are listed in
 `Docs/superpowers/specs/2027-01-01-missions-2-to-5-design.md`. Closing and some radio lines are the approved recordings of the first game.
 `rain.ogg` is computed by `Tools/weather_sounds.py`. `air_snow`, `air_coast` and `step_snow0` to `step_snow5` come from the first game.
+
+`GameAudio.Follow` sets how loud each air is: rain 0.12, snow 0.25, coast 0.15, wind 0.25, because the files differ by up
+to 20 dB. Keep them well below the voices.
