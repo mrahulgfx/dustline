@@ -38,9 +38,9 @@ Built and tested in the night of 1 January 2027; the owner has not played it yet
 the real window changes between missions. `D:\Dustline-Pictures\Headquarters\missions.py` wrote the three JSON files of missions 2 to 5: change
 them there, or edit the files and stop using it.
 
-## Spoken lines that wait for the owner's yes
+## Spoken lines
 
-They are in the game with voices made by `Tools/voices.py`. A changed line needs a new recording: change it in `raid.json` and run the tool.
+The owner approved all 33 on 1 January 2027. They are in the game with voices made by `Tools/voices.py`. A changed line needs a new recording: change it in `raid.json` and run the tool.
 
 **SaltFlats**
 
@@ -87,5 +87,5 @@ They are in the game with voices made by `Tools/voices.py`. A changed line needs
 - `radio5_1` Tanya Volkov: The gate is down. They're not going anywhere.
 - `radio5_2` Colonel Hale: Take the case and get out. They know where you are.
 
-New words on the screen: MISSIONS, NEXT MISSION, LOADING, SPACE JUMP, E USE, M MAP, and the names, goals and endings of missions 2 to 5, which come
+New words on the screen, which still wait for the owner's yes: MISSIONS, NEXT MISSION, LOADING, SPACE JUMP, E USE, M MAP, and the names, goals and endings of missions 2 to 5, which come
 from the old game.
