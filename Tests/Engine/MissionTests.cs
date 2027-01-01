@@ -106,6 +106,27 @@ internal static class MissionTests
             }
         }
 
+        foreach (Dustline.Engine.Scene.PropPlacement rock in session.Level.Props.Where(prop => prop.ModelId is "crag" or "stone"))
+        {
+            var middle = new Vector2(rock.Position.X, rock.Position.Z);
+            if (MathF.Max(MathF.Abs(middle.X), MathF.Abs(middle.Y)) < session.CollisionWorld.WorldHalfExtentMeters - 2f && !session.CollisionWorld.IsBlocked(middle, 0.3f, 1.8f))
+            {
+                wrong.Add($"the {rock.ModelId} at {middle} can be walked through");
+                break;
+            }
+        }
+
+        foreach (float[] post in plan.Reinforcements)
+        {
+            var from = new Vector2(post[0], post[1]);
+            RaidPlan.Step near = plan.Steps.Where(step => step.Calls > 0 || step.Goal == RaidGoal.Hold).MinBy(step => Vector2.Distance(step.Place, from))!;
+            grid.FindRoute(from, PlaceFor(session, near) ?? near.Place, corners);
+            if (grid.IsBlocked(from) || corners.Count == 0 || Vector2.Distance(corners[^1], near.Place) > 6f)
+            {
+                wrong.Add($"reinforcements cannot come from {from}");
+            }
+        }
+
         foreach (float[] post in plan.Computers)
         {
             int there = session.CollisionWorld.Boxes.Count(box => box.Min.X < post[0] + 0.5f && box.Max.X > post[0] - 0.5f && box.Min.Z < post[1] + 0.5f && box.Max.Z > post[1] - 0.5f);
@@ -198,6 +219,7 @@ internal static class MissionTests
         var times = new float[plan.Steps.Length];
         var clock = new Stopwatch();
         var slow = new List<double>();
+        int attackers = 0;
         int steps = 0;
         for (int i = 0; i < 60 * 60 * 14 && session.Outcome is null; i++)
         {
@@ -258,7 +280,9 @@ internal static class MissionTests
             };
             session.Combat.Sounds.Pending.Clear();
             clock.Restart();
+            int kills = session.Combat.Kills;
             session.StepSimulation(input, Step);
+            attackers += step.Goal == RaidGoal.Hold ? session.Combat.Kills - kills : 0;
             slow.Add(i < 300 ? 0 : clock.Elapsed.TotalMilliseconds);
             steps++;
             times[Math.Min(times.Length - 1, session.Raid.StepNumber)] = session.PlayedSeconds;
@@ -266,7 +290,8 @@ internal static class MissionTests
 
         TestRunner.AssertTrue(session.Outcome == true,
             $"The bot got to '{session.Raid!.Current?.Text}' in {session.PlayedSeconds:F0} s with {session.Combat!.Kills} kills and {session.Health.Health:F0} health at {session.Player.Position}, {session.Squad.Guards.Count(guard => guard.Body.IsAlive)} guards left.");
+        TestRunner.AssertTrue(attackers >= 4, $"Only {attackers} attackers came to the last stand.");
         slow.Sort();
-        Console.WriteLine($"       the bot needed {session.PlayedSeconds:F0} s, {session.Combat.Kills} kills; step {slow[slow.Count / 2]:F2} ms, 99 of 100 under {slow[slow.Count * 99 / 100]:F1}, {slow.Count(ms => ms > 5)} over 5 ms, slowest {slow[^1]:F1}");
+        Console.WriteLine($"       the bot needed {session.PlayedSeconds:F0} s, {session.Combat.Kills} kills, {attackers} of them in the last stand; step {slow[slow.Count / 2]:F2} ms, 99 of 100 under {slow[slow.Count * 99 / 100]:F1}, {slow.Count(ms => ms > 5)} over 5 ms, slowest {slow[^1]:F1}");
     }
 }

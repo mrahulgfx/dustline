@@ -1,6 +1,6 @@
 {
   // Mission 5. Words, places and endings are those of GameInRust/native/src/story.rs. The lines at the headquarters and those called radio5_*
-  // were written on 1 January 2027 while the owner slept, and need their yes. Places are [x, z]. After changing a spoken line, run Tools/voices.py.
+  // were written on 1 January 2027 and approved by the owner the same day. Places are [x, z]. After changing a spoken line, run Tools/voices.py.
   "environment": "Mountain pass, light snowfall",
   "headquarters": {
     "people": [
@@ -122,6 +122,27 @@
   "line": "Convoy interception",
   "level": "north",
   "start": [-8, 94, 0],
+  "reinforcements": [
+    [-6.6, -114.3],
+    [-21.5, -95.0],
+    [-18.8, -85.0],
+    [-18.8, -105.0],
+    [18.5, -95.0],
+    [24.4, -137.8],
+    [-4.9, -125.7],
+    [-14.2, -137.8],
+    [15.1, -125.7],
+    [-18.1, -149.2],
+    [-30.8, -93.1],
+    [-46.0, -95.1],
+    [-55.3, -117.6],
+    [-16.7, -117.6],
+    [-21.9, -126.5],
+    [-50.1, -126.5],
+    [-41.2, -131.7],
+    [-30.8, -131.7],
+    [-28.8, -85.4]
+  ],
   "location": "Northern Karsovia",
   "briefing": [
     "Black Meridian is transporting classified Horizon",
@@ -197,6 +218,7 @@
       "radiusMeters": 2.4,
       "prompt": "PRESS E TO DROP THE GATE",
       "seconds": 2.8,
+      "calls": 3,
       "radio": [
         {
           "voice": "radio5_1",
@@ -230,6 +252,7 @@
       "prompt": "PRESS E TO PLANT THE CHARGE",
       "note": "CHARGE SET. GET CLEAR",
       "seconds": 7,
+      "calls": 3,
       "radio": [
         {
           "voice": "radio5_2",

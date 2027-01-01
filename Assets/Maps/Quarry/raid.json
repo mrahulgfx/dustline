@@ -1,6 +1,6 @@
 {
   // Mission 3. Words, places and endings are those of GameInRust/native/src/story.rs. The lines at the headquarters and those called radio3_*
-  // were written on 1 January 2027 while the owner slept, and need their yes. Places are [x, z]. After changing a spoken line, run Tools/voices.py.
+  // were written on 1 January 2027 and approved by the owner the same day. Places are [x, z]. After changing a spoken line, run Tools/voices.py.
   "environment": "Terraced quarry, heavy rain",
   "headquarters": {
     "people": [
@@ -122,6 +122,22 @@
   "line": "Prisoner rescue and combat",
   "level": "quarry",
   "start": [78, -22, 285],
+  "reinforcements": [
+    [-92.5, 24.1],
+    [-73.2, 29.3],
+    [-98.2, 29.8],
+    [-64.3, 24.1],
+    [-102.6, 24.0],
+    [17.3, 76.4],
+    [-21.3, 66.1],
+    [17.3, 66.1],
+    [-16.1, 57.1],
+    [-12.0, 88.6],
+    [8.0, 53.9],
+    [-7.2, 51.9],
+    [25.0, 78.5],
+    [-29.0, 64.0]
+  ],
   "location": "Blackstone Quarry",
   "briefing": [
     "One recording contains the voice of a surviving",
@@ -205,6 +221,7 @@
       "position": [-78.4, 10],
       "radiusMeters": 3.2,
       "prompt": "PRESS E TO FREE THE PILOT",
+      "calls": 3,
       "radio": [
         {
           "voice": "radio3_1",

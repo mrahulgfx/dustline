@@ -1,6 +1,6 @@
 {
   // Mission 4. Words, places and endings are those of GameInRust/native/src/story.rs. The lines at the headquarters and those called radio4_*
-  // were written on 1 January 2027 while the owner slept, and need their yes. Places are [x, z]. After changing a spoken line, run Tools/voices.py.
+  // were written on 1 January 2027 and approved by the owner the same day. Places are [x, z]. After changing a spoken line, run Tools/voices.py.
   "environment": "Industrial pumps, containers and coastal facilities",
   "headquarters": {
     "people": [
@@ -122,6 +122,27 @@
   "line": "Night infiltration",
   "level": "pump",
   "start": [6, 62, 100],
+  "reinforcements": [
+    [60.1, 74.0],
+    [80.1, 94.0],
+    [85.2, 54.7],
+    [70.1, 91.3],
+    [52.1, 74.0],
+    [91.9, 45.3],
+    [101.2, 22.8],
+    [64.6, 38.0],
+    [81.9, 48.0],
+    [71.9, 45.3],
+    [99.0, 69.3],
+    [99.0, 30.7],
+    [90.1, 64.1],
+    [86.9, 40.0],
+    [84.4, 69.8],
+    [80.0, 64.0],
+    [97.0, 77.0],
+    [77.2, 57.2],
+    [84.4, 30.2]
+  ],
   "location": "Western industrial coastline",
   "briefing": [
     "The aircraft was forced to land following an emergency",
@@ -211,6 +232,7 @@
       "prompt": "PRESS E TO READ THE RECORDS",
       "seconds": 4,
       "cutsCameras": false,
+      "calls": 3,
       "radio": [
         {
           "voice": "talk4_8_0",
@@ -242,7 +264,8 @@
       "radiusMeters": 5.2,
       "prompt": "PRESS E TO PLANT THE CHARGE",
       "note": "CHARGE SET. GET CLEAR",
-      "seconds": 7
+      "seconds": 7,
+      "calls": 3
     },
     {
       "goal": "Destroy",

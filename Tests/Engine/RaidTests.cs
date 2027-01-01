@@ -498,7 +498,7 @@ internal static class RaidTests
 
         // Past the first attack, and long enough for the code to be optimised.
         Frames(60 * 10);
-        Thread.Sleep(300);
+        Thread.Sleep(900);
         Frames(60 * 5);
         long allocated = Frames(60 * 8);
         TestRunner.AssertTrue(allocated == 0, $"Eight seconds of the last stand allocated {allocated} bytes.");

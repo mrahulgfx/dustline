@@ -18,6 +18,7 @@ public sealed class WaveMode
     private const float NearestMeters = 13f;
     private const float NearMeters = 17f;
     private const float RoomMeters = 1.5f;
+    private const float SeenCountsMeters = 20f;
 
     private static readonly Vector2[] Places =
     [
@@ -121,8 +122,9 @@ public sealed class WaveMode
     /// <param name="squad">Who comes.</param>
     /// <param name="player">Where the player stands.</param>
     /// <param name="count">How many places are needed.</param>
+    /// <param name="ownPlaces">Where they come from on this map, or null for the outpost.</param>
     /// <param name="isTaken">Whether some of them may already stand in the outpost and need room.</param>
-    internal static Vector2[] ChoosePlaces(GuardSquad squad, Vector2 player, int count, bool isTaken = false)
+    internal static Vector2[] ChoosePlaces(GuardSquad squad, Vector2 player, int count, bool isTaken = false, IReadOnlyCollection<Vector2>? ownPlaces = null)
     {
         bool IsSeen(Vector2 place)
         {
@@ -131,6 +133,13 @@ public sealed class WaveMode
         }
 
         bool IsFree(Vector2 place) => !isTaken || !squad.Guards.Any(guard => guard.Body.IsAlive && Vector2.Distance(guard.Body.Position, place) < RoomMeters);
+        if (ownPlaces is not null)
+        {
+            // A map may be far wider than the outpost: the near ones that are out of sight first, then the rest by their distance.
+            return [.. ownPlaces.Where(place => Vector2.Distance(place, player) > NearestMeters && IsFree(place))
+                .OrderBy(place => Vector2.Distance(place, player) + (IsSeen(place) ? SeenCountsMeters : 0f)).Take(count)];
+        }
+
         return [.. Places.Select(squad.Grid.FindFree).Where(place => Vector2.Distance(place, player) > NearestMeters && IsFree(place)).OrderBy(IsSeen).Take(count)];
     }
 }

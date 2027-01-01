@@ -210,8 +210,8 @@ public static class Lands
                     continue;
                 }
 
-                float room = id == "pine" ? 2.2f : id == "crag" ? 1.9f * size : 0.5f;
-                bool isBig = id is "pine" or "crag";
+                float room = id == "pine" ? 2.2f : id == "crag" ? 1.9f * size : id == "stone" ? 1.3f * size : 0.5f;
+                bool isBig = id is "pine" or "crag" or "stone";
                 if (solids.Any(box => at.X > box.Min.X - room && at.X < box.Max.X + room && at.Y > box.Min.Z - room && at.Y < box.Max.Z + room)
                     || environment.DistanceToRoadEdge(at) < (id == "pine" ? 2f : 0.8f) + room || (isBig && kept.Any(place => Vector2.Distance(place.Place, at) < place.Meters)))
                 {
@@ -221,8 +221,9 @@ public static class Lands
                 plants.Add(new PropPlacement(id, new Vector3(at.X, h - 0.05f, at.Y), size, Roll(8) * MathF.Tau));
                 if (isBig && isInside)
                 {
-                    float half = (id == "pine" ? 0.6f : 1.05f) * size;
-                    grown.Add(new AxisAlignedBox(new Vector3(at.X - half, h - 1.5f, at.Y - half), new Vector3(at.X + half, h + ((id == "pine" ? 7f : 1.45f) * size), at.Y + half)));
+                    // A square that reaches as far as the rock does on average: its corners a little beyond, its sides a little within.
+                    float half = (id == "pine" ? 0.6f : 0.75f) * size;
+                    grown.Add(new AxisAlignedBox(new Vector3(at.X - half, h - 1.5f, at.Y - half), new Vector3(at.X + half, h + ((id == "pine" ? 7f : id == "crag" ? 1.25f : 0.8f) * size), at.Y + half)));
                 }
             }
         }

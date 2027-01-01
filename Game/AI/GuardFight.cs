@@ -20,6 +20,8 @@ public sealed class GuardFight
     private const float LosesSightAfterSeconds = 9f;
     private const float PinsForSeconds = 4.5f;
     private const float SecondsPerShot = 0.115f;
+    // Farther away than this only chance hits, and at twice the distance nothing does.
+    private const float AimsWellMeters = 26f;
     private const int MagazineShots = 18;
     private const float KickPerSecond = 7f;
     private const float WeakHealth = 40f;
@@ -392,7 +394,8 @@ public sealed class GuardFight
             _wantsCover |= squad.Roll() < 0.6f;
         }
 
-        float odds = MathF.Max(0.07f, 0.46f - (distance * 0.014f)) * squad.Sharpness * MathF.Min(1f, 0.3f + (_sightedSeconds * 0.5f));
+        float chance = 0.07f * Math.Clamp(2f - (distance / AimsWellMeters), 0f, 1f);
+        float odds = MathF.Max(chance, 0.46f - (distance * 0.014f)) * squad.Sharpness * MathF.Min(1f, 0.3f + (_sightedSeconds * 0.5f));
         squad.Fire(Body.Muzzle, spot, isVisible && squad.Roll() < MathF.Min(0.95f, odds));
     }
 

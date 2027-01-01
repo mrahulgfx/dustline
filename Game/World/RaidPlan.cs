@@ -52,9 +52,10 @@ public sealed class RaidPlan
     /// <param name="Note">What is shown while a charge burns.</param>
     /// <param name="Seconds">The time of a charge, or how long to stay.</param>
     /// <param name="Radio">What is said once it is done.</param>
+    /// <param name="Calls">How many come running once it is done.</param>
     /// <param name="CutsCameras">Whether work at this computer switches the cameras off.</param>
     public sealed record Step(RaidGoal Goal, string Text, float[] Position, float RadiusMeters, string Prompt = "", string Note = "",
-        float Seconds = 0f, RadioLine[]? Radio = null, bool CutsCameras = true)
+        float Seconds = 0f, RadioLine[]? Radio = null, bool CutsCameras = true, int Calls = 0)
     {
         public Vector2 Place => new(Position[0], Position[1]);
     }
@@ -140,6 +141,9 @@ public sealed class RaidPlan
     /// <summary>Computers somebody can work at: [x, z, degrees]. At 0 the screen faces +Z.</summary>
     public float[][] Computers { get; init; } = [];
 
+    /// <summary>Where reinforcements come from, as [x, z]. Without any, the places of Outpost 07.</summary>
+    public float[][] Reinforcements { get; init; } = [];
+
     public Step[] Steps { get; init; } = [];
 
     /// <summary>Every mission in its order, by the name of its folder.</summary>
@@ -177,6 +181,7 @@ public sealed class RaidPlan
             static bool IsPost(float[]? post) => post?.Length == 3 && post.All(float.IsFinite);
             Require(IsPost(plan.Start), nameof(Start), "The start needs [x, z, degrees].");
             Require(plan.Cameras.All(IsPost) && plan.Computers.All(IsPost) && plan.Trucks.All(IsPost), nameof(Cameras), "Cameras, computers and trucks need [x, z, degrees].");
+            Require(plan.Reinforcements.All(IsPoint), nameof(Reinforcements), "Reinforcements come from [x, z].");
             Require(plan.Steps.Length > 0, nameof(Steps), "A raid needs steps.");
             foreach (Step step in plan.Steps)
             {

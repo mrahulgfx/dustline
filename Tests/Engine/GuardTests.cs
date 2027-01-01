@@ -19,6 +19,7 @@ internal static class GuardTests
 
     public static void Register(TestRunner runner)
     {
+        runner.Run("Routes: whoever leans on a wall walks away from it or round it, never through it", WallsAreNotWalkedThrough);
         runner.Run("Routes lead round walls and never through them", RoutesAreWalkable);
         runner.Run("The lookup of nearby boxes agrees with a look at all of them", LookupMissesNothing);
         runner.Run("Every guard of the outpost can walk to the player and back", GuardsAreNotCutOff);
@@ -47,6 +48,21 @@ internal static class GuardTests
         var gun = new PlayerWeapon(WeaponDefinition.Load(Path.Combine(root, "Data", "Weapons", "m4a1.json")));
         var combat = new PlayerCombat(gun, new FirstPersonWeapon(CombatTests.View.Value, gun.Definition, 0), new ShellCasings(0), targets);
         return new OutpostSession(new Dustline.Engine.Scene.LevelData("scene", boxes), spawnPosition: Vector2.Zero, soldiers: soldiers, combat: combat);
+    }
+
+    private static void WallsAreNotWalkedThrough()
+    {
+        foreach (float thick in (float[])[0.15f, 1.2f])
+        {
+            var world = new CollisionWorld([new AxisAlignedBox(new Vector3(-thick, 0f, -5f), new Vector3(0f, 3f, 5f))], 20f);
+            var grid = new NavigationGrid(world);
+            // The player may stand this close, which is nearer than routes go.
+            var leans = new Vector2(0.302f, 0f);
+            var route = new List<Vector2>();
+            grid.FindRoute(leans, new Vector2(-4f, 0f), route);
+            TestRunner.AssertTrue(!grid.HasClearWalk(leans, new Vector2(-4f, 0f)) && route.Count > 1, $"The way through {thick} m of wall counts as clear.");
+            TestRunner.AssertTrue(grid.HasClearWalk(leans, new Vector2(4f, 0f)), "Away from the wall it is clear.");
+        }
     }
 
     private static void Run(OutpostSession session, float seconds, Action? check = null)

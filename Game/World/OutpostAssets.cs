@@ -5,6 +5,7 @@ using Dustline.Engine.Resources.Materials;
 using Dustline.Engine.Resources.Models;
 using Dustline.Engine.Resources.Textures;
 using Dustline.Engine.Scene;
+using Dustline.Game.Characters.Soldiers;
 
 namespace Dustline.Game.World;
 
@@ -43,7 +44,7 @@ public static class OutpostAssets
         ModelInstances terrain = Single(EnvironmentMeshBuilder.CreateTerrain(environment, Lands.Of(mission)));
         var surface = new TerrainSurface(terrain.Model.LodLevels[0].Parts);
         AxisAlignedBox[] solid = [.. level.CollisionBoxes, .. RaidBoxes(plan, surface), .. environment.Props.SelectMany(prop => BoxOf(prop, surface))];
-        (List<PropPlacement> plants, List<AxisAlignedBox> trunks) = Lands.Plant(mission, environment, solid, KeptClear(plan));
+        (List<PropPlacement> plants, List<AxisAlignedBox> trunks) = Lands.Plant(mission, environment, solid, KeptClear(plan, SoldierPlacement.Load(Path.Combine(directory, "characters.json"))));
         return new LevelData(mission, [.. solid, .. trunks], [.. level.Props, .. plants], level.Signs)
         {
             Environment = environment,
@@ -53,14 +54,17 @@ public static class OutpostAssets
         };
     }
 
-    /// <summary>Where nothing large grows: goals, the start, cameras and wherever the helicopter lands.</summary>
-    private static (Vector2 Place, float Meters)[] KeptClear(RaidPlan plan) =>
+    /// <summary>Where nothing large lies or grows: goals, the start, cameras, wherever the helicopter lands, and where guards stand, walk and come from.</summary>
+    private static (Vector2 Place, float Meters)[] KeptClear(RaidPlan plan, SoldierPlacement people) =>
     [
         (new Vector2(plan.Start[0], plan.Start[1]), 6f), .. plan.Arrival.Select(point => (new Vector2(point[0], point[1]), 6f)),
         .. plan.Steps.Select(step => (step.Place, step.Goal is RaidGoal.Hold or RaidGoal.Board ? 15f : 7f)), .. plan.Cameras.Select(post => (new Vector2(post[0], post[1]), 5f)),
         .. plan.Opening.SelectMany(shot => new[] { 0f, 0.3f, 0.6f }.Select(part =>
             (new Vector2(float.Lerp(shot.From[0], shot.To[0], part), float.Lerp(shot.From[2], shot.To[2], part)), 6f))),
-        (new Vector2(plan.ClosingFrom[0], plan.ClosingFrom[2]), 8f)
+        (new Vector2(plan.ClosingFrom[0], plan.ClosingFrom[2]), 8f),
+        .. plan.Reinforcements.Select(place => (new Vector2(place[0], place[1]), 3f)), .. people.Soldiers.Select(soldier => (new Vector2(soldier.Position[0], soldier.Position[1]), 3f)),
+        .. people.Soldiers.Where(soldier => soldier.Route is not null).SelectMany(soldier => soldier.Route!.Zip([.. soldier.Route!.Skip(1), soldier.Route![0]]))
+            .SelectMany(way => Enumerable.Range(0, 20).Select(i => (Vector2.Lerp(new Vector2(way.First[0], way.First[1]), new Vector2(way.Second[0], way.Second[1]), i / 20f), 2.4f)))
     ];
 
     /// <summary>What nobody walks through where the environment has put a vehicle.</summary>

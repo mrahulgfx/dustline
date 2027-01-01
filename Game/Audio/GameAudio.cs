@@ -21,6 +21,7 @@ internal sealed class GameAudio : IDisposable
     private readonly PlayerSettings? _settings;
     private bool _isPaused;
     private string _air = "wind";
+    private float _airVolume = 0.25f;
     private const float MenuVolume = 0.5f;
 
     /// <summary>Whether the menus have the tune from Google Flow. Without it they play the older one.</summary>
@@ -49,12 +50,13 @@ internal sealed class GameAudio : IDisposable
         string directory = Path.Combine(OutpostAssets.Root, "Audio");
         _sounds = session.Combat!.Sounds;
         _sounds.Rooms = session.Level.Environment.Rooms;
-        _air = session.Level.Environment switch
+        // Each about as far below the voices as the wind of the first mission. The rain may be heard a little more.
+        (_air, _airVolume) = session.Level.Environment switch
         {
-            { Rain: > 0f } => "rain",
-            { Snowfall: > 0f } => "air_snow",
-            { WaterMeters: > -1f and < 1f } => "air_coast",
-            _ => "wind"
+            { Rain: > 0f } => ("rain", 0.12f),
+            { Snowfall: > 0f } => ("air_snow", 0.25f),
+            { WaterMeters: > -1f and < 1f } => ("air_coast", 0.15f),
+            _ => ("wind", 0.25f)
         };
         // Runtime audio is distributed separately from the source checkout.
         _sounds.HasIndoorRifle = File.Exists(Path.Combine(directory, "flow_indoor.ogg"));
@@ -133,7 +135,7 @@ internal sealed class GameAudio : IDisposable
 
         _sounds.Pending.Clear();
         _shelter = Math.Clamp(_shelter + ((_sounds.Indoors(ear) ? 0.8f : -0.8f) * seconds), 0f, 1f);
-        if (_mixer.Update(seconds, _air, (_air == "wind" ? 0.25f : 0.5f) * (1f - (0.75f * _shelter))))
+        if (_mixer.Update(seconds, _air, _airVolume * (1f - (0.75f * _shelter))))
         {
             _mixer.Play("radio", 0.25f * SoundCues.Effects, 1f, default, default, 0f);
         }

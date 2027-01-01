@@ -1,3 +1,4 @@
+using System.Numerics;
 using Dustline.Engine.Animation;
 using Dustline.Engine.Resources.Models;
 using Dustline.Game.Characters.Soldiers;
@@ -32,7 +33,10 @@ public sealed record OutpostCharacters(List<LoadedModelAsset> Models, IReadOnlyL
         Parallel.Invoke(
             [() => models = LoadRifle(assetsRoot), () => AddGuardRifle(assetsRoot, gun.ModelId, guardGun),
                 .. people.Select((id, i) => (Action)(() =>
-                    bodies[i] = GlbModelLoader.LoadFromFile(Path.Combine(assetsRoot, "Models", "Characters", id + ".glb"), id)))]);
+                {
+                    LoadedModelAsset body = GlbModelLoader.LoadFromFile(Path.Combine(assetsRoot, "Models", "Characters", id + ".glb"), id);
+                    bodies[i] = id == "characters_arctic" ? Darker(body) : body;
+                }))]);
         Skeleton rifle = models[0].Skeleton!;
         models.AddRange(bodies);
         int guardRifle = models.Count;
@@ -66,6 +70,13 @@ public sealed record OutpostCharacters(List<LoadedModelAsset> Models, IReadOnlyL
                 new SoldierPlacement.Entry(first.ModelId, [0f, 0f], 0f, Unarmed: true))
         };
     }
+
+    /// <summary>White on snow in white haze cannot be made out at 20 meters, while its wearer sees the player well: so grey.</summary>
+    private static LoadedModelAsset Darker(LoadedModelAsset model) => new(model.AssetPath,
+        [.. model.LodLevels.Select(level => new ModelLodLevel(level.LodIndex, [.. level.Parts.Select(part => new ModelPrimitivePart(part.Name,
+            [.. part.Vertices], [.. part.Indices], part.Material with { BaseColorFactor = part.Material.BaseColorFactor * new Vector4(0.34f, 0.37f, 0.43f, 1f) }, part.LocalBounds)
+            { Influences = part.Influences })]))],
+        model.LocalBounds, model.EmbeddedTextures) { Skeleton = model.Skeleton };
 
     private static void AddGuardRifle(string root, string id, List<LoadedModelAsset> models)
     {

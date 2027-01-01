@@ -18,6 +18,8 @@ public sealed class NavigationGrid
     private const float ClearMeters = 1f;
     private const float SteepestRise = 0.9f;
     private const float WalkCheckMeters = 0.25f;
+    // As far as somebody needs to get away from what they lean on. Less than the thinnest wall and the room on both its sides.
+    private const float WalksOutMeters = 0.6f;
     private const int StraightenCells = 40;
     private const int SearchRings = 24;
     private const int Unvisited = -1;
@@ -82,13 +84,14 @@ public sealed class NavigationGrid
     /// <summary>Whether somebody can walk straight from one place to the other.</summary>
     public bool HasClearWalk(Vector2 from, Vector2 to)
     {
-        int steps = Math.Max(1, (int)MathF.Ceiling(Vector2.Distance(from, to) / WalkCheckMeters));
+        float distance = Vector2.Distance(from, to);
+        int steps = Math.Max(1, (int)MathF.Ceiling(distance / WalkCheckMeters));
         // Whoever already stands too close to something may walk out of it.
         bool isInside = IsBlocked(from);
         for (int i = 1; i <= steps; i++)
         {
             bool isHit = IsBlocked(Vector2.Lerp(from, to, (float)i / steps));
-            if (isHit && !isInside)
+            if (isHit && (!isInside || distance * i / steps > WalksOutMeters))
             {
                 return false;
             }

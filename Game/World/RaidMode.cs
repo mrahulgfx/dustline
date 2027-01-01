@@ -22,6 +22,7 @@ public sealed class RaidMode
     private readonly OutpostSession _session;
     private readonly GuardSquad _squad;
     private readonly RaidPlan _plan;
+    private readonly Vector2[]? _reinforcements;
     private readonly SetPieces? _pieces;
     private float _held;
     private float _standSeconds;
@@ -43,6 +44,7 @@ public sealed class RaidMode
         _session = session;
         _squad = squad;
         _plan = plan;
+        _reinforcements = plan.Reinforcements.Length > 0 ? [.. plan.Reinforcements.Select(place => new Vector2(place[0], place[1]))] : null;
         _pieces = pieces;
         Tell(plan.Radio);
     }
@@ -225,6 +227,11 @@ public sealed class RaidMode
             Tell(lines);
         }
 
+        if (step.Calls > 0)
+        {
+            SendAttackers(step.Calls);
+        }
+
         if (Current is not RaidPlan.Step next)
         {
             return;
@@ -256,21 +263,21 @@ public sealed class RaidMode
         if (_attacks < Attacks && _standSeconds >= FirstAttackSeconds + (_attacks * NextAttackSeconds))
         {
             _attacks++;
-            SendAttackers();
+            SendAttackers(AttackersAtOnce);
         }
 
         _pieces?.SpinUp(_held / step.Seconds);
         return _held >= step.Seconds;
     }
 
-    private void SendAttackers()
+    private void SendAttackers(int count)
     {
         // The reserves first, then those who lie where nobody looks.
         Vector3 eye = _squad.PlayerEye;
         Guard[] free = [.. _squad.Guards.Where(guard => !guard.Body.IsAlive)
             .OrderBy(guard => guard.Body.IsPresent && _squad.World.IsLineClear(eye, guard.Body.Feet + new Vector3(0f, 0.6f, 0f)))
-            .ThenBy(guard => guard.Body.IsPresent).Take(AttackersAtOnce)];
-        Vector2[] places = WaveMode.ChoosePlaces(_squad, _session.Player.Position, free.Length, isTaken: true);
+            .ThenBy(guard => guard.Body.IsPresent).Take(count)];
+        Vector2[] places = WaveMode.ChoosePlaces(_squad, _session.Player.Position, free.Length, isTaken: true, _reinforcements);
         for (int i = 0; i < places.Length; i++)
         {
             free[i].Hunt(_squad, places[i], _squad.Roll() * MathF.Tau);
