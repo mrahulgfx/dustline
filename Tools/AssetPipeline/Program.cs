@@ -34,7 +34,8 @@ internal static class Program
         "talk9_8_2", "talk9_8_3", "talk9_8_4", "talk9_8_5", "music_menu",
         "boom0", "boom1", "beep", "rotor", "camera_off", "engine", "skid", "land", "spotted",
         "cover", "belt", "ak0", "ak1", "ak2", "eagle0", "eagle1", "eagle2", "lmg0", "lmg1", "lmg2",
-        "air_snow", "air_coast", "step_snow0", "step_snow1", "step_snow2", "step_snow3", "step_snow4", "step_snow5"
+        "air_snow", "air_coast", "step_snow0", "step_snow1", "step_snow2", "step_snow3", "step_snow4", "step_snow5",
+        "pin", "flash", "bounce0", "bounce1", "say_frag0"
     ];
 
     private static readonly string[] BriefingAudio =
@@ -73,7 +74,7 @@ internal static class Program
         new(null, "Audio/flow_indoor.ogg", "Audio", "Google Flow, indoor rifle report"),
 
         // Required attribution & credits
-        new("CREDITS.txt", "CREDITS.txt", "Credits", "CC-BY-4.0 / CC0 / SIL-OFL-1.1 attribution ledger"),
+        new(null, "CREDITS.txt", "Credits", "CC-BY-4.0 / CC0 / SIL-OFL-1.1 attribution ledger"),
 
         // Letters of the HUD and the menus
         new("fonts/Rajdhani-Bold.ttf", "Fonts/Rajdhani-Bold.ttf", "Font", "SIL-OFL-1.1 Rajdhani by Indian Type Foundry"),
@@ -139,6 +140,9 @@ internal static class Program
         new("models/charge.glb", "Models/Props/charge.glb", "Prop", "Original Dustline demolition charge"),
         new("models/cctv.glb", "Models/Props/cctv.glb", "Prop", "Original Dustline security camera"),
         new("models/crate.glb", "Models/Props/crate.glb", "Prop", "Original Dustline tactical weapon case"),
+        new("models/medkit.glb", "Models/Props/medkit.glb", "Prop", "Original Dustline medical bag"),
+        new("models/nade_frag.glb", "Models/Props/nade_frag.glb", "Prop", "Original Dustline hand grenade"),
+        new("models/nade_flash.glb", "Models/Props/nade_flash.glb", "Prop", "Original Dustline flashbang"),
         new("models/terminal.glb", "Models/Props/terminal.glb", "Prop", "Original Dustline command terminal"),
 
         // Rocks and desert vegetation

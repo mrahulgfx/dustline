@@ -62,7 +62,7 @@ public static class OutpostAssets
         .. plan.Opening.SelectMany(shot => new[] { 0f, 0.3f, 0.6f }.Select(part =>
             (new Vector2(float.Lerp(shot.From[0], shot.To[0], part), float.Lerp(shot.From[2], shot.To[2], part)), 6f))),
         (new Vector2(plan.ClosingFrom[0], plan.ClosingFrom[2]), 8f),
-        .. plan.Reinforcements.Select(place => (new Vector2(place[0], place[1]), 3f)), .. people.Soldiers.Select(soldier => (new Vector2(soldier.Position[0], soldier.Position[1]), 3f)),
+        .. plan.Crates.Select(post => (new Vector2(post[0], post[1]), 3.5f)), .. plan.Reinforcements.Select(place => (new Vector2(place[0], place[1]), 3f)), .. people.Soldiers.Select(soldier => (new Vector2(soldier.Position[0], soldier.Position[1]), 3f)),
         .. people.Soldiers.Where(soldier => soldier.Route is not null).SelectMany(soldier => soldier.Route!.Zip([.. soldier.Route!.Skip(1), soldier.Route![0]]))
             .SelectMany(way => Enumerable.Range(0, 20).Select(i => (Vector2.Lerp(new Vector2(way.First[0], way.First[1]), new Vector2(way.Second[0], way.Second[1]), i / 20f), 2.4f)))
     ];
@@ -100,7 +100,8 @@ public static class OutpostAssets
                 new Vector3(TruckHalfWidthMeters, TruckHeightMeters / 2f, TruckHalfLengthMeters), post[2])),
             .. plan.Tables.Select(table => Around(table, new Vector3(0.7f, EnvironmentMeshBuilder.TableHeightMeters / 2f, 0.4f))),
             .. plan.Cameras.Select(post => Around(post, new Vector3(0.17f, 2.05f, 0.17f))),
-            .. plan.Computers.Select(post => Around(post, new Vector3(0.45f, 0.95f, 0.45f)))];
+            .. plan.Computers.Select(post => Around(post, new Vector3(0.45f, 0.95f, 0.45f))),
+            .. plan.Crates.Select(post => Turned(new Vector3(post[0], ground.HeightAt(new Vector2(post[0], post[1])), post[1]), new Vector3(0.65f, 0.33f, 0.44f), post[2]))];
     }
 
     /// <summary>Indexes the walkable desert ground.</summary>
@@ -136,7 +137,7 @@ public static class OutpostAssets
         TerrainSurface ground = IndexGround(level);
         IEnumerable<PropPlacement> Posts(string id, float[][] posts) => posts.Select(post =>
             new PropPlacement(id, new Vector3(post[0], ground.HeightAt(new Vector2(post[0], post[1])), post[1]), 1f, float.DegreesToRadians(post[2])));
-        foreach (var group in PlaceProps(level).Concat(Posts("cctv", plan.Cameras)).Concat(Posts("terminal", plan.Computers)).GroupBy(p => p.ModelId == "grass_bermuda_01" ? "grass" : p.ModelId))
+        foreach (var group in PlaceProps(level).Concat(Posts("cctv", plan.Cameras)).Concat(Posts("terminal", plan.Computers)).Concat(Posts("crate", plan.Crates)).GroupBy(p => p.ModelId == "grass_bermuda_01" ? "grass" : p.ModelId))
         {
             if (!paths.TryGetValue(group.Key, out string? path))
             {

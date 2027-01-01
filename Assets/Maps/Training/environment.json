@@ -1,0 +1,34 @@
+{
+  // Bearing clockwise from north (-Z); height above the horizon.
+  "sunAzimuthDegrees": 137.6,
+  "sunElevationDegrees": 51.4,
+  "hazeDistanceMeters": 150,
+
+  // The roadblock in the southern pass stands on this line.
+  "playableHalfExtentMeters": 41,
+
+  // Points are [x, z]. The first road leaves through the south gate and the pass.
+  "roads": [
+    { "halfWidthMeters": 2.6, "points": [[0, -19], [0, 30], [1.4, 34], [3, 39], [6, 45], [11, 51], [20, 55.5], [36, 58]] },
+    { "halfWidthMeters": 1.7, "points": [[0, -11.5], [9, -12.6], [15, -14.9], [24, -13.6], [30, -11.5], [40, -11.5]] },
+    { "halfWidthMeters": 1.5, "points": [[0, 13.2], [-13, 13], [-13, 9.6]] },
+    { "halfWidthMeters": 1.5, "points": [[0, -7], [-13, -7], [-13, -9.4]] },
+    { "halfWidthMeters": 1.5, "points": [[0, 15.8], [13, 15.8]] },
+    { "halfWidthMeters": 1.7, "points": [[0, -5], [6, -5]] },
+    { "halfWidthMeters": 1.5, "points": [[17, -14.5], [17, -17.4]] }
+  ],
+
+  "rooms": [
+    { "min": [-19.5, -0.1, 0.5], "max": [-6.5, 3.5, 9.5], "lamps": [[-13, 3.2, 2.15], [-13, 3.2, 5], [-13, 3.2, 7.85]] },
+    { "min": [-19, -0.1, -18.5], "max": [-7, 3.5, -9.5], "lamps": [[-13, 3.2, -16.85], [-13, 3.2, -14], [-13, 3.2, -11.15]] },
+    { "min": [11, -0.1, -24.5], "max": [23, 3.5, -17.5], "lamps": [[17, 3.2, -23.85], [17, 3.2, -21], [17, 3.2, -18.15]] },
+    // The headquarters of the briefing, deep under the outpost.
+    { "min": [-6.6, -14.1, -5.1], "max": [6.6, -10.4, 5.1], "lamps": [[0, -11.75, -0.6], [-4.6, -11.4, -2.4], [4.6, -11.4, -2.4], [-4.6, -11.4, 2.5], [4.6, -11.4, 2.5], [0.7, -11.4, 3.1]], "hasWhiteLight": true }
+  ],
+
+  "props": [
+    { "modelId": "concrete_road_barrier", "x": 1.6, "z": 41.8, "scale": 1.69, "yawDegrees": 4 },
+    { "modelId": "concrete_road_barrier", "x": 4.5, "z": 42.3, "scale": 1.69, "yawDegrees": -7 },
+    { "modelId": "concrete_road_barrier", "x": 7.3, "z": 41.7, "scale": 1.69, "yawDegrees": 3 }
+  ]
+}

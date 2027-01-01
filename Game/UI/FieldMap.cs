@@ -47,6 +47,15 @@ internal static class FieldMap
             canvas.Turned(OverlayKind.Triangle, at + (new Vector2(MathF.Sin(yaw), MathF.Cos(yaw)) * 6f), new Vector2(6f, 6f), MathF.PI - yaw, works ? Watching : Palette.Dim);
         }
 
+        if (session.Crates is SupplyCrates crates)
+        {
+            foreach (ref readonly Vector2 place in crates.Full)
+            {
+                canvas.Turned(OverlayKind.Shape, OnMap(place), new Vector2(7f), 0f, Dark);
+                canvas.Turned(OverlayKind.Shape, OnMap(place), new Vector2(5f), 0f, Radar.Supply);
+            }
+        }
+
         for (int i = 0; i < session.Squad!.Guards.Length; i++)
         {
             Guard guard = session.Squad.Guards[i];

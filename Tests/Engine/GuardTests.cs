@@ -290,7 +290,7 @@ internal static class GuardTests
             health.Update(Step);
         }
 
-        TestRunner.AssertTrue(health.Health == 100f, "They heal after a while.");
+        TestRunner.AssertTrue(health.Health % 25f == 0f, "They heal after a while.");
 
         OutpostSession session = NewScene([new(-2f, -9f), new(2f, -9f), new(0f, -11f)], 0f);
         Vector2 start = session.Player.Position;

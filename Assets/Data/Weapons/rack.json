@@ -1,7 +1,7 @@
 {
-  // Every gun of the player in the order of the keys 1 to 6. The waves hand out the whole rack.
+  // Every gun of the player in the order of the keys 1 to 6. Those not carried are found in supply crates, in this order.
   // The remaining weapon files are available for the editor.
   "guns": ["m4a1", "eagle", "mp5", "m110", "m1014", "saker"],
   // What the player carries into a mission.
-  "carried": ["m4a1", "eagle", "mp5"]
+  "carried": ["m4a1", "eagle"]
 }

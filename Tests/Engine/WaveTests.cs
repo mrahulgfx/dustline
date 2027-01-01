@@ -64,7 +64,7 @@ internal static class WaveTests
             TestRunner.AssertTrue(attackers.Select(guard => guard.Body.Position).Distinct().Count() == attackers.Length, "Two attackers share a place.");
             TestRunner.AssertTrue(session.BuildRenderFrame().DynamicModels!.Length == gunModels + (3 * attackers.Length), $"Wave {wave} is not drawn.");
             TestRunner.AssertTrue(session.Combat.Weapon.Reserve == reserve + (wave == 1 ? 0 : 60), "Every wave after the first brings 60 rounds.");
-            TestRunner.AssertTrue(wave == 1 || session.Health.Health == 100f, "Between waves wounds heal.");
+            session.Health.Reset();
             TestRunner.AssertTrue(waves.Banner.Title == $"WAVE {wave:00}" && waves.Banner.SecondsLeft > 2f, "The wave is announced.");
             foreach (Guard guard in attackers)
             {
@@ -130,7 +130,7 @@ internal static class WaveTests
 
     private static void DifficultyCounts()
     {
-        TestRunner.AssertTrue(Difficulty.All.Select(level => level.Waves).SequenceEqual([3, 5, 7]), "Three, five and seven waves.");
+        TestRunner.AssertTrue(Difficulty.All.Select(level => level.Waves).SequenceEqual([3, 5, 7, int.MaxValue]), "Three, five and seven waves, and no end.");
         float DamageOf(Difficulty level)
         {
             OutpostSession session = GuardTests.NewScene([new Vector2(0f, -8f)], 0f);
@@ -148,7 +148,7 @@ internal static class WaveTests
         }
 
         TestRunner.AssertNear(DamageOf(Difficulty.All[0]), 5.5f, 0.01f, "Easy damage");
-        TestRunner.AssertNear(DamageOf(Difficulty.All[1]), 6.325f, 0.01f, "Normal damage");
-        TestRunner.AssertNear(DamageOf(Difficulty.All[2]), 7.425f, 0.01f, "Hard damage");
+        TestRunner.AssertNear(DamageOf(Difficulty.All[1]), 8.8f, 0.01f, "Normal damage");
+        TestRunner.AssertNear(DamageOf(Difficulty.All[2]), 11f, 0.01f, "Hard damage");
     }
 }

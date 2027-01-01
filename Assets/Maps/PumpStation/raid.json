@@ -122,6 +122,11 @@
   "line": "Night infiltration",
   "level": "pump",
   "start": [6, 62, 100],
+  "crates": [
+    [54.5, 46.0, 0],
+    [84.0, 47.0, 0],
+    [74.0, 67.0, 180]
+  ],
   "reinforcements": [
     [60.1, 74.0],
     [80.1, 94.0],

@@ -122,6 +122,11 @@
   "line": "Prisoner rescue and combat",
   "level": "quarry",
   "start": [78, -22, 285],
+  "crates": [
+    [28.0, 26.0, 0],
+    [-73.5, 19.5, 180],
+    [-14.5, 58.0, 0]
+  ],
   "reinforcements": [
     [-92.5, 24.1],
     [-73.2, 29.3],

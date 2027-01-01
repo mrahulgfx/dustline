@@ -106,7 +106,7 @@ public sealed class OutpostSession
     public SecurityCameras? Cameras => _pieces?.Cameras;
 
     /// <summary>What the raid asks for.</summary>
-    public RaidPlan RaidPlan => _raidPlan ??= RaidPlan.Load(OutpostAssets.Root, RaidPlan.Missions.Contains(Level.Name) ? Level.Name : RaidPlan.Missions[0]);
+    public RaidPlan RaidPlan => _raidPlan ??= RaidPlan.Load(OutpostAssets.Root, RaidPlan.IsKnown(Level.Name) ? Level.Name : RaidPlan.Missions[0]);
 
     /// <summary>Null while it is undecided, true once the raid is done or the outpost held, false once the player fell.</summary>
     public bool? Outcome { get; private set; }
@@ -201,7 +201,12 @@ public sealed class OutpostSession
         }
 
         _pieces?.Update(deltaSeconds, this);
-        if (Raid is { IsWon: true } && ShowsScenes && !_hasLeft)
+        if (!isInFilm)
+        {
+            _pieces?.Act(input, deltaSeconds, this);
+        }
+
+        if (Raid is { IsWon: true } && ShowsScenes && !_hasLeft && RaidPlan.Headquarters is not null)
         {
             _hasLeft = true;
             Scene = RaidScene.Closing(RaidPlan);
@@ -254,7 +259,7 @@ public sealed class OutpostSession
         Raid = new RaidMode(this, Squad, RaidPlan, _pieces);
         Combat!.Equip(hasWholeRack: false);
         Restart();
-        Scene = hasOpening && ShowsScenes ? RaidScene.Opening(RaidPlan, _cast) : null;
+        Scene = hasOpening && ShowsScenes && RaidPlan.Headquarters is not null ? RaidScene.Opening(RaidPlan, _cast) : null;
         if (Scene is not null)
         {
             // The first picture may be drawn before the first step.
@@ -268,7 +273,7 @@ public sealed class OutpostSession
         Squad!.Difficulty = difficulty;
         Waves = new WaveMode(this, Squad, difficulty.Waves);
         Raid = null;
-        Combat!.Equip(hasWholeRack: true);
+        Combat!.Equip(hasWholeRack: false);
         Restart();
     }
 
@@ -310,6 +315,26 @@ public sealed class OutpostSession
 
         RefreshModels();
     }
+
+    /// <summary>What lies or flies about has changed.</summary>
+    internal void ShowPieces()
+    {
+        _pieces?.Show();
+        RefreshModels();
+    }
+
+    /// <summary>Between two waves every crate is filled.</summary>
+    internal void Refill()
+    {
+        _pieces?.Refill();
+        RefreshModels();
+    }
+
+    /// <summary>Hand grenades and flashbangs, or null where there are none.</summary>
+    public Grenades? Grenades => _pieces?.Grenades;
+
+    /// <summary>Crates to search, or null where there are none.</summary>
+    public SupplyCrates? Crates => _pieces?.Crates;
 
     /// <summary>Collects what is drawn after somebody has come or gone.</summary>
     internal void RefreshModels()

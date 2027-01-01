@@ -35,6 +35,9 @@ public sealed class PlayerSettings
     /// <summary>A difficulty has been chosen, so the menu does not ask again.</summary>
     public bool HasChosenLevel { get; set; }
 
+    /// <summary>The farthest the player has got in the waves.</summary>
+    public int BestWave { get; set; }
+
     [System.Text.Json.Serialization.JsonIgnore]
     public Difficulty Difficulty => Difficulty.All[Level];
 

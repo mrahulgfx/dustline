@@ -183,6 +183,13 @@ public sealed class CombatEffects
         Kind = EffectKind.Smoke, Position = at, Velocity = (Scatter() * 0.35f) + new Vector3(0.25f, rise, 0.1f), Color = color, Size = size, Growth = 0.6f, Span = 2.6f
     });
 
+    /// <summary>The light of a flashbang and a little smoke.</summary>
+    public void Flashbang(Vector3 at)
+    {
+        Add(new Particle { Kind = EffectKind.Glow, Position = at, Color = new(7f, 7f, 7.5f, 1f), Size = 2.2f, Growth = 12f, Span = 0.16f });
+        Plume(at, new Vector4(0.7f, 0.7f, 0.7f, 0.4f), 0.6f, 0.7f);
+    }
+
     /// <summary>A flicker of fire.</summary>
     public void Flame(Vector3 at, float size) => Add(new Particle
     {

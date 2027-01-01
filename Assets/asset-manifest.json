@@ -1,6 +1,6 @@
 {
   "profile": "Dustline missions 1 to 5",
-  "totalBytes": 589540470,
+  "totalBytes": 592316921,
   "assets": [
     {
       "path": "Audio/wind.ogg",
@@ -973,6 +973,41 @@
       "category": "Audio",
       "sizeBytes": 8099,
       "sha256": "0605d3ecbf6133fadfa10ed0dcaeacf1ad0e6ef516b4aa707c5b88aac017b856",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/pin.ogg",
+      "category": "Audio",
+      "sizeBytes": 14207,
+      "sha256": "97e38f80d9592bc2e603aa625b5937b873531fcc65c7ba956237ba300fb7cf43",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/flash.ogg",
+      "category": "Audio",
+      "sizeBytes": 20920,
+      "sha256": "2422a141a15654de67387b452c8653faf06d2bd34779db1984d9bc3e962b555f",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/bounce0.ogg",
+      "category": "Audio",
+      "sizeBytes": 6656,
+      "sha256": "63caff6a6fefdef2ecf4ec73567a0f7e5cff59f00ac45870e6e8f75853ccb0e4",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/bounce1.ogg",
+      "category": "Audio",
+      "sizeBytes": 5948,
+      "sha256": "4c4c66b9b94347dd347b2ee65a3b733453e0dac1fc14a22ad91f075362a138b1",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/say_frag0.ogg",
+      "category": "Audio",
+      "sizeBytes": 18312,
+      "sha256": "824a5567640d40c13a6a98f41fd66fb8673d6640bcc3b7690f06bc57f48cf4f2",
       "attribution": "Approved Dustline gameplay and radio audio"
     },
     {
@@ -1996,6 +2031,27 @@
       "sizeBytes": 2143892,
       "sha256": "f377a19e46ac5bc82b40330520d20f40af0f3a5958ebc4d26bfd6e3bca40ae02",
       "attribution": "Original Dustline tactical weapon case"
+    },
+    {
+      "path": "Models/Props/medkit.glb",
+      "category": "Prop",
+      "sizeBytes": 2316700,
+      "sha256": "6e3c4befaf047d5883f03daa78fa0466d2ff54414b25434b0f8ae4836d8072ee",
+      "attribution": "Original Dustline medical bag"
+    },
+    {
+      "path": "Models/Props/nade_frag.glb",
+      "category": "Prop",
+      "sizeBytes": 209976,
+      "sha256": "53b8b05869bbd0807735d4a1bafd692964c4d7592d3bfb5632fb2680dc0c6289",
+      "attribution": "Original Dustline hand grenade"
+    },
+    {
+      "path": "Models/Props/nade_flash.glb",
+      "category": "Prop",
+      "sizeBytes": 183732,
+      "sha256": "1b68b059f9f17abeba6b71c359af5e577cc63f6e79961d33dff6d7568920fa97",
+      "attribution": "Original Dustline flashbang"
     },
     {
       "path": "Models/Props/terminal.glb",

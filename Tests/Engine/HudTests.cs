@@ -396,7 +396,7 @@ internal static class HudTests
             TestRunner.AssertNear(kept.View, 89f, 0.01f, "Field of view kept in the file");
             File.WriteAllText(path, "{\"View\": 900, \"Mouse\": -3, \"Level\": 77}");
             kept = PlayerSettings.Load(path);
-            TestRunner.AssertTrue(kept is { View: 90f, Mouse: 0.3f, Level: 2 }, "Odd values fall back into their range.");
+            TestRunner.AssertTrue(kept is { View: 90f, Mouse: 0.3f, Level: 3 }, "Odd values fall back into their range.");
             File.WriteAllText(path, "nonsense");
             TestRunner.AssertTrue(PlayerSettings.Load(path) is { View: 67f, Volume: 80f }, "A broken file gives the usual values.");
         }

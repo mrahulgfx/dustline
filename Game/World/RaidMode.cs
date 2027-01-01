@@ -103,6 +103,9 @@ public sealed class RaidMode
         bool isDone = step.Goal switch
         {
             RaidGoal.Reach => isThere,
+            RaidGoal.Supply => _session.Crates is { Opened: > 0 },
+            RaidGoal.Throw => _session.Grenades is { Used: > 0 },
+            RaidGoal.Clear => IsClear(step),
             RaidGoal.Hold => Hold(step, isThere, deltaSeconds),
             RaidGoal.Destroy => Destroy(step, isThere && input.UsePressed),
             RaidGoal.Computer => Type(step, isThere && input.UsePressed, deltaSeconds),
@@ -244,6 +247,19 @@ public sealed class RaidMode
         }
 
         _session.RefreshModels();
+    }
+
+    private bool IsClear(RaidPlan.Step step)
+    {
+        foreach (Guard guard in _squad.Guards)
+        {
+            if (guard.Body.IsAlive && Vector2.Distance(guard.Body.Position, step.Place) < step.RadiusMeters)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private bool IsInView(RaidPlan.Step step)

@@ -60,6 +60,7 @@ internal static class Hud
         Radar.Draw(canvas, new Vector2(Edge + Radar.Radius), session);
         DrawHealth(canvas, session.Health, session.Player.IsCrouched);
         DrawGun(canvas, combat);
+        DrawGrenades(canvas, session.Grenades, session.Squad!.PlayerEye, camera);
         DrawCarried(canvas, combat);
         DrawNotices(canvas, session);
         DrawCrosshair(canvas, session.Player, combat);
@@ -154,7 +155,15 @@ internal static class Hud
         line.TryWrite($"{waves.Alive} {(waves.Alive == 1 ? "HOSTILE" : "HOSTILES")}", out int length);
         float right = canvas.Width - Edge;
         float width = canvas.Text(right, Edge, TextStyle.Small, line[..length], Palette.White, TextAlign.Right, hasShadow: true);
-        line.TryWrite($"WAVE {Math.Max(1, waves.Wave):00} / {waves.Waves:00}", out length);
+        if (waves.IsEndless)
+        {
+            line.TryWrite($"WAVE {Math.Max(1, waves.Wave):00}", out length);
+        }
+        else
+        {
+            line.TryWrite($"WAVE {Math.Max(1, waves.Wave):00} / {waves.Waves:00}", out length);
+        }
+
         canvas.Text(right - width - 16f, Edge, TextStyle.Small, line[..length], Palette.Gold, TextAlign.Right, hasShadow: true);
     }
 
@@ -266,6 +275,39 @@ internal static class Hud
 
         // Always white: the screen itself turns red with the wounds.
         Number(canvas, beside, bar - 2f - canvas.LineHeight(TextStyle.Item), TextStyle.Item, (int)MathF.Ceiling(health.Health), Palette.White, TextAlign.Left);
+    }
+
+    /// <summary>What can be thrown, beside the health, and a warning when a live one lies near.</summary>
+    private static void DrawGrenades(Canvas canvas, Grenades? grenades, Vector3 eye, FirstPersonCamera camera)
+    {
+        if (grenades is null)
+        {
+            return;
+        }
+
+        float x = Edge + 232f;
+        float y = canvas.Height - Edge - canvas.LineHeight(TextStyle.Strong);
+        Count(canvas, x, y, "G", grenades.Frags);
+        Count(canvas, x + 52f, y, "F", grenades.Flashes);
+        if (grenades.Nearest(eye, 6.5f) is Vector3 near)
+        {
+            Vector3 to = near - camera.WorldPosition;
+            float side = MathF.Atan2(Vector3.Dot(to, Vector3.Normalize(Vector3.Cross(camera.Forward3D, Vector3.UnitY))), Vector3.Dot(to, camera.Forward3D));
+            canvas.Text((canvas.Width / 2f) + (MathF.Sin(side) * canvas.Height * 0.2f), (canvas.Height / 2f) - (MathF.Cos(side) * canvas.Height * 0.2f),
+                TextStyle.Strong, "GRENADE", Palette.Tomato, TextAlign.Middle, 1.5f, hasShadow: true);
+        }
+
+        if (grenades.Dazzle > 0f)
+        {
+            canvas.Box(0f, 0f, canvas.Width, canvas.Height, Vector4.One.Faded(MathF.Min(1f, grenades.Dazzle * 1.25f)));
+        }
+
+        static void Count(Canvas canvas, float right, float y, string key, int count)
+        {
+            Vector4 tone = count > 0 ? Palette.White : Palette.White.Faded(0.35f);
+            float width = canvas.Text(right, y, TextStyle.Strong, key, Palette.Gold.Faded(count > 0 ? 1f : 0.35f), TextAlign.Right, hasShadow: true);
+            Number(canvas, right - width - 6f, y, TextStyle.Strong, count, tone, TextAlign.Right);
+        }
     }
 
     /// <summary>The gun in the hands: its picture, its name, what is loaded and what is left.</summary>
@@ -438,6 +480,10 @@ internal static class Hud
         else if (session.Raid is { Prompt.Length: > 0 } raid)
         {
             note = raid.Prompt;
+        }
+        else if (session.Crates is { Note.Length: > 0 } crates)
+        {
+            note = crates.Note;
         }
         else if (session.Waves is { UntilNext: > 0f, Wave: > 0 } waves)
         {

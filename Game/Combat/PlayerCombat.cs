@@ -239,6 +239,33 @@ public sealed class PlayerCombat
         }
     }
 
+    /// <summary>The next gun of the rack that the player does not have yet, and rounds for all they have.</summary>
+    /// <returns>The name of the new gun, or null if they have them all.</returns>
+    internal string? Resupply()
+    {
+        int found = Array.IndexOf(_isOwned, false);
+        for (int i = 0; i < _weapons.Length; i++)
+        {
+            if (_isOwned[i])
+            {
+                _weapons[i].AddReserve(_weapons[i].Definition.ResupplyRounds);
+            }
+        }
+
+        if (found < 0)
+        {
+            return null;
+        }
+
+        _isOwned[found] = true;
+        // The strip of guns shows what has come.
+        SinceChange = 0f;
+        return _weapons[found].Definition.Label;
+    }
+
+    /// <summary>A hand leaves the gun for a throw, and it comes up again from below.</summary>
+    internal void LowerForThrow() => _low = 1f;
+
     /// <summary>Whether the player has the gun with this place in the rack.</summary>
     public bool Owns(int slot) => slot >= 0 && slot < _isOwned.Length && _isOwned[slot];
 

@@ -31,6 +31,8 @@
   // [x, z, degrees]. Cameras: 0 looks towards +Z. None sees the gate where the player starts. Computers: at 0 the screen faces +Z.
   "cameras": [[3, 12, 200], [-5.6, -5.4, 60], [8, -12, -34]],
   "computers": [[-18.35, -13.6, 90]],
+  // Supply crates: a gun the player does not have yet, rounds, grenades and bandages. They fill up again between waves.
+  "crates": [[-18.0, 7.0, 180], [-17.0, -17.0, 90], [21.0, -23.0, 0]],
 
   // The briefing at the headquarters, a room deep under the outpost (Assets/Maps/Headquarters, built by Tools/headquarters.py).
   // Places are the room's own, from the middle of its floor. Every picture has one line, and "speaker" counts the people from 0.

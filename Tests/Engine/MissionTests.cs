@@ -127,6 +127,17 @@ internal static class MissionTests
             }
         }
 
+        foreach (float[] post in plan.Crates)
+        {
+            var crate = new Vector2(post[0], post[1]);
+            Vector2 beside = grid.FindFree(crate);
+            grid.FindRoute(session.Player.Position, beside, corners);
+            if (Vector2.Distance(crate, beside) > SupplyCrates.ReachMeters - 0.3f || corners.Count == 0 || Vector2.Distance(corners[^1], beside) > 1f)
+            {
+                wrong.Add($"the crate at {crate} cannot be opened from {beside}");
+            }
+        }
+
         foreach (float[] post in plan.Computers)
         {
             int there = session.CollisionWorld.Boxes.Count(box => box.Min.X < post[0] + 0.5f && box.Max.X > post[0] - 0.5f && box.Min.Z < post[1] + 0.5f && box.Max.Z > post[1] - 0.5f);

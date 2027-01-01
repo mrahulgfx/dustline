@@ -74,6 +74,7 @@ public sealed class Guard
 
     public void Reset()
     {
+        _dazed = 0f;
         Body.Reset();
         Audio.Reset();
         _health = Body.Health;
@@ -126,6 +127,13 @@ public sealed class Guard
         }
     }
 
+    private float _dazed;
+
+    /// <summary>Whether a flashbang has blinded them.</summary>
+    public bool IsDazed => _dazed > 0f;
+
+    internal void Daze(float seconds) => _dazed = MathF.Max(_dazed, seconds);
+
     /// <summary>The player got away: they comb the place where they last saw them.</summary>
     internal void LoseSight()
     {
@@ -152,6 +160,15 @@ public sealed class Guard
         if (Body.IsStaggering)
         {
             Body.Stagger(deltaSeconds, squad.World);
+            return;
+        }
+
+        if (IsDazed)
+        {
+            // Blind and deaf: they stand where they are, bent away from the light.
+            _dazed -= deltaSeconds;
+            Body.Halt(deltaSeconds, squad.World);
+            Body.Act(new SoldierMotion { Crouch = true }, deltaSeconds, squad.World);
             return;
         }
 

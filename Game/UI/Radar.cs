@@ -18,6 +18,8 @@ internal static class Radar
     private const float HighMeters = 1.6f;
     private static readonly Vector4 Ground = new(0.027f, 0.094f, 0.125f, 0.45f);
     private static readonly Vector4 Wall = new(0.36f, 0.416f, 0.44f, 0.75f);
+    /// <summary>Supply crates, here and on the map.</summary>
+    internal static readonly Vector4 Supply = new(0.36f, 0.86f, 0.52f, 1f);
     private static readonly Vector4 Rim = new(1f, 1f, 1f, 0.25f);
     private static readonly Vector4 Seen = new(1f, 0.604f, 0.478f, 1f);
     private static readonly Vector4 Fighting = new(1f, 0.333f, 0.204f, 1f);
@@ -69,6 +71,18 @@ internal static class Radar
                 float most = Radius - 7f;
                 at = at.Length() > most ? Vector2.Normalize(at) * most : at;
                 canvas.Disc(middle + at, 3f, guard.Alert == GuardAlert.Fight ? Fighting : Seen);
+            }
+        }
+
+        if (session.Crates is SupplyCrates crates)
+        {
+            // Supply crates that are still full, in green at the rim as well, so that nobody searches in vain.
+            foreach (ref readonly Vector2 place in crates.Full)
+            {
+                Vector2 at = OnRadar(place);
+                float most = Radius - 5f;
+                at = at.Length() > most ? Vector2.Normalize(at) * most : at;
+                canvas.Turned(OverlayKind.Shape, middle + at, new Vector2(2.6f), 0f, Supply);
             }
         }
 

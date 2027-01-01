@@ -16,6 +16,7 @@ public sealed class PlayerHealth
 
     private readonly Wound[] _wounds = new Wound[3];
     private int _nextWound;
+    private float _heals = Full;
 
     public float Health { get; private set; } = Full;
 
@@ -29,6 +30,8 @@ public sealed class PlayerHealth
     {
         Health = MathF.Max(0f, Health - damage);
         SecondsSinceHurt = 0f;
+        // Only up to the next quarter. For the rest it takes the bandages of a supply crate.
+        _heals = MathF.Min(_heals, MathF.Ceiling(Health / (Full / 4f)) * (Full / 4f));
         _wounds[_nextWound] = new Wound(from, 1f);
         _nextWound = (_nextWound + 1) % _wounds.Length;
     }
@@ -38,7 +41,7 @@ public sealed class PlayerHealth
         SecondsSinceHurt += deltaSeconds;
         if (IsAlive && SecondsSinceHurt > RecoversAfterSeconds)
         {
-            Health = MathF.Min(Full, Health + (RecoveryPerSecond * deltaSeconds));
+            Health = MathF.Min(_heals, Health + (RecoveryPerSecond * deltaSeconds));
         }
 
         foreach (ref Wound wound in _wounds.AsSpan())
@@ -49,7 +52,7 @@ public sealed class PlayerHealth
 
     public void Reset()
     {
-        Health = Full;
+        Health = _heals = Full;
         SecondsSinceHurt = float.MaxValue;
         Array.Clear(_wounds);
     }

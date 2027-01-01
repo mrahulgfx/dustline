@@ -479,6 +479,8 @@ internal static class RaidTests
     private static void AllocatesNothing()
     {
         OutpostSession session = RaidAt(5);
+        // On Easy nobody throws a grenade at whoever stays put: what flies has to be drawn, and that list costs a little.
+        session.Squad!.Difficulty = Difficulty.All[0];
         var ui = new GameUi(session, HudTests.Sheet.Value, new PlayerSettings());
         ui.Play();
         Stand(session, new Vector2(13f, -8f), Helicopter);
@@ -499,6 +501,8 @@ internal static class RaidTests
         // Past the first attack, and long enough for the code to be optimised.
         Frames(60 * 10);
         Thread.Sleep(900);
+        Frames(60 * 3);
+        Thread.Sleep(600);
         Frames(60 * 5);
         long allocated = Frames(60 * 8);
         TestRunner.AssertTrue(allocated == 0, $"Eight seconds of the last stand allocated {allocated} bytes.");

@@ -1,3 +1,4 @@
+using Dustline.Game.Configuration;
 using System.Numerics;
 using Dustline.Game.AI;
 
@@ -18,6 +19,7 @@ public sealed class WaveMode
     private const float NearestMeters = 13f;
     private const float NearMeters = 17f;
     private const float RoomMeters = 1.5f;
+    private const int GrowsAfterWave = 4;
     private const float SeenCountsMeters = 20f;
 
     private static readonly Vector2[] Places =
@@ -29,12 +31,14 @@ public sealed class WaveMode
 
     private readonly OutpostSession _session;
     private readonly GuardSquad _squad;
+    private readonly Difficulty _start;
     private float _wonSeconds;
 
     internal WaveMode(OutpostSession session, GuardSquad squad, int waves)
     {
         _session = session;
         _squad = squad;
+        _start = squad.Difficulty;
         Waves = waves;
         UntilNext = FirstAfterSeconds;
     }
@@ -47,6 +51,9 @@ public sealed class WaveMode
 
     /// <summary>Seconds until the next wave, or 0 while one is fought.</summary>
     public float UntilNext { get; private set; }
+
+    /// <summary>Whether it goes on until the player falls.</summary>
+    public bool IsEndless => Waves == int.MaxValue;
 
     /// <summary>Attackers still standing.</summary>
     public int Alive { get; private set; }
@@ -93,7 +100,7 @@ public sealed class WaveMode
         else if (before > 0)
         {
             UntilNext = NextAfterSeconds;
-            Banner = ("WAVE CLEARED", "", BannerSeconds);
+            Banner = ("WAVE CLEARED", "SUPPLY CRATES REFILLED NEXT WAVE", BannerSeconds);
         }
     }
 
@@ -103,10 +110,17 @@ public sealed class WaveMode
         {
             // Rounds come for the gun in hand.
             _session.Combat!.Weapon.AddReserve(_session.Combat.Weapon.Definition.ResupplyRounds);
-            _session.Health.Reset();
+            _session.Refill();
         }
 
         Wave++;
+        if (Wave > GrowsAfterWave)
+        {
+            // From here on there are no more of them at once, so each gets better.
+            float more = 1f + (MathF.Min(Wave - GrowsAfterWave, 20) * 0.04f);
+            _squad.Difficulty = _start with { Sharpness = _start.Sharpness * more, Damage = _start.Damage * more };
+        }
+
         Alive = 0;
         foreach (Vector2 place in ChoosePlaces(_squad, _session.Player.Position, Math.Min(CountFor(Wave), _squad.Guards.Length)))
         {

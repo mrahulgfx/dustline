@@ -22,7 +22,9 @@ public enum GameScreen
     Paused,
     Restart,
     Quit,
-    Result
+    Result,
+    /// <summary>How the story ends, after the last mission.</summary>
+    Ending
 }
 
 /// <summary>The pages of the menus: what is on each and where. What a choice does is up to <see cref="GameUi"/>.</summary>
@@ -50,13 +52,13 @@ internal sealed class GameMenu(OutpostSession first, PlayerSettings settings)
     private const float ItemGap = 10f;
     private const float ColumnWidth = 282f;
     private const float BindingHeight = 28f;
-    private const int BindingRows = 6;
+    private const int BindingRows = 7;
 
     // Only what works in this version.
     private static readonly (string Keys, string Action)[] Controls =
     [
         ("W A S D", "MOVE"), ("SHIFT", "WALK"), ("C", "CROUCH"), ("W C", "SLIDE"), ("SPACE", "JUMP"),
-        ("LMB", "FIRE"), ("RMB", "AIM"), ("R", "RELOAD"), ("1-6", "WEAPONS"), ("E", "USE"), ("M", "MAP"), ("ESC", "PAUSE")
+        ("LMB", "FIRE"), ("RMB", "AIM"), ("R", "RELOAD"), ("1-6", "WEAPONS"), ("E", "USE"), ("G", "GRENADE"), ("F", "FLASHBANG"), ("M", "MAP"), ("ESC", "PAUSE")
     ];
 
     // The licence of these models asks for these lines.
@@ -134,9 +136,12 @@ internal sealed class GameMenu(OutpostSession first, PlayerSettings settings)
             case GameScreen.Result:
                 DrawResult(canvas, left);
                 break;
+            case GameScreen.Ending:
+                DrawEnding(canvas);
+                break;
         }
 
-        Page.Hints(hasBack: screen != GameScreen.Result);
+        Page.Hints(hasBack: screen is not (GameScreen.Result or GameScreen.Ending));
     }
 
     // Opacity of the dark at 0, 18, 32, 46, 62 and 80 percent of the width.
@@ -172,7 +177,7 @@ internal sealed class GameMenu(OutpostSession first, PlayerSettings settings)
         (Icon Icon, string Label, MenuCommand Command)[] rows =
         [
             (Icon.Compass, "MISSIONS", MenuCommand.Missions), (Icon.Target, "WAVE MODE", MenuCommand.Waves),
-            (Icon.Gear, "SETTINGS", MenuCommand.Settings), (Icon.Exit, "QUIT TO DESKTOP", MenuCommand.AskExit)
+            (Icon.Star, "TRAINING", MenuCommand.Training), (Icon.Gear, "SETTINGS", MenuCommand.Settings), (Icon.Exit, "QUIT TO DESKTOP", MenuCommand.AskExit)
         ];
         float height = 169f + (rows.Length * (MenuPage.ItemHeight + ItemGap)) - ItemGap;
         float y = Page.Brand(left, (canvas.Height - height) / 2f);
@@ -227,7 +232,7 @@ internal sealed class GameMenu(OutpostSession first, PlayerSettings settings)
         float width = MenuPage.NotedItemWidth + 44f;
         float y = (canvas.Height - height - 58f) / 2f;
         Page.Panel(left, y, width, height);
-        ReadOnlySpan<Icon> icons = [Icon.Shield, Icon.Star, Icon.Target];
+        ReadOnlySpan<Icon> icons = [Icon.Shield, Icon.Star, Icon.Target, Icon.Compass];
         for (int i = 0; i < Difficulty.All.Count; i++)
         {
             Difficulty level = Difficulty.All[i];
@@ -306,7 +311,7 @@ internal sealed class GameMenu(OutpostSession first, PlayerSettings settings)
 
     private static string[] BriefOf(int waves) =>
     [
-        $"Defend the airfield checkpoint against {(waves switch { 3 => "three", 7 => "seven", _ => "five" })} enemy waves.",
+        $"Defend the airfield checkpoint against {(waves switch { 3 => "three", 7 => "seven", int.MaxValue => "endless", _ => "five" })} enemy waves.",
         "Use cover to recover health between firefights."
     ];
 
@@ -401,6 +406,41 @@ internal sealed class GameMenu(OutpostSession first, PlayerSettings settings)
         DrawControls(right + MenuPage.PanelPad, Page.Section(right + MenuPage.PanelPad, middle + 26f, MenuPage.RowWidth, "CONTROLS"), columns: 2);
     }
 
+    /// <summary>Seconds the ending has been up.</summary>
+    public float EndingSeconds { get; set; }
+
+    // The photograph from the case shows Kestrel's former squad, and on its back stands: ASK HALE.
+    private static readonly string[] EndingLines =
+    [
+        "Adrian laid the photograph on the table.", "He asked Hale only one question.", "", "\"How long have you known?\"", "",
+        "Hale did not look up.", "\"Since before the aircraft left the ground.\"", "",
+        "By morning, Operation Silent Horizon had been erased from every record.", "So had the name Kestrel."
+    ];
+
+    /// <summary>The last page of the story: line after line out of the dark, then what comes after it.</summary>
+    private void DrawEnding(Canvas canvas)
+    {
+        canvas.Box(0f, 0f, canvas.Width, canvas.Height, new Vector4(0f, 0f, 0f, 1f));
+        float row = canvas.LineHeight(TextStyle.Body) * 1.35f;
+        float middle = canvas.Width / 2f;
+        float y = canvas.Height * 0.17f;
+        for (int i = 0; i < EndingLines.Length; i++)
+        {
+            float shown = Math.Clamp((EndingSeconds - 0.8f - (i * 1.15f)) / 0.9f, 0f, 1f);
+            canvas.Text(middle, y, TextStyle.Body, EndingLines[i], (EndingLines[i].StartsWith('"') ? Palette.Gold : Palette.White).Faded(shown), TextAlign.Middle, 0f);
+            y += row;
+        }
+
+        float after = Math.Clamp((EndingSeconds - 1.6f - (EndingLines.Length * 1.15f)) / 0.9f, 0f, 1f);
+        y += row;
+        canvas.Text(middle, y, TextStyle.Large, "THE STORY ENDS HERE", Palette.White.Faded(after), TextAlign.Middle, 3f);
+        y += canvas.LineHeight(TextStyle.Large) + 12f;
+        canvas.Text(middle, y, TextStyle.Small, "Dustline is a pre-release. There are five missions and no more.", Palette.Pale.Faded(after), TextAlign.Middle, 0f);
+        y += row;
+        canvas.Text(middle, y, TextStyle.Small, "Wave Mode has no end. See how long you last.", Palette.Pale.Faded(after), TextAlign.Middle, 0f);
+        Page.Buttons(middle - 196f, y + (row * 1.6f), ("WAVE MODE", MenuCommand.Waves), ("QUIT TO TITLE", MenuCommand.ToTitle));
+    }
+
     private void DrawResult(Canvas canvas, float left)
     {
         bool isWon = Session.Outcome == true;
@@ -419,10 +459,15 @@ internal sealed class GameMenu(OutpostSession first, PlayerSettings settings)
             rows = [.. rows, ("OBJECTIVES", $"{raid.StepNumber} / {raid.StepCount}")];
         }
 
+        if (Session.Waves is not null)
+        {
+            rows = [.. rows, ("BEST WAVE", settings.BestWave.ToString(CultureInfo.InvariantCulture))];
+        }
+
         string[] outcome = isWon && Session.Raid is not null ? Session.RaidPlan.Outcome : [];
         float story = outcome.Length == 0 ? 0f : 14f + (outcome.Length * canvas.LineHeight(TextStyle.Body) * 1.1f);
         string tag = Session.Waves is null ? isWon ? "MISSION COMPLETE" : "MISSION FAILED" : isWon ? "OUTPOST SECURED" : "OUTPOST LOST";
-        string line = Session.Waves is WaveMode waves ? $"Wave {waves.Wave} / {waves.Waves}  •  {kills} eliminations" : Session.RaidPlan.Name;
+        string line = Session.Waves is WaveMode waves ? waves.IsEndless ? $"Wave {waves.Wave}  •  {kills} eliminations" : $"Wave {waves.Wave} / {waves.Waves}  •  {kills} eliminations" : Session.RaidPlan.Name;
         float height = 24f + canvas.LineHeight(TextStyle.Button) + 8f + canvas.LineHeight(TextStyle.Title) + 14f + (rows.Length * pair) + story + 24f + MenuPage.ButtonHeight + 28f;
         float y = (canvas.Height - height) / 2f;
         Page.Panel(left, y, inner + (2f * MenuPage.PanelPad), height);
@@ -441,6 +486,12 @@ internal sealed class GameMenu(OutpostSession first, PlayerSettings settings)
         if (outcome.Length > 0)
         {
             at = Page.Body(x, at + 14f, outcome);
+        }
+
+        if (isWon && Session.Raid is not null && Session.Level.Name == RaidPlan.Missions[^1])
+        {
+            Page.Buttons(x, at + 24f, ("CONTINUE", MenuCommand.Ending), ("QUIT TO TITLE", MenuCommand.ToTitle));
+            return;
         }
 
         int next = Array.IndexOf(RaidPlan.Missions, Session.Level.Name) + 1;

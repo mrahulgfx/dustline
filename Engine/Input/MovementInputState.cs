@@ -43,6 +43,12 @@ public readonly record struct MovementInputState(Vector2 MoveAxes, float TurnDel
     /// <summary>Whether the hand reached for something since the last step.</summary>
     public bool UsePressed { get; init; }
 
+    /// <summary>Throws a hand grenade.</summary>
+    public bool GrenadePressed { get; init; }
+
+    /// <summary>Throws a flashbang.</summary>
+    public bool FlashPressed { get; init; }
+
     /// <summary>Whether any key or button went down since the last step, which skips a film.</summary>
     public bool AnyPressed { get; init; }
 

@@ -7,6 +7,8 @@ public enum MenuCommand
 {
     None,
     Missions,
+    Training,
+    Ending,
     Raid,
     Waves,
     Settings,

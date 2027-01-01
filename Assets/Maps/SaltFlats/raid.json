@@ -122,6 +122,11 @@
   "line": "Long-range reconnaissance and sabotage",
   "level": "salt",
   "start": [-78, 4, 100],
+  "crates": [
+    [-40.5, -8.0, 0],
+    [48.0, -52.5, 90],
+    [74.5, -70.0, 0]
+  ],
   "reinforcements": [
     [81.2, -76.8],
     [95.4, -52.3],

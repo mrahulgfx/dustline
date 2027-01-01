@@ -208,10 +208,10 @@ public sealed class GameUi
             case GameScreen.Title:
                 Show(GameScreen.Exit);
                 break;
-            case GameScreen.Result:
+            case GameScreen.Result or GameScreen.Ending:
                 break;
             case GameScreen.Orders:
-                Show(GameScreen.Missions);
+                Show(WantedMission == RaidPlan.Training ? GameScreen.Title : GameScreen.Missions);
                 break;
             case GameScreen.Difficulty or GameScreen.Briefing or GameScreen.Missions:
                 Show(GameScreen.Title);
@@ -245,11 +245,21 @@ public sealed class GameUi
 
                 Show(GameScreen.Orders);
                 break;
+            case MenuCommand.Training:
+                Want(RaidPlan.Training);
+                Show(GameScreen.Orders);
+                break;
+            case MenuCommand.Ending:
+                _endingSince = _clock.Elapsed.TotalSeconds;
+                Show(GameScreen.Ending);
+                break;
             case MenuCommand.Waves:
+                // From the last page of the story too.
+                _home = GameScreen.Title;
                 // They are fought at the outpost.
                 Want(RaidPlan.Missions[0]);
-                // Asked once and then remembered. The step at the top of the page leads back to it.
-                Show(_settings.HasChosenLevel ? GameScreen.Briefing : GameScreen.Difficulty);
+                // Always asked, with the last answer lit up: one of them has no end, and nobody should miss it.
+                Show(GameScreen.Difficulty);
                 break;
             case MenuCommand.AskLevel:
                 Show(GameScreen.Difficulty);
@@ -269,7 +279,7 @@ public sealed class GameUi
                 else
                 {
                     // Whoever starts again has seen the place.
-                    _session.StartRaid(_settings.Difficulty, hasOpening: Screen == GameScreen.Orders);
+                    _session.StartRaid(_session.Level.Name == RaidPlan.Training ? Difficulty.All[0] : _settings.Difficulty, hasOpening: Screen == GameScreen.Orders);
                 }
 
                 Play();
@@ -307,6 +317,7 @@ public sealed class GameUi
     {
         if (IsPlaying && _session.Outcome is not null)
         {
+            KeepBestWave();
             Show(GameScreen.Result);
         }
 
@@ -328,6 +339,7 @@ public sealed class GameUi
         else
         {
             double now = _clock.Elapsed.TotalSeconds;
+            _menu.EndingSeconds = HasMotion ? (float)(now - _endingSince) : 1000f;
             _menu.Draw(_canvas, Screen, HasMotion ? (float)Math.Min(now - _drawnAt, 0.1) : 1f);
             _drawnAt = now;
         }
@@ -350,13 +362,27 @@ public sealed class GameUi
         }
     }
 
+    private double _endingSince;
+
+    private void KeepBestWave()
+    {
+        if (_session.Waves is WaveMode waves && waves.Wave > _settings.BestWave)
+        {
+            _settings.BestWave = waves.Wave;
+            if (_settingsPath is not null)
+            {
+                _settings.Save(_settingsPath);
+            }
+        }
+    }
+
     private const double LoadsAheadAfterSeconds = 0.25;
     private int _looksAt = -1;
     private double _looksSince;
 
     private void Want(string mission)
     {
-        if (!RaidPlan.Missions.Contains(_session.Level.Name))
+        if (!RaidPlan.IsKnown(_session.Level.Name))
         {
             // A level made for a check stays as it is.
             return;

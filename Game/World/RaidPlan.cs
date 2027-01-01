@@ -11,6 +11,15 @@ public enum RaidGoal
     /// <summary>Get there.</summary>
     Reach,
 
+    /// <summary>Open a supply crate.</summary>
+    Supply,
+
+    /// <summary>Throw something and let it go off.</summary>
+    Throw,
+
+    /// <summary>Nobody near the place is left standing.</summary>
+    Clear,
+
     /// <summary>Take what lies there.</summary>
     Take,
 
@@ -141,6 +150,9 @@ public sealed class RaidPlan
     /// <summary>Computers somebody can work at: [x, z, degrees]. At 0 the screen faces +Z.</summary>
     public float[][] Computers { get; init; } = [];
 
+    /// <summary>Supply crates, as [x, z, degrees].</summary>
+    public float[][] Crates { get; init; } = [];
+
     /// <summary>Where reinforcements come from, as [x, z]. Without any, the places of Outpost 07.</summary>
     public float[][] Reinforcements { get; init; } = [];
 
@@ -148,6 +160,12 @@ public sealed class RaidPlan
 
     /// <summary>Every mission in its order, by the name of its folder.</summary>
     public static readonly string[] Missions = ["Outpost07", "SaltFlats", "Quarry", "PumpStation", "Northgate"];
+
+    /// <summary>The training ground, which is not one of the missions.</summary>
+    public const string Training = "Training";
+
+    /// <summary>Whether a level of this name has a plan.</summary>
+    public static bool IsKnown(string mission) => mission == Training || Missions.Contains(mission);
 
     /// <summary>Loads the plan of a mission.</summary>
     public static RaidPlan Load(string assetsRoot, string mission = "Outpost07") =>
@@ -180,14 +198,14 @@ public sealed class RaidPlan
 
             static bool IsPost(float[]? post) => post?.Length == 3 && post.All(float.IsFinite);
             Require(IsPost(plan.Start), nameof(Start), "The start needs [x, z, degrees].");
-            Require(plan.Cameras.All(IsPost) && plan.Computers.All(IsPost) && plan.Trucks.All(IsPost), nameof(Cameras), "Cameras, computers and trucks need [x, z, degrees].");
+            Require(plan.Cameras.All(IsPost) && plan.Computers.All(IsPost) && plan.Trucks.All(IsPost) && plan.Crates.All(IsPost), nameof(Cameras), "Cameras, computers, trucks and crates need [x, z, degrees].");
             Require(plan.Reinforcements.All(IsPoint), nameof(Reinforcements), "Reinforcements come from [x, z].");
             Require(plan.Steps.Length > 0, nameof(Steps), "A raid needs steps.");
             foreach (Step step in plan.Steps)
             {
                 Require(IsPoint(step.Position) && step.RadiusMeters > 0f && !string.IsNullOrWhiteSpace(step.Text), nameof(Steps),
                     "Every step needs a text, an [x, z] place and a radius.");
-                Require(step.Goal is RaidGoal.Reach or RaidGoal.Hold || step.Prompt.Length > 0, nameof(Steps), $"'{step.Text}' needs a prompt for the E key.");
+                Require(step.Goal is RaidGoal.Reach or RaidGoal.Hold or RaidGoal.Supply or RaidGoal.Throw or RaidGoal.Clear || step.Prompt.Length > 0, nameof(Steps), $"'{step.Text}' needs a prompt for the E key.");
                 Require(step.Goal != RaidGoal.Computer || plan.Computers.Any(post => Vector2.Distance(new Vector2(post[0], post[1]), step.Place) < step.RadiusMeters),
                     nameof(Steps), $"'{step.Text}' needs a computer in reach.");
                 Require(step.Goal is not (RaidGoal.Destroy or RaidGoal.Hold) || step.Seconds > 0f, nameof(Steps), $"'{step.Text}' needs seconds.");

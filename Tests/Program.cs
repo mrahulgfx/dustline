@@ -15,6 +15,7 @@ using Dustline.Tests.Rendering;
     ("editor", [EditorTests.Register]),
     ("hud", [HudTests.Register]),
     ("waves", [WaveTests.Register]),
+    ("supplies", [SupplyTests.Register]),
     ("raid", [RaidTests.Register]),
     ("briefing", [BriefingTests.Register]),
     ("mission2", [MissionTests.Of(2)]),

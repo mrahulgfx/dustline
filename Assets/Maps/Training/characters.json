@@ -1,0 +1,40 @@
+{
+  "soldiers": [
+    {
+      "modelId": "characters_kestrel",
+      "position": [
+        -1.7,
+        21.5
+      ],
+      "yawDegrees": 18,
+      "watchesPlayer": true
+    },
+    {
+      "modelId": "characters_guard",
+      "position": [
+        9,
+        7
+      ],
+      "yawDegrees": 0,
+      "hostile": true
+    },
+    {
+      "modelId": "characters_guard",
+      "position": [
+        6.5,
+        -11.5
+      ],
+      "yawDegrees": 0,
+      "hostile": true
+    },
+    {
+      "modelId": "characters_guard",
+      "position": [
+        0,
+        -13
+      ],
+      "yawDegrees": 180,
+      "hostile": true
+    }
+  ]
+}

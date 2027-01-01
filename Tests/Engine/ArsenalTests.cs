@@ -317,7 +317,7 @@ internal static class ArsenalTests
             return [.. labels];
         }
 
-        AssertTrue(Round(1).SequenceEqual(["MERLIN", "SHIKRA", "LANNER", "MERLIN"]), "In a mission the wheel goes round what the player carries.");
+        AssertTrue(Round(1).SequenceEqual(["MERLIN", "LANNER", "MERLIN", "LANNER"]), "In a mission the wheel goes round what the player carries.");
         Take(combat, 1, player, world);
         combat.Update(Rest with { WeaponNumber = 5 }, Step, player, world, 0.425f);
         AssertTrue(!combat.IsSwitching && combat.Slot == 0, "A gun the player does not have cannot be taken.");
@@ -387,6 +387,7 @@ internal static class ArsenalTests
         combat.Equip(hasWholeRack: true);
         OutpostSession session = new(OutpostAssets.LoadLevel(), combat: combat);
         session.StartWaves(Dustline.Game.Configuration.Difficulty.Normal);
+        combat.Equip(hasWholeRack: true);
         CheckScope(4, 0.21f);
         CheckScope(6, 0.13f);
 

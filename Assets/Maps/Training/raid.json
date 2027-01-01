@@ -1,0 +1,211 @@
+{
+  // The training ground: Outpost 07 with three guards. See Outpost07 for what the fields mean.
+  "name": "TRAINING GROUND",
+  "line": "Learn the ropes before you deploy",
+  "level": "../Outpost07/outpost",
+  "start": [
+    0,
+    26,
+    0
+  ],
+  "briefing": [
+    "Run, jump, search, shoot and throw.",
+    "",
+    "The guards here are real, but slow. Take your time."
+  ],
+  "location": "Southern Karsovia",
+  "environment": "Outpost 07, lightly guarded",
+  "outcome": [
+    "You know all you need to know.",
+    "",
+    "Supply crates hold guns, rounds, grenades and",
+    "bandages. Wounds only heal a little by themselves."
+  ],
+  "truck": [
+    9,
+    21
+  ],
+  "truckYawDegrees": 90,
+  "cameras": [
+    [
+      3,
+      12,
+      200
+    ],
+    [
+      -5.6,
+      -5.4,
+      60
+    ],
+    [
+      8,
+      -12,
+      -34
+    ]
+  ],
+  "computers": [
+    [
+      -18.35,
+      -13.6,
+      90
+    ]
+  ],
+  "crates": [
+    [
+      -18.0,
+      7.0,
+      180
+    ],
+    [
+      -17.0,
+      -17.0,
+      90
+    ],
+    [
+      21.0,
+      -23.0,
+      0
+    ]
+  ],
+  "radio": [],
+  "opening": [
+    {
+      "from": [
+        -7,
+        7.6,
+        40.5
+      ],
+      "to": [
+        1.5,
+        2.5,
+        0
+      ],
+      "slide": [
+        0.4,
+        0.05,
+        -1.3
+      ],
+      "seconds": 3.6,
+      "viewDegrees": 48
+    },
+    {
+      "from": [
+        -10.6,
+        3.2,
+        19.8
+      ],
+      "to": [
+        -14,
+        1.5,
+        8
+      ],
+      "slide": [
+        -0.3,
+        -0.08,
+        -0.4
+      ],
+      "seconds": 2.8,
+      "viewDegrees": 46
+    },
+    {
+      "from": [
+        2,
+        2.3,
+        22.9
+      ],
+      "to": [
+        9.4,
+        1.5,
+        19.6
+      ],
+      "slide": [
+        0.35,
+        0,
+        -0.25
+      ],
+      "seconds": 2.6,
+      "viewDegrees": 44
+    }
+  ],
+  "closingFrom": [
+    6.4,
+    2.3,
+    5
+  ],
+  "steps": [
+    {
+      "goal": "Reach",
+      "text": "RUN TO THE MARK WITH W A S D",
+      "position": [
+        0,
+        15
+      ],
+      "radiusMeters": 2.5
+    },
+    {
+      "goal": "Reach",
+      "text": "JUMP WITH SPACE, CROUCH WITH C, GO ON",
+      "position": [
+        -9,
+        12.5
+      ],
+      "radiusMeters": 2.5
+    },
+    {
+      "goal": "Supply",
+      "text": "OPEN THE SUPPLY CRATE WITH E",
+      "position": [
+        -18.0,
+        7.0
+      ],
+      "radiusMeters": 2
+    },
+    {
+      "goal": "Clear",
+      "text": "AIM AND FIRE: STOP THE GUARD IN THE YARD",
+      "position": [
+        9,
+        8
+      ],
+      "radiusMeters": 9
+    },
+    {
+      "goal": "Throw",
+      "text": "THROW A GRENADE WITH G OR A FLASHBANG WITH F",
+      "position": [
+        6.5,
+        -9
+      ],
+      "radiusMeters": 6
+    },
+    {
+      "goal": "Clear",
+      "text": "CHANGE GUNS WITH 1 TO 6, STOP THE LAST TWO",
+      "position": [
+        3,
+        -12
+      ],
+      "radiusMeters": 13
+    },
+    {
+      "goal": "Computer",
+      "text": "SWITCH OFF THE CAMERAS AT THE COMPUTER",
+      "position": [
+        -18.35,
+        -13.6
+      ],
+      "radiusMeters": 2.4,
+      "prompt": "PRESS E TO SWITCH OFF THE CAMERAS",
+      "seconds": 3
+    },
+    {
+      "goal": "Reach",
+      "text": "FIND THE GATE ON THE MAP WITH M AND GO THERE",
+      "position": [
+        0,
+        24
+      ],
+      "radiusMeters": 3
+    }
+  ]
+}

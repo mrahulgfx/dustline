@@ -22,37 +22,35 @@ dotnet Tests/bin/Release/net10.0-windows/Dustline.Tests.dll
 
 To open the playable preview window after building, run `Game/bin/Release/net10.0-windows/Dustline.exe` or `Dustline.bat`.
 
-## Controls (Outpost 07)
+## What is in the game
 
-- **W / A / S / D** — Move horizontally
-- **Shift + W** - Sprint forward
-- **C** - Hold to crouch. Press during a sprint to slide and keep holding to stay low.
-- **Mouse** — Look around. In a window the first click captures the pointer
-- **Left mouse button** — Fire
-- **Right mouse button** — Aim through the sights
-- **R** — Reload
-- **Arrow keys** — Look around without a mouse
-- **Escape** — Close window
+- **Wave Mode** at Outpost 07: three, five, seven or endless waves. You start with two guns and search supply crates for the other four, for rounds, grenades and bandages. The crates fill up again with every wave, and from the fifth on the attackers get better. The game keeps your best wave.
+- **Training**: one short round through everything, with slow guards.
+- **Five missions** with a briefing at the headquarters, radio talk and a way home: Outpost 07, Salt Flats Relay, The Quarry (rain), Pump Station Nine (night, snow) and Northgate (falling snow). The story ends there.
+- Guards that see, hear, call each other, take cover, throw grenades at whoever stays put, and can be blinded by flashbangs. Security cameras that call them, and computers that switch the cameras off.
+- Wounds heal only to the next quarter. The rest takes the bandages of a crate.
 
-Runtime window size, focal scale, sensitivity, and audio defaults can be adjusted in `Config/Graphics.json`, `Config/Input.json`, and `Config/Audio.json` without recompiling.
+## Controls
 
-## Current Milestone (Phase 8, enemies that fight)
+| Key | What it does |
+|---|---|
+| W A S D, mouse | Move and look |
+| Shift, C, Space | Walk, crouch (slide while running), jump |
+| Left, right button, R | Fire, aim, reload |
+| 1 to 6, wheel | Change guns |
+| G, F | Hand grenade, flashbang |
+| E | Use computers, open crates, plant charges |
+| M | Live map, the wheel zooms |
+| Esc | Pause |
 
-The active C# foundation provides:
+Window size, sensitivity and sound defaults are in `Config/*.json`. `Tools/build.ps1` builds a finished game into `Build/Dustline`. `Dustline.dll --mission Quarry` starts a mission directly.
 
-- Clean separation between portable `Engine` (`net10.0`), Windows `Game` (`net10.0-windows`), and automated `Tests`
-- 60 Hz fixed-timestep simulation (`FixedTimestepLoop`) independent of frame rate and rendering
-- Axis-separated sliding collision against the 216 Outpost 07 collision boxes (`Assets/Maps/Outpost07/outpost.txt`)
-- Textured DirectX 12 environment with instanced GLB props, metallic-roughness materials, static sun shadows, procedural sky, roads and lit rooms (`Assets/Maps/Outpost07/environment.json`). Pass `--software` for the simplified collision preview.
-- Validated JSON runtime configuration (`Config/*.json`) with file/field/reason diagnostics
+## Known limits of this pre-release
 
-- Skinned, animated soldiers with moving sun shadows: Kestrel at the gate and one patrolling guard (`Assets/Maps/Outpost07/characters.json`)
-
-- First-person M4A1 with aiming, recoil, reloading, hits on scenery and enemies (`Assets/Data/Weapons/m4a1.json`)
-- Seven guards that see, hear, call each other, search, take cover, fire in turns and reload; wounds, death and starting over
-- Opens full screen; `Dustline.bat --window` opens a small window
-
-More weapons, audio, and story missions are planned for Phases 6–11.
+- It was built in a few days by one person with AI coding agents, and has been played by hand far less than it has been tested.
+- There is no saving within a mission, and no driving, ladders or stealth kills.
+- The places of missions 2 to 5 are plainer than Outpost 07. Some people still use older models.
+- Development has ended. What was done last, and what would come next, is in [Docs/FinalLog.md](Docs/FinalLog.md).
 
 ## Documentation
 

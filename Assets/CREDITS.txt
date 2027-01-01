@@ -26,3 +26,7 @@ The sounds of reloading, steps, falls, bullet hits, vehicles, weather and small 
 "Gun reload sounds", "Handgun reload sound effect", "Shotgun reload sound effects", "Equipment clicks III", "100 CC0 metal and wood SFX", "75 CC0 breaking / falling / hit SFX", "31 pings and metal filing sounds", "Glass break", "Fantozzi's footsteps (grass/sand & stone)", "42 snow and gravel footsteps" (Corsica_S, cut by Iwan Gabovitch), "Car 1", "Helicopter SFX", "Radio noise", "Sea and river wave sounds", "Storm Arwen 2022", "Sound effects pack" (OwlishMedia) and The Free Firearm Sound Library.
 
 The menus and HUD use "Rajdhani" by Indian Type Foundry (https://github.com/google/fonts/tree/main/ofl/rajdhani), licensed under the SIL Open Font License 1.1 (assets/fonts/OFL.txt).
+
+The voices at the headquarters and over the radio are computer voices, made with Kokoro-82M (https://huggingface.co/hexgrad/Kokoro-82M), licensed under Apache 2.0. The shouts of the soldiers come from the sample of "Modern Soldier" by Andrew Helbig. The tune of the menus was made with Google Flow Music.
+
+The source of the first-person arms is not recorded.
