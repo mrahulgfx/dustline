@@ -1,3 +1,4 @@
+using Dustline.Engine.Resources.Textures;
 using Dustline.Engine.Graphics.DirectX12;
 using Dustline.Engine.Rendering;
 using Dustline.Game.Configuration;
@@ -30,6 +31,8 @@ internal static class Program
         bool isCheck = args.Contains("--check", StringComparer.Ordinal);
         bool requestDebugLayer = args.Contains("--dx12-debug", StringComparer.OrdinalIgnoreCase);
 
+        // Beside the game, so that a copied folder brings them along.
+        PackedTextureStore.Folder = Path.Combine(baseDirectory, "Cache");
         GameConfiguration configuration = GameConfiguration.LoadFromDirectory(configDirectory);
         int missionArgument = Array.IndexOf(args, "--mission");
         string first = missionArgument >= 0 && missionArgument + 1 < args.Length ? args[missionArgument + 1] : RaidPlan.Missions[0];

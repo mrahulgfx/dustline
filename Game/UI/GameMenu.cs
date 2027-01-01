@@ -251,14 +251,22 @@ internal sealed class GameMenu(OutpostSession first, PlayerSettings settings)
             ("LOCATION", plan.Location, Palette.White), ("ENVIRONMENT", plan.Environment, Palette.White), ("DIFFICULTY", settings.Difficulty.Name, Palette.Amber));
     }
 
+    /// <summary>How wide the words of a briefing may be.</summary>
+    internal const float PlanWidth = 452f;
+
     /// <summary>What a briefing says on the left, and the place itself in a frame on the right.</summary>
     private void DrawPlan(Canvas canvas, float left, string[] steps, string operation, string[] brief, string name, string line,
         params ReadOnlySpan<(string Label, string Value, Vector4 Color)> facts)
     {
-        const float inner = 440f;
+        const float inner = PlanWidth;
         const float pair = 32f;
         float body = brief.Length * canvas.LineHeight(TextStyle.Body) * 1.1f;
-        float height = 28f + canvas.LineHeight(TextStyle.Strong) + 24f + body + 10f + (facts.Length * pair) + 24f + MenuPage.ButtonHeight + 28f;
+        float height = 28f + canvas.LineHeight(TextStyle.Strong) + 24f + body + 10f + 24f + MenuPage.ButtonHeight + 28f;
+        foreach ((string label, string value, _) in facts)
+        {
+            height += Page.PairHeight(inner, pair, label, value);
+        }
+
         float pictureHeight = canvas.Height * 0.56f;
         float y = (canvas.Height - pictureHeight) / 2f;
         float frame = left + inner + (2f * MenuPage.PanelPad) + 28f;
@@ -290,8 +298,7 @@ internal sealed class GameMenu(OutpostSession first, PlayerSettings settings)
         at = Page.Body(x, at, brief) + 10f;
         foreach ((string label, string value, Vector4 color) in facts)
         {
-            Page.Pair(x, at, inner, pair, label, value, color);
-            at += pair;
+            at += Page.Pair(x, at, inner, pair, label, value, color);
         }
 
         Page.Buttons(x, at + 24f, (IsReady ? "DEPLOY" : "LOADING", IsReady ? MenuCommand.Deploy : MenuCommand.None), ("BACK", MenuCommand.ToTitle));

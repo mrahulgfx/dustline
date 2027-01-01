@@ -310,6 +310,7 @@ public sealed class GameUi
             Show(GameScreen.Result);
         }
 
+        LoadAhead();
         IsMapOpen &= IsPlaying && _session.Scene is null && _session.Health.IsAlive;
 
         RenderFrameState frame = HasMusic
@@ -333,6 +334,25 @@ public sealed class GameUi
 
         return frame with { Overlay = _canvas.Quads };
     }
+
+    /// <summary>The mission somebody looks at in the list is read before they choose it. Passing over one does nothing.</summary>
+    private void LoadAhead()
+    {
+        int number = Screen == GameScreen.Missions && Current == MenuCommand.Raid ? Lit.Number : -1;
+        double now = _clock.Elapsed.TotalSeconds;
+        if (number != _looksAt)
+        {
+            (_looksAt, _looksSince) = (number, now);
+        }
+        else if (number >= 0 && now - _looksSince > LoadsAheadAfterSeconds && WantedMission != RaidPlan.Missions[number])
+        {
+            Want(RaidPlan.Missions[number]);
+        }
+    }
+
+    private const double LoadsAheadAfterSeconds = 0.25;
+    private int _looksAt = -1;
+    private double _looksSince;
 
     private void Want(string mission)
     {

@@ -195,5 +195,5 @@ GTX 1650, 1080p, VSync off, start of each mission, after choosing it in the menu
 ## Changing the scene while the game runs
 
 `PrepareScene` uploads a scene with a command queue of its own, so it runs on another thread while the old scene is drawn; `ShowPreparedScene` swaps
-them. `LoadedModelAsset.PackTextures` packs a model's pictures beforehand. Reading a mission takes about 10 s; the menu stands still 0.3 s of it,
-before 4 s. Both scenes are on the card for a moment. `D:\Dustline-Pictures\Headquarters\switch.sh` measures it in the real window.
+them. `LoadedModelAsset.PackTextures` packs a model's pictures beforehand. Reading a mission takes 3 to 4 s with
+the pictures of `PackedTextureStore`, 11 s without; the menu stands still 0.3 s of it, before 4 s. Both scenes are on the card for a moment. `D:\Dustline-Pictures\Headquarters\switch.sh` measures it in the real window.

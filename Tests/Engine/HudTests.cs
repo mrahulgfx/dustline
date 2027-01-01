@@ -23,6 +23,7 @@ internal static class HudTests
         runner.Run("Menu: what is pointed at lights up from the left, gives under the button, and every action has a sound", MenuAnswers);
         runner.Run("HUD: the menus lead where they say, by keyboard and by mouse", MenusLeadSomewhere);
         runner.Run("Settings: sliders work with the mouse and the keys, reach the game at once and are kept in the file", SettingsLast);
+        runner.Run("Missions: no words on a briefing run over others or out of their panel, on any screen", BriefingsAreReadable);
         runner.Run("HUD: everything stays inside the picture on narrow, usual and wide screens", FitsEveryScreen);
         runner.Run("HUD: a guard counts as seen in view, not behind the player or a wall, and is forgotten on restart", SeesOnlyWhatIsInView);
         runner.Run("HUD: an arc points at whoever is about to notice the player, and goes once the fight begins", ArcPointsAtWatcher);
@@ -51,6 +52,44 @@ internal static class HudTests
             && quad.Picture.X == sheet.Outline(outline).Place.X && quad.Picture.Z == sheet.Outline(outline).Place.Z
             && quad.Picture.Y >= sheet.Outline(outline).Place.Y && quad.Picture.W <= sheet.Outline(outline).Place.W)];
 
+    private static void BriefingsAreReadable()
+    {
+        (OutpostSession session, UiSheet sheet) = Game.Value;
+        foreach ((int width, int height) in new[] { (1280, 720), (1280, 1024), (1920, 1080), (3840, 2160) })
+        {
+            for (int number = 0; number < RaidPlan.Missions.Length; number++)
+            {
+                var ui = new GameUi(session, sheet, new PlayerSettings());
+                Pick(ui, MenuCommand.Missions);
+                ui.BuildFrame(width, height);
+                while (ui.Page.Entries[ui.Page.Focus].Command != MenuCommand.Raid || ui.Page.Entries[ui.Page.Focus].Number != number)
+                {
+                    ui.Move(1);
+                }
+
+                ui.Choose();
+                OverlayQuad[] letters = [.. ui.BuildFrame(width, height).Overlay.Where(quad => quad.Kind == OverlayKind.Glyph)];
+                for (int i = 0; i < letters.Length; i++)
+                {
+                    // The next letter of a word may touch: every one has a margin.
+                    for (int k = i + 2; k < letters.Length; k++)
+                    {
+                        // How much of the smaller letter lies under the other, from side to side and from top to bottom.
+                        Vector2 shared = letters[i].Half + letters[k].Half - Vector2.Abs(letters[i].Middle - letters[k].Middle);
+                        Vector2 small = Vector2.Min(letters[i].Half, letters[k].Half) * 2f;
+                        TestRunner.AssertTrue(shared.X < small.X * 0.5f || shared.Y < small.Y * 0.5f,
+                            $"{RaidPlan.Missions[number]} at {width}x{height}: letters lie on each other at {letters[i].Middle}.");
+                    }
+                }
+
+                foreach (string line in RaidPlan.Load(OutpostAssets.Root, RaidPlan.Missions[number]).Briefing)
+                {
+                    TestRunner.AssertTrue(ui.Page.Canvas.Measure(TextStyle.Body, line, 0f) <= GameMenu.PlanWidth, $"'{line}' is wider than its panel.");
+                }
+            }
+        }
+    }
+
     private static void MissionsAreChosen()
     {
         (OutpostSession session, UiSheet sheet) = Game.Value;
@@ -70,7 +109,13 @@ internal static class HudTests
         ui.Choose();
         To(MenuCommand.Raid);
         TestRunner.AssertTrue(ui.Page.Entries.Count(entry => entry.Command == MenuCommand.Raid) == 5, "Five missions to choose from.");
-        ui.Move(3);
+        ui.Move(2);
+        ui.BuildFrame(1920, 1080);
+        TestRunner.AssertTrue(ui.WantedMission == "Outpost07", "Passing over a mission does not load it.");
+        Thread.Sleep(300);
+        ui.BuildFrame(1920, 1080);
+        TestRunner.AssertTrue(ui.WantedMission == "Quarry" && ui.Screen == GameScreen.Missions, "Whoever stays on one finds it loading already.");
+        ui.Move(1);
         ui.Choose();
         ui.BuildFrame(1920, 1080);
         TestRunner.AssertTrue(ui.Screen == GameScreen.Orders && ui.WantedMission == "PumpStation" && ui.Page.Entries.All(entry => entry.Command != MenuCommand.Deploy),

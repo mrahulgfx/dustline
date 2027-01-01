@@ -133,7 +133,10 @@ public sealed class GpuTextureLibrary : IDisposable
             return GetFallback(slot);
         }
 
-        DecodedTextureData decoded = ImageTextureDecoder.DecodeFromFile(candidatePath, slot, cacheKey);
+        // A shared finish is known by its name, its size and when it was written.
+        var file = new FileInfo(candidatePath);
+        DecodedTextureData decoded = PackedTextureStore.Take($"{normalizedKey}|{file.Length}|{file.LastWriteTimeUtc.Ticks}", slot,
+            () => ImageTextureDecoder.DecodeFromFile(candidatePath, slot, cacheKey));
         return _cache.GetOrAdd(cacheKey, _ => RecordSingle(BlockCompressor.Compress(decoded, slot), commandList, stagingTrash));
     }
 

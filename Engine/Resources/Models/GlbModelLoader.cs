@@ -32,10 +32,12 @@ public static class GlbModelLoader
     /// <param name="filePath">Path to the <c>.glb</c> or <c>.gltf</c> file.</param>
     /// <param name="logicalAssetKey">Optional logical key used to namespace embedded texture cache keys.</param>
     /// <param name="resolveFinish">Optional material lookup for meshes without embedded base color.</param>
+    /// <param name="keepsPixels">Never takes its textures packed from <see cref="PackedTextureStore"/>, because somebody will paint on them.</param>
     public static LoadedModelAsset LoadFromFile(
         string filePath,
         string? logicalAssetKey = null,
-        Func<string, SurfaceMaterialDefinition?>? resolveFinish = null)
+        Func<string, SurfaceMaterialDefinition?>? resolveFinish = null,
+        bool keepsPixels = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
 
@@ -68,14 +70,15 @@ public static class GlbModelLoader
                 exception);
         }
 
-        return ExtractModel(modelRoot, filePath, assetKey, resolveFinish);
+        return ExtractModel(modelRoot, filePath, assetKey, resolveFinish, keepsPixels);
     }
 
     private static LoadedModelAsset ExtractModel(
         ModelRoot modelRoot,
         string filePath,
         string assetKey,
-        Func<string, SurfaceMaterialDefinition?>? resolveFinish)
+        Func<string, SurfaceMaterialDefinition?>? resolveFinish,
+        bool keepsPixels)
     {
         foreach (string requiredExt in modelRoot.ExtensionsRequired)
         {
@@ -111,6 +114,7 @@ public static class GlbModelLoader
                 baseDirectory,
                 resolveFinish,
                 embeddedTextures,
+                keepsPixels,
                 resolvedMaterials,
                 lodBuckets);
         }
@@ -206,6 +210,7 @@ public static class GlbModelLoader
         string baseDirectory,
         Func<string, SurfaceMaterialDefinition?>? resolveFinish,
         Dictionary<string, DecodedTextureData> embeddedTextures,
+        bool keepsPixels,
         Dictionary<int, SurfaceMaterialDefinition> resolvedMaterials,
         SortedDictionary<int, List<ModelPrimitivePart>> lodBuckets)
     {
@@ -226,6 +231,7 @@ public static class GlbModelLoader
                 baseDirectory,
                 resolveFinish,
                 embeddedTextures,
+                keepsPixels,
                 resolvedMaterials,
                 lodBuckets);
         }
@@ -241,6 +247,7 @@ public static class GlbModelLoader
                 baseDirectory,
                 resolveFinish,
                 embeddedTextures,
+                keepsPixels,
                 resolvedMaterials,
                 lodBuckets);
         }
@@ -256,6 +263,7 @@ public static class GlbModelLoader
         string baseDirectory,
         Func<string, SurfaceMaterialDefinition?>? resolveFinish,
         Dictionary<string, DecodedTextureData> embeddedTextures,
+        bool keepsPixels,
         Dictionary<int, SurfaceMaterialDefinition> resolvedMaterials,
         SortedDictionary<int, List<ModelPrimitivePart>> lodBuckets)
     {
@@ -353,6 +361,7 @@ public static class GlbModelLoader
                 baseDirectory,
                 resolveFinish,
                 embeddedTextures,
+                keepsPixels,
                 resolvedMaterials);
 
             if (!lodBuckets.TryGetValue(lodIndex, out List<ModelPrimitivePart>? bucket))
@@ -375,6 +384,7 @@ public static class GlbModelLoader
         string baseDirectory,
         Func<string, SurfaceMaterialDefinition?>? resolveFinish,
         Dictionary<string, DecodedTextureData> embeddedTextures,
+        bool keepsPixels,
         Dictionary<int, SurfaceMaterialDefinition> resolvedMaterials)
     {
         if (gltfMaterial is null)
@@ -407,11 +417,11 @@ public static class GlbModelLoader
         }
 
         Vector4 baseColorFactor = baseColorChannel?.Color ?? Vector4.One;
-        string? baseColorKey = ExtractTexture(baseColorTex, SemanticTextureSlot.BaseColor, filePath, assetKey, baseDirectory, embeddedTextures);
+        string? baseColorKey = ExtractTexture(baseColorTex, SemanticTextureSlot.BaseColor, filePath, assetKey, baseDirectory, embeddedTextures, keepsPixels);
 
         MaterialChannel? normalChannel = gltfMaterial.FindChannel("Normal");
         float normalScale = GetChannelParameter(normalChannel, "NormalScale", 1.0f);
-        string? normalKey = ExtractTexture(normalChannel?.Texture, SemanticTextureSlot.Normal, filePath, assetKey, baseDirectory, embeddedTextures);
+        string? normalKey = ExtractTexture(normalChannel?.Texture, SemanticTextureSlot.Normal, filePath, assetKey, baseDirectory, embeddedTextures, keepsPixels);
 
         MaterialChannel? mrChannel = gltfMaterial.FindChannel("MetallicRoughness");
         float metallic = GetChannelParameter(mrChannel, "MetallicFactor", 0.0f);
@@ -427,7 +437,7 @@ public static class GlbModelLoader
 
         if (mrTex is not null)
         {
-            ormKey = ExtractTexture(mrTex, SemanticTextureSlot.MetallicRoughnessOrm, filePath, assetKey, baseDirectory, embeddedTextures);
+            ormKey = ExtractTexture(mrTex, SemanticTextureSlot.MetallicRoughnessOrm, filePath, assetKey, baseDirectory, embeddedTextures, keepsPixels);
             // In glTF 2.0, packed ORM textures share the same image between MetallicRoughness and Occlusion.
             hasOcclusionInOrm = occTex?.PrimaryImage is not null
                 && mrTex.PrimaryImage is not null
@@ -447,7 +457,7 @@ public static class GlbModelLoader
             new Vector3(emissiveRgba.X, emissiveRgba.Y, emissiveRgba.Z) * MathF.Min(emissiveStrength, 2.5f),
             Vector3.Zero,
             new Vector3(2.5f));
-        string? emissiveKey = ExtractTexture(emissiveChannel?.Texture, SemanticTextureSlot.Emissive, filePath, assetKey, baseDirectory, embeddedTextures);
+        string? emissiveKey = ExtractTexture(emissiveChannel?.Texture, SemanticTextureSlot.Emissive, filePath, assetKey, baseDirectory, embeddedTextures, keepsPixels);
 
         AlphaRenderMode alphaMode = gltfMaterial.Alpha switch
         {
@@ -485,7 +495,8 @@ public static class GlbModelLoader
         string filePath,
         string assetKey,
         string baseDirectory,
-        Dictionary<string, DecodedTextureData> embeddedTextures)
+        Dictionary<string, DecodedTextureData> embeddedTextures,
+        bool keepsPixels)
     {
         SharpGLTF.Schema2.Image? image = texture?.PrimaryImage;
         if (image is null)
@@ -514,11 +525,12 @@ public static class GlbModelLoader
         }
 
         // Named after what is in it, so that models with the same picture, such as the arms of every gun, share one texture.
-        ReadOnlySpan<byte> imageBytes = image.Content.Content.Span;
-        string embeddedKey = $"embedded#{Convert.ToHexStringLower(SHA256.HashData(imageBytes))}_{slot}";
+        ReadOnlyMemory<byte> imageBytes = image.Content.Content;
+        string embeddedKey = $"embedded#{Convert.ToHexStringLower(SHA256.HashData(imageBytes.Span))}_{slot}";
         if (!embeddedTextures.ContainsKey(embeddedKey))
         {
-            embeddedTextures[embeddedKey] = ImageTextureDecoder.DecodeFromMemory(imageBytes, embeddedKey, filePath, slot);
+            DecodedTextureData Decode() => ImageTextureDecoder.DecodeFromMemory(imageBytes.Span, embeddedKey, filePath, slot);
+            embeddedTextures[embeddedKey] = keepsPixels ? Decode() : PackedTextureStore.Take(embeddedKey, slot, Decode);
         }
 
         return embeddedKey;

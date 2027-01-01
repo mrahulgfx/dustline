@@ -143,7 +143,7 @@ public static class OutpostAssets
                 throw new FileNotFoundException($"Outpost prop '{group.Key}' missing under {root}/Models.");
             }
             LoadedModelAsset loaded = helicopter is not null && group.Key == SetPieces.HelicopterModel ? helicopter
-                : GlbModelLoader.LoadFromFile(path, group.Key, DustlineMaterialCatalog.TryResolvePropFinish);
+                : GlbModelLoader.LoadFromFile(path, group.Key, DustlineMaterialCatalog.TryResolvePropFinish, keepsPixels: group.Key == SetPieces.DrumModel);
             if (group.Key == "cctv")
             {
                 // Their heads turn, so they are drawn with what moves.

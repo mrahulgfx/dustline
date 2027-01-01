@@ -39,6 +39,7 @@ internal sealed class MenuPage
     public const float RowWidth = 588f;
     public const float PanelPad = 28f;
 
+    private const float PairGap = 24f;
     private const float PlateCorner = 14f;
     private const float FrameCorner = 48f;
     // On a slider the track lies between the icon with its label and the box with the value.
@@ -298,12 +299,38 @@ internal sealed class MenuPage
         Canvas.Box(x, y + height - 1f, width, 1f, Vector4.One.Faded(0.1f));
     }
 
+    /// <summary>How high <see cref="Pair"/> gets: a value too long for its row goes on in a second one.</summary>
+    public float PairHeight(float width, float height, string label, string value) =>
+        height + (FirstRow(width, label, value) < value.Length ? Canvas.LineHeight(TextStyle.Strong) : 0f);
+
     /// <summary>A label with its value at the far end, over a hairline.</summary>
-    public void Pair(float x, float y, float width, float height, string label, string value, Vector4 color)
+    /// <returns>How high it is.</returns>
+    public float Pair(float x, float y, float width, float height, string label, string value, Vector4 color)
     {
+        int first = FirstRow(width, label, value);
+        float all = PairHeight(width, height, label, value);
         Canvas.TextIn(x, y, height, TextStyle.Label, label, Palette.Pale, spacing: 1.1f);
-        Canvas.TextIn(x + width, y, height, TextStyle.Strong, value, color, TextAlign.Right, 0.75f);
-        Canvas.Box(x, y + height - 1f, width, 1f, Vector4.One.Faded(0.12f));
+        Canvas.TextIn(x + width, y, height, TextStyle.Strong, value.AsSpan(0, first), color, TextAlign.Right, 0.75f);
+        if (first < value.Length)
+        {
+            Canvas.TextIn(x + width, y + all - height, height, TextStyle.Strong, value.AsSpan(first + 1), color, TextAlign.Right, 0.75f);
+        }
+
+        Canvas.Box(x, y + all - 1f, width, 1f, Vector4.One.Faded(0.12f));
+        return all;
+    }
+
+    /// <summary>How many letters of a value fit beside its label, in whole words.</summary>
+    private int FirstRow(float width, string label, string value)
+    {
+        float room = width - Canvas.Measure(TextStyle.Label, label, 1.1f) - PairGap;
+        int count = value.Length;
+        while (Canvas.Measure(TextStyle.Strong, value.AsSpan(0, count), 0.75f) > room && value.LastIndexOf(' ', count - 1) is int space and > 0)
+        {
+            count = space;
+        }
+
+        return count;
     }
 
     /// <summary>What the keys do, at the foot of every page.</summary>

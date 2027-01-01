@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using SharpGen.Runtime;
 using Vortice.D3DCompiler;
 using Vortice.Direct3D;
@@ -14,7 +15,13 @@ public static class ShaderCompiler
     /// Compiles <paramref name="entryPoint"/> from <paramref name="shaderFilePath"/> targeting <paramref name="profile"/>
     /// (for example <c>vs_5_0</c> or <c>ps_5_0</c>).
     /// </summary>
-    public static ReadOnlyMemory<byte> CompileFromFile(string shaderFilePath, string entryPoint, string profile)
+    public static ReadOnlyMemory<byte> CompileFromFile(string shaderFilePath, string entryPoint, string profile) =>
+        Compiled.GetOrAdd((shaderFilePath, entryPoint, profile), static shader => Compile(shader.Path, shader.Entry, shader.Profile));
+
+    // Every mission builds its scene with the same shaders. A changed file counts after a new start, as live.ps1 does it.
+    private static readonly ConcurrentDictionary<(string Path, string Entry, string Profile), byte[]> Compiled = new();
+
+    private static byte[] Compile(string shaderFilePath, string entryPoint, string profile)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(shaderFilePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(entryPoint);

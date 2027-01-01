@@ -23,6 +23,7 @@ internal static class AssetPipelineFoundationTests
         runner.Run("Phase3: MipChainGenerator produces complete mip chains down to 1x1", MipChainGeneration);
         runner.Run("Textures: block compression keeps colours, alpha and normals close to the original", BlockCompression);
         runner.Run("Textures: a model packs its own, once for all parts that share them, and the renderer has nothing left to do", ModelsPackTheirTextures);
+        runner.Run("Textures: packed ones are kept in a folder, come back the same, and a damaged file or folder does no harm", StoreKeepsPackedTextures);
         runner.Run("Textures: small and odd-sized pictures stay exact", CompressionExceptions);
         runner.Run("Phase3: AssetCache shares repeated lookups and disposes entries deterministically", AssetCacheReuseAndDisposal);
         runner.Run("Phase3: ViewFrustum culls off-screen boxes and retains visible boxes", ViewFrustumCulling);
@@ -70,6 +71,52 @@ internal static class AssetPipelineFoundationTests
         TestRunner.AssertTrue(tex.MipLevels.Count == 5, $"Expected 5 mip levels for 16x8, got {tex.MipLevels.Count}.");
         TextureMipLevel last = tex.MipLevels[^1];
         TestRunner.AssertTrue(last.Width == 1 && last.Height == 1 && last.Bytes[0] == 200, "Final mip must be 1x1 preserving uniform value.");
+    }
+
+    private static void StoreKeepsPackedTextures()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "Dustline-StoreTests-" + Guid.NewGuid().ToString("N"));
+        int decoded = 0;
+        DecodedTextureData Decode()
+        {
+            decoded++;
+            return MipChainGenerator.BuildWithMips("p", 256, 256, [.. Enumerable.Range(0, 256 * 256 * 4).Select(i => (byte)(i * 7 / 5))], TextureColorSpace.Srgb);
+        }
+
+        DecodedTextureData Take() => PackedTextureStore.Take("p", SemanticTextureSlot.BaseColor, Decode);
+        void AssertSame(DecodedTextureData got, string when)
+        {
+            DecodedTextureData want = BlockCompressor.Compress(Decode(), SemanticTextureSlot.BaseColor);
+            decoded--;
+            TestRunner.AssertTrue(got.Encoding == want.Encoding && got.ColorSpace == want.ColorSpace && (got.Width, got.Height) == (want.Width, want.Height)
+                && got.MipLevels.Count == want.MipLevels.Count && got.MipLevels.Zip(want.MipLevels).All(pair => pair.First.Width == pair.Second.Width
+                    && pair.First.Height == pair.Second.Height && pair.First.Bytes.AsSpan().SequenceEqual(pair.Second.Bytes)), $"Another picture {when}.");
+        }
+
+        try
+        {
+            TestRunner.AssertTrue(Take().Encoding == TextureEncoding.Rgba8 && decoded == 1, "Without a folder nothing changes.");
+            PackedTextureStore.Folder = folder;
+            AssertSame(Take(), "when it is made");
+            AssertSame(Take(), "from the folder");
+            TestRunner.AssertTrue(decoded == 2, "The second time nothing is unpacked.");
+            string file = Directory.GetFiles(folder).Single();
+            byte[] whole = File.ReadAllBytes(file);
+            File.WriteAllBytes(file, whole[..(whole.Length / 2)]);
+            AssertSame(Take(), "after the file was cut short");
+            TestRunner.AssertTrue(decoded == 3 && File.ReadAllBytes(file).AsSpan().SequenceEqual(whole), "A damaged file is made again.");
+            // A file where the folder should be: nothing can be written there.
+            PackedTextureStore.Folder = file;
+            AssertSame(Take(), "without a place to keep it");
+        }
+        finally
+        {
+            PackedTextureStore.Folder = null;
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
     }
 
     private static void ModelsPackTheirTextures()
