@@ -5,6 +5,8 @@
     <RootNamespace>Dustline.Game</RootNamespace>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
+    <!-- The art is not in the repository, so a fresh checkout builds without it. -->
+    <ApplicationIcon Condition="Exists('../GameInRust/native/art/brand/dustline.ico')">../GameInRust/native/art/brand/dustline.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Engine.Audio.XAudio2/Engine.Audio.XAudio2.csproj" />
