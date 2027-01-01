@@ -299,6 +299,8 @@ internal static class HudTests
         ui.Back();
         At(GameScreen.Title);
         Pick(ui, MenuCommand.Waves);
+        At(GameScreen.Difficulty);
+        Pick(ui, MenuCommand.Level);
         At(GameScreen.Briefing);
         Pick(ui, MenuCommand.AskLevel);
         Pick(ui, MenuCommand.Level);

@@ -26,7 +26,8 @@ public sealed record LoadedMission(LevelData Level, OutpostCharacters Characters
         var targets = new ShotTargets(characters.Soldiers);
         PlayerCombat combat = PlayerCombat.LoadRack(root, characters.Models, targets);
         SetPieces pieces = SetPieces.Load(root, level, characters.Models);
-        RaidCast cast = RaidCast.Load(root, level, characters, pieces);
+        // The training has no headquarters, and so nobody there.
+        RaidCast? cast = RaidPlan.Load(root, mission).Headquarters is null ? null : RaidCast.Load(root, level, characters, pieces);
         float[] start = RaidPlan.Load(root, mission).Start;
         var session = new OutpostSession(
             level,

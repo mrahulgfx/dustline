@@ -25,20 +25,12 @@ internal static class SupplyTests
         runner.Run("Waves: the endless ones go on, grow stronger and refill the crates", () => WavesGoOn(loaded.Value));
     }
 
+    // As the game itself does it, so that nothing it needs can be missing.
     private static OutpostSession Load(string id)
     {
-        LevelData level = OutpostAssets.LoadLevel(OutpostAssets.Root, id);
-        OutpostCharacters characters = OutpostCharacters.Load(OutpostAssets.Root, id);
-        var targets = new ShotTargets(characters.Soldiers);
-        foreach (ModelInstances instances in level.StaticGeometry)
-        {
-            targets.AddScenery(instances);
-        }
-
-        PlayerCombat combat = PlayerCombat.LoadRack(OutpostAssets.Root, characters.Models, targets);
-        SetPieces pieces = SetPieces.Load(OutpostAssets.Root, level, characters.Models);
-        float[] start = RaidPlan.Load(OutpostAssets.Root, id).Start;
-        return new OutpostSession(level, spawnPosition: new Vector2(start[0], start[1]), soldiers: characters.Soldiers, combat: combat, pieces: pieces) { EndsWithDeath = true, ShowsScenes = true };
+        OutpostSession session = LoadedMission.Load(id, GameConfiguration.LoadFromDirectory(Path.Combine(AppContext.BaseDirectory, "Config")), hasScenery: false).Session;
+        session.EndsWithDeath = session.ShowsScenes = true;
+        return session;
     }
 
     private static void Pass(OutpostSession session, float seconds, MovementInputState input = default)
@@ -108,7 +100,7 @@ internal static class SupplyTests
             Pass(session, 0.1f);
             TestRunner.AssertTrue(session.Crates.Note.Contains("PRESS E", StringComparison.Ordinal), $"The crate at {crate} says what to do.");
             Pass(session, 0.1f, MovementInputState.Zero with { UsePressed = true });
-            TestRunner.AssertTrue(session.Combat.Owns(owned++) && session.Combat.Weapon.Reserve > reserve && session.Health.Health == PlayerHealth.Full, "A gun, rounds and bandages.");
+            TestRunner.AssertTrue(session.Combat!.Owns(owned++) && session.Combat.Weapon.Reserve > reserve && session.Health.Health == PlayerHealth.Full, "A gun, rounds and bandages.");
             Pass(session, 0.1f, MovementInputState.Zero with { UsePressed = true });
             TestRunner.AssertTrue(!session.Combat.Owns(owned), "A crate gives once.");
         }
