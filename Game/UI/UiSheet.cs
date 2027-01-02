@@ -215,8 +215,7 @@ public sealed class UiSheet
         return [.. Enum.GetValues<Icon>().Select(icon => icon switch
         {
             Icon.Notice => IconArt.DrawNotice(),
-            Icon.PlateOff => IconArt.DrawPlate(isLit: false),
-            Icon.PlateOn => IconArt.DrawPlate(isLit: true),
+            Icon.PlateOff or Icon.PlateOn or Icon.PlateLit => IconArt.DrawPlate(icon),
             Icon.Frame => IconArt.DrawFrame(isOpen: false),
             Icon.OpenFrame => IconArt.DrawFrame(isOpen: true),
             Icon.Falcon or Icon.Word or Icon.SmallWord => LoadLogo(assetsRoot, icon, scale),

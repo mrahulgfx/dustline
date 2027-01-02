@@ -130,7 +130,7 @@ internal static class AudioTests
     {
         var session = Session();
         var output = new Output();
-        var settings = new PlayerSettings { Volume = 50f, Music = 40f };
+        var settings = new PlayerSettings { Music = 20f };
         using var audio = new GameAudio(session, new AudioConfig(), () => output, settings) { HasScore = false };
         void Frames(bool hasMusic)
         {
@@ -158,7 +158,7 @@ internal static class AudioTests
     {
         var session = Session();
         var output = new Output();
-        var settings = new PlayerSettings { Volume = 100f, Music = 100f };
+        var settings = new PlayerSettings { Music = 100f };
         using var audio = new GameAudio(session, new AudioConfig(), () => output, settings) { HasScore = true };
         void Frames(bool hasMusic, Func<bool> isDone)
         {

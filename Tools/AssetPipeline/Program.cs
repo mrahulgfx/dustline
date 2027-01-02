@@ -82,6 +82,7 @@ internal static class Program
         new("fonts/OFL.txt", "Fonts/OFL.txt", "Credits", "Licence of Rajdhani"),
         new("../art/brand/game-falcon.png", "Textures/Brand/game-falcon.png", "Brand", "Original Dustline falcon"),
         new("../art/brand/game-wordmark.png", "Textures/Brand/game-wordmark.png", "Brand", "Original Dustline lettering"),
+        new(null, "Textures/Brand/loading.jpg", "Brand", "A view of Outpost 07 from the game, for the loading screen"),
         new("../art/brand/game-wordmark-small.png", "Textures/Brand/game-wordmark-small.png", "Brand", "Original Dustline lettering for page heads"),
 
         // Outpost 07 & outer desert camp level geometry and placement descriptors

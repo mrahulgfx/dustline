@@ -20,6 +20,12 @@ public sealed class AudioMixer(IAudioOutput output, float master, float effects,
     /// <summary>Linear gain of everything, heard by whatever starts from now on.</summary>
     public float Master { get; set; } = master;
 
+    /// <summary>Linear gain of effects and ambience.</summary>
+    public float Effects { get; set; } = effects;
+
+    /// <summary>Linear gain of speech.</summary>
+    public float Voice { get; set; } = voice;
+
     /// <summary>Current effects and ambience multiplier.</summary>
     public float Duck { get; private set; } = 1f;
 
@@ -58,7 +64,7 @@ public sealed class AudioMixer(IAudioOutput output, float master, float effects,
         }
 
         _next = (slot + 1) % Menu;
-        Vector2 gain = new Vector2(MathF.Min(1f, 1f - pan), MathF.Min(1f, 1f + pan)) * (Master * effects * volume);
+        Vector2 gain = new Vector2(MathF.Min(1f, 1f - pan), MathF.Min(1f, 1f + pan)) * (Master * Effects * volume);
         _gains[slot] = gain;
         output.Start(slot, name, speed, gain.X * Duck, gain.Y * Duck, false, echo);
     }
@@ -69,7 +75,7 @@ public sealed class AudioMixer(IAudioOutput output, float master, float effects,
         bool started = false;
         if (!output.Playing(Speech) && _lines.TryDequeue(out var line))
         {
-            float level = Master * voice * line.Volume;
+            float level = Master * Voice * line.Volume;
             output.Start(Speech, line.Name, 1f, level, level, false);
             started = line.IsOverRadio;
         }
@@ -88,7 +94,7 @@ public sealed class AudioMixer(IAudioOutput output, float master, float effects,
             }
         }
 
-        float air = volume * Duck * Master * effects;
+        float air = volume * Duck * Master * Effects;
         if (output.Playing(Ambience))
         {
             output.SetGain(Ambience, air, air);

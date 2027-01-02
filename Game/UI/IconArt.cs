@@ -22,6 +22,7 @@ public enum Icon
     Notice,
     PlateOff,
     PlateOn,
+    PlateLit,
     Frame,
     OpenFrame,
     Falcon,
@@ -84,30 +85,31 @@ internal static class IconArt
         return new Vector4(1f, 1f, 1f, half - MathF.Abs(p.Length() - 116f));
     });
 
-    /// <summary>A slanted plate with a border of 14 for stretching: slate, or amber for what is lit.</summary>
-    public static RawPicture DrawPlate(bool isLit)
+    /// <summary>A flat plate with one cut corner, with a border of 14 for stretching. The dark one has an amber edge on the left.</summary>
+    /// <param name="plate">Dark, amber, or the pale amber of what is chosen already and pointed at.</param>
+    public static RawPicture DrawPlate(Icon plate)
     {
         const float w = 128f;
         const float h = 64f;
-        const float c = 10f;
-        Vector2[] corners = [new(c + 2f, 2f), new(w - 2f, 2f), new(w - 2f, h - c - 2f), new(w - c - 2f, h - 2f), new(2f, h - 2f), new(2f, c + 2f)];
+        const float c = 12f;
+        Vector2[] corners = [new(1f, 1f), new(w - 1f, 1f), new(w - 1f, h - c - 1f), new(w - c - 1f, h - 1f), new(1f, h - 1f)];
+        (Vector3 top, Vector3 foot) = plate switch
+        {
+            Icon.PlateOn => (new Vector3(255f, 184f, 44f), new Vector3(250f, 156f, 12f)),
+            Icon.PlateLit => (new Vector3(255f, 222f, 138f), new Vector3(255f, 198f, 78f)),
+            _ => (new Vector3(30f, 39f, 48f), new Vector3(20f, 27f, 34f))
+        };
         return Fill((int)w, (int)h, p =>
         {
             float d = Outline(corners, p);
-            float inside = Unit(0.5f - d);
-            float edge = Unit(1.6f - MathF.Abs(d));
-            float v = Unit(p.Y / h);
-            bool isTop = p.Y < 5f;
-            if (isLit)
+            Vector3 color = Vector3.Lerp(top, foot, Unit(p.Y / h));
+            if (plate == Icon.PlateOff)
             {
-                float shine = isTop ? edge : 0f;
-                float glow = Unit(1f - (MathF.Max(0f, d) / 2.2f));
-                return new Vector4(255f, 184f - (36f * v) + (32f * shine), 28f - (24f * v) + (55f * shine), MathF.Max(inside * 255f, glow * 70f)) / 255f;
+                color = Vector3.Lerp(color, new Vector3(66f, 79f, 90f), Unit(1.5f + d));
+                color = p.X < 5f ? new Vector3(255f, 163f, 5f) : color;
             }
 
-            Vector3 fill = new Vector3(24f, 34f, 44f) - (new Vector3(8f, 10f, 12f) * v);
-            Vector3 color = Vector3.Lerp(fill, new Vector3(98f, 116f, 130f) * (isTop ? 1.25f : 1f), edge);
-            return new Vector4(color, MathF.Max(inside * 238f, edge * 245f) * MathF.Max(inside, edge)) / 255f;
+            return new Vector4(color, Unit(0.5f - d) * (plate == Icon.PlateOff ? 236f : 255f)) / 255f;
         });
     }
 

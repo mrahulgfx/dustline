@@ -6,8 +6,9 @@ namespace Dustline.Game.Configuration;
 public enum Dial
 {
     View,
-    Volume,
     Music,
+    Effects,
+    Voices,
     Mouse
 }
 
@@ -20,11 +21,18 @@ public sealed class PlayerSettings
     /// <summary>Mouse speed against the normal one.</summary>
     public float Mouse { get; set; } = 1f;
 
-    /// <summary>Percent.</summary>
-    public float Volume { get; set; } = 80f;
+    /// <summary>Percent: the tune of the menus.</summary>
+    public float Music { get; set; } = 55f;
 
-    /// <summary>Percent, on top of the volume.</summary>
-    public float Music { get; set; } = 70f;
+    /// <summary>Percent: guns, steps, weather and the clicks of the menus.</summary>
+    public float Effects { get; set; } = 80f;
+
+    /// <summary>Percent: the radio and whoever speaks.</summary>
+    public float Voices { get; set; } = 80f;
+
+    /// <summary>Files from before 2 January 2027 had one volume over everything. It is only read.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public float? Volume { get; set; }
 
     /// <summary>Vertical field of view in degrees on a 16:9 screen.</summary>
     public float View { get; set; } = 67f;
@@ -65,6 +73,12 @@ public sealed class PlayerSettings
             Console.Error.WriteLine($"The settings in '{path}' could not be read and start from the usual values: {error.Message}");
         }
 
+        if (settings.Volume is float all)
+        {
+            // Everything stays as loud as it was.
+            (settings.Effects, settings.Voices, settings.Music, settings.Volume) = (all, all, settings.Music * all / 100f, null);
+        }
+
         foreach (Dial dial in Enum.GetValues<Dial>())
         {
             settings.Set(dial, settings.Get(dial));
@@ -94,8 +108,9 @@ public sealed class PlayerSettings
     public float Get(Dial dial) => dial switch
     {
         Dial.View => View,
-        Dial.Volume => Volume,
         Dial.Music => Music,
+        Dial.Effects => Effects,
+        Dial.Voices => Voices,
         _ => Mouse
     };
 
@@ -115,7 +130,7 @@ public sealed class PlayerSettings
 
     /// <summary>One press of an arrow key.</summary>
     public void Nudge(Dial dial, int way) =>
-        Set(dial, Get(dial) + (way * RangeOf(dial).Step * (dial is Dial.Volume or Dial.Music ? 5f : 1f)));
+        Set(dial, Get(dial) + (way * RangeOf(dial).Step * (dial is Dial.Music or Dial.Effects or Dial.Voices ? 5f : 1f)));
 
     private void Set(Dial dial, float value)
     {
@@ -126,11 +141,14 @@ public sealed class PlayerSettings
             case Dial.View:
                 View = value;
                 break;
-            case Dial.Volume:
-                Volume = value;
-                break;
             case Dial.Music:
                 Music = value;
+                break;
+            case Dial.Effects:
+                Effects = value;
+                break;
+            case Dial.Voices:
+                Voices = value;
                 break;
             default:
                 Mouse = value;

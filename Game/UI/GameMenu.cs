@@ -85,6 +85,7 @@ internal sealed class GameMenu(OutpostSession first, PlayerSettings settings)
         // The step at the top of the page comes before the levels.
         GameScreen.Difficulty => 1 + settings.Level,
         GameScreen.Briefing => 2,
+        GameScreen.Settings => SettingsPage,
         _ => 0
     };
 
@@ -230,14 +231,15 @@ internal sealed class GameMenu(OutpostSession first, PlayerSettings settings)
         Page.Steps(1, ["1  WAVE MODE", "2  DIFFICULTY", "3  MISSION"]);
         const float rows = MenuPage.NotedItemHeight + ItemGap;
         float height = 44f + (Difficulty.All.Count * rows) - ItemGap;
-        float width = MenuPage.NotedItemWidth + 44f;
+        const float item = MenuPage.NotedItemWidth + 128f;
         float y = (canvas.Height - height - 58f) / 2f;
-        Page.Panel(left, y, width, height);
+        Page.Panel(left, y, item + 44f, height);
         ReadOnlySpan<Icon> icons = [Icon.Shield, Icon.Star, Icon.Target, Icon.Compass];
         for (int i = 0; i < Difficulty.All.Count; i++)
         {
             Difficulty level = Difficulty.All[i];
-            Page.Item(left + 22f, y + 22f + (i * rows), icons[i], LevelNames[i], MenuCommand.Level, i, $"{level.Note}  {level.Waves} waves.");
+            Page.Item(left + 22f, y + 22f + (i * rows), icons[i], LevelNames[i], MenuCommand.Level, i, level.Note, width: item,
+                tag: level.Waves == int.MaxValue ? "" : $"{level.Waves} WAVES");
         }
 
         Page.Button(left, y + height + 14f, "BACK", MenuCommand.ToTitle);
@@ -316,53 +318,64 @@ internal sealed class GameMenu(OutpostSession first, PlayerSettings settings)
         "Use cover to recover health between firefights."
     ];
 
+    private static readonly (Icon Icon, string Label)[] SettingsPages =
+        [(Icon.Eye, "GRAPHICS"), (Icon.Speaker, "SOUND"), (Icon.Mouse, "CONTROLS"), (Icon.Shield, "GAME"), (Icon.Star, "CREDITS")];
+
+    /// <summary>Which of the pages of the settings is open.</summary>
+    public int SettingsPage { get; set; }
+
+    /// <summary>The pages on the left, and the open one in a panel that is as large for all of them.</summary>
     private void DrawSettings(Canvas canvas, float left)
     {
         Page.Header("SETTINGS");
-        const float row = MenuPage.RowHeight + ItemGap;
-        const float width = MenuPage.RowWidth + (2f * MenuPage.PanelPad);
-        float head = canvas.LineHeight(TextStyle.Button) + ItemGap;
-        float height = 52f + (3f * head) + (4f * row) + 20f - ItemGap;
-        float y = (canvas.Height - height - 76f) / 2f;
-        Page.Panel(left, y, width, height);
-        float x = left + MenuPage.PanelPad;
-        float at = y + 26f;
-        void Head(string words)
+        const float side = 268f;
+        const float height = 412f;
+        float y = (canvas.Height - height) / 2f;
+        for (int i = 0; i < SettingsPages.Length; i++)
         {
-            canvas.Text(x, at, TextStyle.Button, words, Palette.White, spacing: 2.25f);
-            at += head;
+            Page.Item(left, y + (i * (MenuPage.ItemHeight + ItemGap)), SettingsPages[i].Icon, SettingsPages[i].Label, MenuCommand.SettingsPage, i,
+                width: side, isNow: i == SettingsPage);
         }
 
-        void Slider(Icon icon, string label, Dial dial)
+        float panel = left + side + 24f;
+        Page.Panel(panel, y, MenuPage.RowWidth + (2f * MenuPage.PanelPad), height);
+        float x = panel + MenuPage.PanelPad;
+        float at = Page.Section(x, y + 26f, MenuPage.RowWidth, SettingsPages[SettingsPage].Label);
+        void Slider(Icon icon, string label, Dial dial, string note = "")
         {
             Page.Slider(x, at, icon, label, (int)dial, settings.ShareOf(dial), WordsOf(dial));
-            at += row;
+            at += MenuPage.RowHeight + 6f;
+            at = note.Length > 0 ? Page.Paragraph(x + 2f, at, MenuPage.RowWidth, note, Palette.Dim) + 10f : at + 4f;
         }
 
-        Head("GRAPHICS");
-        Slider(Icon.Eye, "FIELD OF VIEW", Dial.View);
-        at += 10f;
-        Head("AUDIO");
-        Slider(Icon.Speaker, "VOLUME", Dial.Volume);
-        Slider(Icon.Music, "MUSIC", Dial.Music);
-        at += 10f;
-        Head("GAMEPLAY");
-        Page.Tabs(x, at, Icon.Shield, "DIFFICULTY", LevelNames, settings.Level, MenuCommand.SetLevel);
-
-        float second = left + width + 28f;
-        Page.Panel(second, y, width, height);
-        x = second + MenuPage.PanelPad;
-        at = Page.Section(x, y + 26f, MenuPage.RowWidth, "CONTROLS");
-        Slider(Icon.Mouse, "MOUSE SENSITIVITY", Dial.Mouse);
-        DrawControls(x, at + 4f);
-
-        float foot = y + height + 16f;
-        Page.Button(left, foot, "BACK", MenuCommand.Cancel);
-        foreach (string line in Credits)
+        switch (SettingsPage)
         {
-            canvas.Text(left + 166f, foot - 6f, TextStyle.Credit, line, Palette.Dim, spacing: 0f);
-            foot += 15f;
+            case 0:
+                Slider(Icon.Eye, "FIELD OF VIEW", Dial.View, "A wider view shows more to the left and right.");
+                break;
+            case 1:
+                Slider(Icon.Music, "MUSIC", Dial.Music, "The tune in the menus.");
+                Slider(Icon.Speaker, "EFFECTS", Dial.Effects, "Guns, footsteps, weather and buttons.");
+                Slider(Icon.You, "VOICES", Dial.Voices, "The radio and people talking.");
+                break;
+            case 2:
+                Slider(Icon.Mouse, "MOUSE SENSITIVITY", Dial.Mouse);
+                DrawControls(x, at + 4f);
+                break;
+            case 3:
+                Page.Tabs(x, at, Icon.Shield, "DIFFICULTY", LevelNames, settings.Level, MenuCommand.SetLevel);
+                Page.Paragraph(x + 2f, at + MenuPage.RowHeight + 6f, MenuPage.RowWidth, settings.Difficulty.Note, Palette.Dim);
+                break;
+            default:
+                foreach (string line in Credits)
+                {
+                    at = Page.Paragraph(x, at, MenuPage.RowWidth, line, Palette.Pale) + 4f;
+                }
+
+                break;
         }
+
+        Page.Button(left, y + height - MenuPage.ButtonHeight, "BACK", MenuCommand.Cancel);
     }
 
     private void DrawControls(float x, float y)
@@ -506,9 +519,8 @@ internal sealed class GameMenu(OutpostSession first, PlayerSettings settings)
     private string WordsOf(Dial dial) => dial switch
     {
         Dial.View => string.Create(CultureInfo.InvariantCulture, $"{settings.View:0}°"),
-        Dial.Volume => string.Create(CultureInfo.InvariantCulture, $"{settings.Volume:0}%"),
-        Dial.Music => string.Create(CultureInfo.InvariantCulture, $"{settings.Music:0}%"),
-        _ => string.Create(CultureInfo.InvariantCulture, $"{settings.Mouse:0.00}×")
+        Dial.Mouse => string.Create(CultureInfo.InvariantCulture, $"{settings.Mouse:0.00}×"),
+        _ => string.Create(CultureInfo.InvariantCulture, $"{settings.Get(dial):0}%")
     };
 
     private static string ClockOf(float seconds) => $"{(int)seconds / 60}:{(int)seconds % 60:00}";

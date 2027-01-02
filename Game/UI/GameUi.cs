@@ -290,6 +290,9 @@ public sealed class GameUi
             case MenuCommand.Settings:
                 Show(GameScreen.Settings);
                 break;
+            case MenuCommand.SettingsPage:
+                _menu.SettingsPage = number;
+                break;
             case MenuCommand.AskExit:
                 Show(GameScreen.Exit);
                 break;

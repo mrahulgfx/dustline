@@ -24,7 +24,8 @@ internal static class HudTests
         runner.Run("HUD: the menus lead where they say, by keyboard and by mouse", MenusLeadSomewhere);
         runner.Run("Settings: sliders work with the mouse and the keys, reach the game at once and are kept in the file", SettingsLast);
         runner.Run("Missions: no words on a briefing run over others or out of their panel, on any screen", BriefingsAreReadable);
-        runner.Run("Settings: the levels leave their label free, and the keys stay in their panel", SettingsAreReadable);
+        runner.Run("Menus: on every page the words stay on their plates and in their panels", SettingsAreReadable);
+        runner.Run("Loading screen: the bar shows how far it is, and the screen goes when all is done", SplashFills);
         runner.Run("HUD: everything stays inside the picture on narrow, usual and wide screens", FitsEveryScreen);
         runner.Run("HUD: a guard counts as seen in view, not behind the player or a wall, and is forgotten on restart", SeesOnlyWhatIsInView);
         runner.Run("HUD: an arc points at whoever is about to notice the player, and goes once the fight begins", ArcPointsAtWatcher);
@@ -98,16 +99,65 @@ internal static class HudTests
         {
             var ui = new GameUi(session, sheet, new PlayerSettings());
             Pick(ui, MenuCommand.Settings);
-            OverlayQuad[] quads = [.. ui.BuildFrame(width, height).Overlay];
-            OverlayQuad[] letters = [.. quads.Where(quad => quad.Kind == OverlayKind.Glyph)];
-            // The page keeps its places in canvas units, the picture has them in pixels.
-            float scale = ui.Page.Canvas.Scale;
-            int onLevels = letters.Count(letter => ui.Page.Entries.ToArray().Any(entry => entry.Command == MenuCommand.SetLevel && entry.Holds(letter.Middle / scale)));
-            TestRunner.AssertTrue(onLevels == Difficulty.All.Sum(level => level.Name.Length), $"{width}x{height}: {onLevels} letters lie on the levels.");
-            float keys = ui.Page.Entries.ToArray().Where(entry => entry.Command == MenuCommand.Slide).Max(entry => entry.Low.X) * scale;
-            float floor = quads.Where(quad => quad.Kind == OverlayKind.Picture && quad.Middle.X > keys).Max(quad => quad.Middle.Y + quad.Half.Y);
-            TestRunner.AssertTrue(letters.Where(letter => letter.Middle.X > keys).All(letter => letter.Middle.Y + letter.Half.Y < floor), $"{width}x{height}: the keys run out of their panel.");
+            for (int page = 0; page < 5; page++)
+            {
+                while (ui.Page.Entries[ui.Page.Focus] is not { Command: MenuCommand.SettingsPage } entry || entry.Number != page)
+                {
+                    ui.Move(1);
+                }
+
+                ui.Choose();
+                OverlayQuad[] quads = [.. ui.BuildFrame(width, height).Overlay];
+                OverlayQuad[] letters = [.. quads.Where(quad => quad.Kind == OverlayKind.Glyph)];
+                MenuPage.Entry[] entries = [.. ui.Page.Entries];
+                // The page keeps its places in canvas units, the picture has them in pixels.
+                float scale = ui.Page.Canvas.Scale;
+                float panel = entries.Where(entry => entry.Command == MenuCommand.SettingsPage).Max(entry => entry.High.X) * scale;
+                OverlayQuad[] frame = [.. quads.Where(quad => quad.Kind == OverlayKind.Picture && quad.Middle.X > panel)];
+                Vector2 end = new(frame.Max(quad => quad.Middle.X + quad.Half.X), frame.Max(quad => quad.Middle.Y + quad.Half.Y));
+                OverlayQuad[] inside = [.. letters.Where(letter => letter.Middle.X > panel && letter.Middle.Y > frame.Min(quad => quad.Middle.Y - quad.Half.Y))];
+                TestRunner.AssertTrue(inside.Length > 20 && inside.All(letter => letter.Middle.X + letter.Half.X < end.X && letter.Middle.Y + letter.Half.Y < end.Y),
+                    $"Page {page} at {width}x{height}: words run out of their panel.");
+                int onLevels = letters.Count(letter => entries.Any(entry => entry.Command == MenuCommand.SetLevel && entry.Holds(letter.Middle / scale)));
+                TestRunner.AssertTrue(onLevels == (page == 3 ? Difficulty.All.Sum(level => level.Name.Length) : 0), $"{width}x{height}: {onLevels} letters lie on the levels.");
+            }
+
+            foreach (MenuCommand list in new[] { MenuCommand.Waves, MenuCommand.Missions })
+            {
+                ui = new GameUi(session, sheet, new PlayerSettings());
+                Pick(ui, list);
+                OverlayQuad[] letters = [.. ui.BuildFrame(width, height).Overlay.Where(quad => quad.Kind == OverlayKind.Glyph)];
+                float scale = ui.Page.Canvas.Scale;
+                foreach (MenuPage.Entry entry in ui.Page.Entries.Where(entry => entry.Command is MenuCommand.Level or MenuCommand.Raid))
+                {
+                    TestRunner.AssertTrue(letters.Where(letter => letter.Middle.Y > entry.Low.Y * scale && letter.Middle.Y < entry.High.Y * scale).All(letter => letter.Middle.X + letter.Half.X < entry.High.X * scale),
+                        $"{list} at {width}x{height}: the words of entry {entry.Number} run out of their plate.");
+                }
+            }
         }
+    }
+
+    private static void SplashFills()
+    {
+        static int Filled(float share)
+        {
+            using var art = new Splash.Art(OutpostAssets.Root, new Size(960, 540));
+            using var picture = new Bitmap(960, 540);
+            using (Graphics draw = Graphics.FromImage(picture))
+            {
+                art.Paint(draw, share, 1f);
+            }
+
+            return Enumerable.Range(0, 960).Count(x => picture.GetPixel(x, (int)(540 * 0.915f) + 4) is { R: > 240, G: > 150 and < 185, B: < 40 });
+        }
+
+        TestRunner.AssertTrue(Filled(0f) == 0 && Filled(0.5f) is > 150 and < 170 && Filled(1f) is > 305 and < 330, $"The bar shows its share, not {Filled(0.5f)} of 320 pixels at half.");
+        // Beside the screen, so that nobody is disturbed.
+        var splash = new Splash(new Rectangle(-32000, 0, 320, 180), hasMotion: true);
+        splash.Reach(0.5f, 0.9f);
+        splash.StayOnTop();
+        splash.Dispose();
+        TestRunner.AssertTrue(splash.IsGone, "It goes once everything is there.");
     }
 
     private static void MissionsAreChosen()
@@ -407,7 +457,7 @@ internal static class HudTests
             // The first slider is the field of view: hold it, pull far beyond its end, let go.
             Pick(ui, MenuCommand.Slide);
             float before = session.HorizontalFocalScale;
-            (int X, int Y) track = Enumerable.Range(0, 1080).Select(y => (400, y)).First(at => ui.Point(at.Item1, at.y) && ui.Current == MenuCommand.Slide);
+            (int X, int Y) track = Enumerable.Range(0, 1080).Select(y => (1000, y)).First(at => ui.Point(at.Item1, at.y) && ui.Current == MenuCommand.Slide);
             ui.Press(track.X, track.Y + 10);
             ui.Point(1900, 20);
             TestRunner.AssertTrue(ui.Release(1900, 20) == MenuCommand.Slide && ui.Screen == GameScreen.Settings, "Letting go off a slider chooses nothing else.");
@@ -420,7 +470,9 @@ internal static class HudTests
             kept = PlayerSettings.Load(path);
             TestRunner.AssertTrue(kept is { View: 90f, Mouse: 0.3f, Level: 3 }, "Odd values fall back into their range.");
             File.WriteAllText(path, "nonsense");
-            TestRunner.AssertTrue(PlayerSettings.Load(path) is { View: 67f, Volume: 80f }, "A broken file gives the usual values.");
+            TestRunner.AssertTrue(PlayerSettings.Load(path) is { View: 67f, Effects: 80f }, "A broken file gives the usual values.");
+            File.WriteAllText(path, "{\"Volume\": 50, \"Music\": 40}");
+            TestRunner.AssertTrue(PlayerSettings.Load(path) is { Effects: 50f, Voices: 50f, Music: 20f, Volume: null }, "An older file sounds as it did.");
         }
         finally
         {

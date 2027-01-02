@@ -27,9 +27,12 @@ internal sealed class GameAudio : IDisposable
     /// <summary>Whether the menus have the tune from Google Flow. Without it they play the older one.</summary>
     internal bool HasScore { get; init; }
 
+    private readonly AudioConfig _config;
+
     internal GameAudio(OutpostSession session, AudioConfig config, Func<IAudioOutput>? open = null, PlayerSettings? settings = null)
     {
         _settings = settings;
+        _config = config;
         string directory = Path.Combine(OutpostAssets.Root, "Audio");
         HasScore = File.Exists(Path.Combine(directory, "music_game.ogg"));
         Follow(session);
@@ -95,12 +98,14 @@ internal sealed class GameAudio : IDisposable
         _last = now;
         if (_mixer is not null && _settings is not null)
         {
-            // The game was mixed at 80 percent.
-            _mixer.Master = _settings.Volume / 100f;
+            // Three sliders that leave each other alone. The game was mixed with effects and voices at 80 percent.
+            _mixer.Master = 1f;
+            _mixer.Effects = _config.EffectsVolume * _settings.Effects / 100f;
+            _mixer.Voice = _config.VoiceVolume * _settings.Voices / 100f;
             _mixer.Play(HasScore ? "music_game" : "music_menu", hasMusic, _settings.Music / 100f, seconds);
             if (menuSound is not null)
             {
-                _mixer.Click(menuSound, MenuVolume);
+                _mixer.Click(menuSound, MenuVolume * _settings.Effects / 100f);
             }
         }
 

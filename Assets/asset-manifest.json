@@ -1,6 +1,6 @@
 {
   "profile": "Dustline missions 1 to 5",
-  "totalBytes": 622937538,
+  "totalBytes": 623256827,
   "assets": [
     {
       "path": "Audio/wind.ogg",
@@ -1737,6 +1737,13 @@
       "sizeBytes": 21075,
       "sha256": "6e31fe14106bfdd1e302a67f6739c9714a7f939fbace31ffc1e26b2677e2b8bb",
       "attribution": "Original Dustline lettering"
+    },
+    {
+      "path": "Textures/Brand/loading.jpg",
+      "category": "Brand",
+      "sizeBytes": 319289,
+      "sha256": "68789a273b43a274143cef972d4cc275cd47b3bf11880878ea944629cd33f214",
+      "attribution": "A view of Outpost 07 from the game, for the loading screen"
     },
     {
       "path": "Textures/Brand/game-wordmark-small.png",

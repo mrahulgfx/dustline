@@ -36,10 +36,15 @@ internal static class Program
         GameConfiguration configuration = GameConfiguration.LoadFromDirectory(configDirectory);
         int missionArgument = Array.IndexOf(args, "--mission");
         string first = missionArgument >= 0 && missionArgument + 1 < args.Length ? args[missionArgument + 1] : RaidPlan.Missions[0];
+        int liveArgument = Array.IndexOf(args, "--live");
+        bool isFullscreen = configuration.Graphics.Fullscreen && !isCheck && liveArgument < 0 && !args.Contains("--window", StringComparer.OrdinalIgnoreCase);
+        // A check has it too, beside the screen.
+        using Splash? splash = (isFullscreen || isCheck) && !forceSoftware
+            ? new Splash(isCheck ? new Rectangle(-32000, 0, 640, 360) : Screen.PrimaryScreen!.Bounds, GameWindow.ShowsAnimations) : null;
+        splash?.Reach(0f, 0.6f);
         LoadedMission mission = LoadedMission.Load(first, configuration, hasScenery: !forceSoftware);
         OutpostSession session = mission.Session;
 
-        int liveArgument = Array.IndexOf(args, "--live");
         LiveRefresh? live = liveArgument >= 0 && liveArgument + 1 < args.Length ? new LiveRefresh(args[liveArgument + 1]) : null;
         if (live is not null)
         {
@@ -48,7 +53,7 @@ internal static class Program
         }
 
 
-        bool isFullscreen = configuration.Graphics.Fullscreen && !isCheck && live is null && !args.Contains("--window", StringComparer.OrdinalIgnoreCase);
+        splash?.Reach(0.6f, 0.75f);
         UiSheet? sheet = null;
         GameUi? ui = null;
         // A check neither reads nor touches the player's own choices.
@@ -65,6 +70,7 @@ internal static class Program
             }
         }
 
+        splash?.Reach(0.75f, 0.97f);
         using var audio = isCheck ? null : new Audio.GameAudio(session, configuration.Audio, settings: settings);
         using var window = new GameWindow(
             session,
@@ -88,6 +94,12 @@ internal static class Program
             Audio = audio,
             ReadMission = id => LoadedMission.Load(id, configuration, hasScenery: true)
         };
+
+        if (splash is not null)
+        {
+            splash.StayOnTop();
+            window.Shown += (_, _) => window.BeginInvoke(splash.Finish);
+        }
 
         if (isCheck)
         {

@@ -15,6 +15,7 @@ public enum MenuCommand
     AskExit,
     Level,
     SetLevel,
+    SettingsPage,
     Slide,
     AskLevel,
     Deploy,
@@ -68,6 +69,7 @@ internal sealed class MenuPage
     private readonly List<Entry> _entries = [];
     private readonly float[] _light = new float[32];
     private float _seconds;
+    private float _waits;
 
     public Canvas Canvas { get; private set; } = null!;
 
@@ -93,6 +95,7 @@ internal sealed class MenuPage
     {
         _entries.Clear();
         _light.AsSpan().Clear();
+        _waits = 0f;
         IsPressed = false;
     }
 
@@ -172,23 +175,30 @@ internal sealed class MenuPage
     }
 
     /// <summary>A large slanted plate with an icon and a label, and a line of explanation if there is one.</summary>
-    public void Item(float x, float y, Icon icon, string label, MenuCommand command, int number = 0, string note = "", float width = 0f, float height = 0f)
+    public void Item(float x, float y, Icon icon, string label, MenuCommand command, int number = 0, string note = "", float width = 0f, float height = 0f,
+        string tag = "", bool isNow = false)
     {
         bool isTall = note.Length > 0;
         width = width > 0f ? width : isTall ? NotedItemWidth : ItemWidth;
         height = height > 0f ? height : isTall ? NotedItemHeight : ItemHeight;
         bool isLit = Add(x, y, width, height, command, number);
         y += isLit && IsPressed ? PressDepth : 0f;
-        Plate(x, y, width, height, isAmber: false);
+        Plate(Icon.PlateOff, x, y, width, height);
+        if (isNow)
+        {
+            Canvas.Box(x + 5f, y + 1f, width - 6f, height - 14f, Palette.Amber.Faded(0.14f));
+        }
+
         // The light runs in from the left, and the label makes way for it.
         float light = Light;
         if (light > 0f)
         {
-            Plate(x, y, MathF.Max(2f * PlateCorner, width * light), height, isAmber: true, isPressed: isLit && IsPressed);
+            Plate(Icon.PlateOn, x, y, MathF.Max(2f * PlateCorner, width * light), height, isLit && IsPressed);
         }
 
+        float right = x + width - 24f;
         x += LabelStep * light;
-        Vector4 ink = Vector4.Lerp(Palette.White, Palette.Ink, light);
+        Vector4 ink = Vector4.Lerp(isNow ? Palette.Amber : Palette.White, Palette.Ink, light);
         float size = isTall ? 36f : 28f;
         Canvas.Picture(icon, x + 24f, y + ((height - size) / 2f), size, ink);
         float left = x + 24f + size + 18f;
@@ -201,6 +211,7 @@ internal sealed class MenuPage
         float lines = Canvas.LineHeight(TextStyle.Title) + Canvas.LineHeight(TextStyle.Body);
         float top = y + ((height - lines) / 2f);
         Canvas.Text(left, top, TextStyle.Title, label, ink, spacing: 1.1f);
+        Canvas.TextIn(right, top, Canvas.LineHeight(TextStyle.Title), TextStyle.Button, tag, Vector4.Lerp(Palette.Amber, Palette.Ink, light), TextAlign.Right, 1.1f);
         Canvas.Text(left, top + Canvas.LineHeight(TextStyle.Title), TextStyle.Body, note, Vector4.Lerp(Palette.Pale, Palette.Ink, light), spacing: 0f);
     }
 
@@ -222,9 +233,13 @@ internal sealed class MenuPage
     {
         if (command == MenuCommand.None)
         {
-            // Not yet: only a word in its place.
-            Canvas.TextIn(x + 18f, y, ButtonHeight, TextStyle.Button, label, Palette.Dim);
-            return Canvas.Measure(TextStyle.Button, label) + 36f;
+            // Not yet: a bar that slows down towards its end, since nobody knows how long it takes.
+            const float wide = 196f;
+            _waits += _seconds;
+            Canvas.TextIn(x + (wide / 2f), y - 5f, ButtonHeight, TextStyle.Button, label, Palette.Pale, TextAlign.Middle);
+            Canvas.Box(x, y + ButtonHeight - 7f, wide, 5f, Vector4.One.Faded(0.16f));
+            Canvas.Box(x, y + ButtonHeight - 7f, wide * (1f - MathF.Exp(-_waits / 1.6f)), 5f, Palette.Amber);
+            return wide;
         }
 
         Icon? icon = label == "BACK" ? Icon.Back : label == "DEPLOY" ? Icon.Play : null;
@@ -233,16 +248,15 @@ internal sealed class MenuPage
         float width = MathF.Max(isMain ? 196f : 142f, content + 48f);
         bool isLit = Add(x, y, width, ButtonHeight, command, number);
         y += isLit && IsPressed ? PressDepth : 0f;
-        Plate(x, y, width, ButtonHeight, isMain, isLit, isLit && IsPressed);
-        // The main one is amber anyway, so what is lit also gets a line that runs along its foot.
+        // Like the large plates: the light runs in from the left. The main one is amber anyway and turns paler.
+        Plate(isMain ? Icon.PlateOn : Icon.PlateOff, x, y, width, ButtonHeight);
         float light = Light;
         if (light > 0f)
         {
-            float line = (width - 24f) * light;
-            Canvas.Box(x + ((width - line) / 2f), y + ButtonHeight + 3f, line, 2f, Palette.Amber);
+            Plate(isMain ? Icon.PlateLit : Icon.PlateOn, x, y, MathF.Max(2f * PlateCorner, width * light), ButtonHeight, isLit && IsPressed);
         }
 
-        Vector4 ink = isMain ? Palette.Ink : Vector4.Lerp(Palette.White, Palette.Amber, light);
+        Vector4 ink = isMain ? Palette.Ink : Vector4.Lerp(Palette.White, Palette.Ink, light);
         float left = x + ((width - content) / 2f);
         if (icon is Icon shape)
         {
@@ -266,7 +280,16 @@ internal sealed class MenuPage
         for (int i = 0; i < names.Length; i++)
         {
             bool isLit = Add(left, y + 10f, width, height, command, i);
-            Plate(left, y + 10f, width, height, i == now, isLit);
+            if (i == now)
+            {
+                Plate(isLit ? Icon.PlateLit : Icon.PlateOn, left, y + 10f, width, height);
+            }
+            else
+            {
+                Canvas.Box(left, y + 10f, width, height, Vector4.One.Faded(0.07f));
+                Canvas.Box(left, y + 10f, width, height, isLit ? Palette.Amber : Vector4.One.Faded(0.2f), border: 1f);
+            }
+
             Canvas.TextIn(left + (width / 2f), y + 10f, height, TextStyle.Button, names[i],
                 i == now ? Palette.Ink : isLit ? Palette.Amber : Palette.White, TextAlign.Middle, 1.1f);
             left += width + gap;
@@ -328,14 +351,7 @@ internal sealed class MenuPage
     /// <summary>How many letters of a value fit beside its label, in whole words.</summary>
     private int FirstRow(float width, string label, string value)
     {
-        float room = width - Canvas.Measure(TextStyle.Label, label, 1.1f) - PairGap;
-        int count = value.Length;
-        while (Canvas.Measure(TextStyle.Strong, value.AsSpan(0, count), 0.75f) > room && value.LastIndexOf(' ', count - 1) is int space and > 0)
-        {
-            count = space;
-        }
-
-        return count;
+        return Fitting(TextStyle.Strong, value, 0.75f, width - Canvas.Measure(TextStyle.Label, label, 1.1f) - PairGap);
     }
 
     /// <summary>What the keys do, at the foot of every page.</summary>
@@ -376,16 +392,43 @@ internal sealed class MenuPage
 
     private void RowHead(float x, float y, float width, Icon icon, string label, bool isLit)
     {
-        Plate(x, y, width, RowHeight, isAmber: false, isLit);
+        Canvas.Box(x, y, width, RowHeight, Vector4.One.Faded(isLit ? 0.11f : 0.055f));
+        Canvas.Box(x, y, 3f, RowHeight, isLit ? Palette.Amber : Vector4.One.Faded(0.25f));
         Canvas.Picture(icon, x + 24f, y + 16f, 24f, isLit ? Palette.Amber : Palette.Pale);
         Canvas.TextIn(x + 62f, y, RowHeight, TextStyle.Button, label, isLit ? Palette.Amber : Palette.White, spacing: 1.1f);
     }
 
-    private void Plate(float x, float y, float width, float height, bool isAmber, bool isLit = false, bool isPressed = false)
+    private void Plate(Icon plate, float x, float y, float width, float height, bool isPressed = false)
     {
-        // Lit plates are a little brighter, as in the Rust game, and darker under the button.
-        float light = isPressed ? 0.78f : !isLit ? 1f : isAmber ? 1.1f : 1.5f;
-        Canvas.Stretched(isAmber ? Icon.PlateOn : Icon.PlateOff, PlateCorner, x, y, width, height, new Vector4(light, light, light, 1f));
+        float light = isPressed ? 0.78f : 1f;
+        Canvas.Stretched(plate, PlateCorner, x, y, width, height, new Vector4(light, light, light, 1f));
+    }
+
+    /// <summary>Text that goes on in the next row where its room ends.</summary>
+    /// <returns>Where the next thing goes.</returns>
+    public float Paragraph(float x, float y, float width, ReadOnlySpan<char> words, Vector4 color)
+    {
+        while (words.Length > 0)
+        {
+            int count = Fitting(TextStyle.Body, words, 0f, width);
+            Canvas.Text(x, y, TextStyle.Body, words[..count], color, spacing: 0f);
+            y += Canvas.LineHeight(TextStyle.Body) * 1.1f;
+            words = words[Math.Min(count + 1, words.Length)..];
+        }
+
+        return y;
+    }
+
+    /// <summary>How many letters fit into a width, in whole words.</summary>
+    private int Fitting(TextStyle style, ReadOnlySpan<char> words, float spacing, float width)
+    {
+        int count = words.Length;
+        while (Canvas.Measure(style, words[..count], spacing) > width && words[..count].LastIndexOf(' ') is int space and > 0)
+        {
+            count = space;
+        }
+
+        return count;
     }
 
     /// <summary>Makes a place that can be chosen, and says whether it is lit up.</summary>
