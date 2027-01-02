@@ -24,6 +24,7 @@ Development of Dustline ended on this day. The game is a pre-release with its so
 - Lamps, flashes and fire glow beyond their edges (`GlowPass`), and sunlit dust shows the shadows of houses in the air.
 - Nobody walks through what is drawn any more: 2,363 such places were found by going over every half meter of all maps, and 9 are left. `Tools/solids.py`, and a test that keeps it so.
 - GTX 1650, 1080p: Outpost 07 135 FPS, Northgate 85 FPS, before 173 and 110.
+- T puts the silencer on and takes it off. The settings fit their panels, the restart icon is a real one, and the menus have a yellow pointer (`Game/Platform/Pointer.cs`).
 
 ## How it was checked
 

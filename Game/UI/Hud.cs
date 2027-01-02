@@ -335,7 +335,13 @@ internal static class Hud
         float small = canvas.LineHeight(TextStyle.Small);
         float width = canvas.Text(right, line + canvas.LineHeight(TextStyle.Item) - small - 3f, TextStyle.Small, reserve[..length], Palette.White, TextAlign.Right, hasShadow: true);
         Number(canvas, right - width - 6f, line, TextStyle.Item, weapon.Magazine, tone, TextAlign.Right);
-        canvas.Text(right, line - small, TextStyle.Small, weapon.Definition.Label, Palette.White, TextAlign.Right, hasShadow: true);
+        float label = canvas.Text(right, line - small, TextStyle.Small, weapon.Definition.Label, Palette.White, TextAlign.Right, hasShadow: true);
+        if (combat.TakesSilencer)
+        {
+            canvas.Text(right - label - 10f, line - small, TextStyle.Small, weapon.IsSilenced ? "SILENCER ON" : "T  SILENCER",
+                weapon.IsSilenced ? Palette.Amber : Palette.Pale, TextAlign.Right, hasShadow: true);
+        }
+
         if (canvas.HasOutlines)
         {
             int gun = Silhouettes.FirstGun + combat.Slot;

@@ -30,6 +30,7 @@ public sealed class WinFormsInputCollector
     private bool _usePressed;
     private bool _grenadePressed;
     private bool _flashPressed;
+    private bool _silencerPressed;
     private bool _jumpPressed;
     private bool _anyPressed;
     private int _weaponNumber;
@@ -53,6 +54,7 @@ public sealed class WinFormsInputCollector
         _usePressed |= key == Keys.E;
         _grenadePressed |= key == Keys.G;
         _flashPressed |= key == Keys.F;
+        _silencerPressed |= key == Keys.T;
         _jumpPressed |= key == Keys.Space;
         _anyPressed = true;
 
@@ -96,7 +98,7 @@ public sealed class WinFormsInputCollector
         _heldKeys.Clear();
         _crouchPressed = false;
         _pendingMousePixels = Vector2.Zero;
-        _fireHeld = _firePressed = _aimHeld = _reloadPressed = _usePressed = _grenadePressed = _flashPressed = _jumpPressed = _anyPressed = false;
+        _fireHeld = _firePressed = _aimHeld = _reloadPressed = _usePressed = _grenadePressed = _flashPressed = _silencerPressed = _jumpPressed = _anyPressed = false;
         _weaponNumber = _wheel = 0;
     }
 
@@ -127,6 +129,7 @@ public sealed class WinFormsInputCollector
             UsePressed = _usePressed,
             GrenadePressed = _grenadePressed,
             FlashPressed = _flashPressed,
+            SilencerPressed = _silencerPressed,
             JumpPressed = _jumpPressed,
             AnyPressed = _anyPressed,
             WeaponNumber = _weaponNumber,
@@ -136,7 +139,7 @@ public sealed class WinFormsInputCollector
         _weaponNumber = 0;
         _wheel %= WheelNotch;
         _pendingMousePixels = Vector2.Zero;
-        _firePressed = _reloadPressed = _crouchPressed = _usePressed = _grenadePressed = _flashPressed = _jumpPressed = _anyPressed = false;
+        _firePressed = _reloadPressed = _crouchPressed = _usePressed = _grenadePressed = _flashPressed = _silencerPressed = _jumpPressed = _anyPressed = false;
         return input;
     }
 

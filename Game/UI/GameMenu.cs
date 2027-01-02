@@ -52,13 +52,14 @@ internal sealed class GameMenu(OutpostSession first, PlayerSettings settings)
     private const float ItemGap = 10f;
     private const float ColumnWidth = 282f;
     private const float BindingHeight = 28f;
-    private const int BindingRows = 7;
+    private static int BindingRows => (Controls.Length + 1) / 2;
 
     // Only what works in this version.
     private static readonly (string Keys, string Action)[] Controls =
     [
         ("W A S D", "MOVE"), ("SHIFT", "WALK"), ("C", "CROUCH"), ("W C", "SLIDE"), ("SPACE", "JUMP"),
-        ("LMB", "FIRE"), ("RMB", "AIM"), ("R", "RELOAD"), ("1-6", "WEAPONS"), ("E", "USE"), ("G", "GRENADE"), ("F", "FLASHBANG"), ("M", "MAP"), ("ESC", "PAUSE")
+        ("LMB", "FIRE"), ("RMB", "AIM"), ("R", "RELOAD"), ("1-6", "CHANGE GUN"), ("WHEEL", "NEXT GUN"), ("T", "SILENCER ON / OFF"),
+        ("G", "GRENADE"), ("F", "FLASHBANG"), ("E", "USE / OPEN CRATE"), ("M", "MAP"), ("ESC", "PAUSE")
     ];
 
     // The licence of these models asks for these lines.
@@ -353,7 +354,7 @@ internal sealed class GameMenu(OutpostSession first, PlayerSettings settings)
         x = second + MenuPage.PanelPad;
         at = Page.Section(x, y + 26f, MenuPage.RowWidth, "CONTROLS");
         Slider(Icon.Mouse, "MOUSE SENSITIVITY", Dial.Mouse);
-        DrawControls(x, at + 4f, columns: 1);
+        DrawControls(x, at + 4f);
 
         float foot = y + height + 16f;
         Page.Button(left, foot, "BACK", MenuCommand.Cancel);
@@ -364,13 +365,11 @@ internal sealed class GameMenu(OutpostSession first, PlayerSettings settings)
         }
     }
 
-    private void DrawControls(float x, float y, int columns)
+    private void DrawControls(float x, float y)
     {
-        int rows = (Controls.Length + columns - 1) / columns;
-        float width = columns == 1 ? MenuPage.RowWidth : ColumnWidth;
         for (int i = 0; i < Controls.Length; i++)
         {
-            Page.Binding(x + (i / rows * (ColumnWidth + 24f)), y + (i % rows * BindingHeight), width, BindingHeight,
+            Page.Binding(x + (i / BindingRows * (ColumnWidth + 24f)), y + (i % BindingRows * BindingHeight), ColumnWidth, BindingHeight,
                 Controls[i].Keys, Controls[i].Action);
         }
     }
@@ -403,7 +402,7 @@ internal sealed class GameMenu(OutpostSession first, PlayerSettings settings)
         float right = (canvas.Width * 0.95f) - width;
         float middle = (canvas.Height - controls) / 2f;
         Page.Panel(right, middle, width, controls);
-        DrawControls(right + MenuPage.PanelPad, Page.Section(right + MenuPage.PanelPad, middle + 26f, MenuPage.RowWidth, "CONTROLS"), columns: 2);
+        DrawControls(right + MenuPage.PanelPad, Page.Section(right + MenuPage.PanelPad, middle + 26f, MenuPage.RowWidth, "CONTROLS"));
     }
 
     /// <summary>Seconds the ending has been up.</summary>

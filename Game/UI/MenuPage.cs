@@ -46,6 +46,7 @@ internal sealed class MenuPage
     private const float FrameCorner = 48f;
     // On a slider the track lies between the icon with its label and the box with the value.
     private const float TrackFrom = 252f;
+    private const float TabsFrom = 178f;
     private const float TrackLess = 358f;
 
     /// <summary>A place that can be chosen.</summary>
@@ -257,16 +258,18 @@ internal sealed class MenuPage
     public void Tabs(float x, float y, Icon icon, string label, ReadOnlySpan<string> names, int now, MenuCommand command)
     {
         RowHead(x, y, RowWidth, icon, label, isLit: false);
-        const float width = 112f;
         const float height = 36f;
-        float left = x + RowWidth - 24f - (names.Length * width) - ((names.Length - 1) * 8f);
+        const float gap = 6f;
+        // All the room right of the label, however many there are.
+        float left = x + TabsFrom;
+        float width = (RowWidth - TabsFrom - 16f + gap) / names.Length - gap;
         for (int i = 0; i < names.Length; i++)
         {
             bool isLit = Add(left, y + 10f, width, height, command, i);
             Plate(left, y + 10f, width, height, i == now, isLit);
             Canvas.TextIn(left + (width / 2f), y + 10f, height, TextStyle.Button, names[i],
                 i == now ? Palette.Ink : isLit ? Palette.Amber : Palette.White, TextAlign.Middle, 1.1f);
-            left += width + 8f;
+            left += width + gap;
         }
     }
 

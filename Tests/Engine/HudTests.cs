@@ -24,6 +24,7 @@ internal static class HudTests
         runner.Run("HUD: the menus lead where they say, by keyboard and by mouse", MenusLeadSomewhere);
         runner.Run("Settings: sliders work with the mouse and the keys, reach the game at once and are kept in the file", SettingsLast);
         runner.Run("Missions: no words on a briefing run over others or out of their panel, on any screen", BriefingsAreReadable);
+        runner.Run("Settings: the levels leave their label free, and the keys stay in their panel", SettingsAreReadable);
         runner.Run("HUD: everything stays inside the picture on narrow, usual and wide screens", FitsEveryScreen);
         runner.Run("HUD: a guard counts as seen in view, not behind the player or a wall, and is forgotten on restart", SeesOnlyWhatIsInView);
         runner.Run("HUD: an arc points at whoever is about to notice the player, and goes once the fight begins", ArcPointsAtWatcher);
@@ -87,6 +88,25 @@ internal static class HudTests
                     TestRunner.AssertTrue(ui.Page.Canvas.Measure(TextStyle.Body, line, 0f) <= GameMenu.PlanWidth, $"'{line}' is wider than its panel.");
                 }
             }
+        }
+    }
+
+    private static void SettingsAreReadable()
+    {
+        (OutpostSession session, UiSheet sheet) = Game.Value;
+        foreach ((int width, int height) in new[] { (1280, 720), (1280, 1024), (1920, 1080), (3840, 2160) })
+        {
+            var ui = new GameUi(session, sheet, new PlayerSettings());
+            Pick(ui, MenuCommand.Settings);
+            OverlayQuad[] quads = [.. ui.BuildFrame(width, height).Overlay];
+            OverlayQuad[] letters = [.. quads.Where(quad => quad.Kind == OverlayKind.Glyph)];
+            // The page keeps its places in canvas units, the picture has them in pixels.
+            float scale = ui.Page.Canvas.Scale;
+            int onLevels = letters.Count(letter => ui.Page.Entries.ToArray().Any(entry => entry.Command == MenuCommand.SetLevel && entry.Holds(letter.Middle / scale)));
+            TestRunner.AssertTrue(onLevels == Difficulty.All.Sum(level => level.Name.Length), $"{width}x{height}: {onLevels} letters lie on the levels.");
+            float keys = ui.Page.Entries.ToArray().Where(entry => entry.Command == MenuCommand.Slide).Max(entry => entry.Low.X) * scale;
+            float floor = quads.Where(quad => quad.Kind == OverlayKind.Picture && quad.Middle.X > keys).Max(quad => quad.Middle.Y + quad.Half.Y);
+            TestRunner.AssertTrue(letters.Where(letter => letter.Middle.X > keys).All(letter => letter.Middle.Y + letter.Half.Y < floor), $"{width}x{height}: the keys run out of their panel.");
         }
     }
 

@@ -10,6 +10,7 @@ public sealed class SupplyCrates
     public const float ReachMeters = 2f;
     public const float TrayMeters = 0.1f;
     private const float TellsSeconds = 3.5f;
+    private const float TeachesSeconds = 12f;
 
     /// <summary>One of them.</summary>
     /// <param name="Place">Where it stands.</param>
@@ -24,6 +25,7 @@ public sealed class SupplyCrates
     private PlayerCombat? _combat;
     private static readonly string?[] Prompts = new string?[16];
     private float _tells;
+    private float _teaches;
     private string _found = "";
 
     internal SupplyCrates(Crate[] crates)
@@ -64,7 +66,7 @@ public sealed class SupplyCrates
     internal void Reset()
     {
         Opened = 0;
-        _tells = 0f;
+        _tells = _teaches = 0f;
         Note = "";
         Fill();
     }
@@ -81,6 +83,12 @@ public sealed class SupplyCrates
         _combat = session.Combat!;
         _tells = MathF.Max(0f, _tells - deltaSeconds);
         Note = _tells > 0f ? _found : "";
+        if (_tells == 0f && _teaches > 0f && _combat.TakesSilencer)
+        {
+            _teaches = _combat.Weapon.IsSilenced ? 0f : _teaches - deltaSeconds;
+            Note = "PRESS T TO ATTACH THE SILENCER";
+        }
+
         if (session.Raid is { Prompt.Length: > 0 } or { Work: not null } || !session.Health.IsAlive)
         {
             return;
@@ -104,7 +112,13 @@ public sealed class SupplyCrates
                 grenades.Add(2, 1);
                 session.Health.Reset();
                 string gun = isNew ? _combat.GunAt(crate.Slot).Definition.Label + ", " : "";
-                string silencer = crate.HasSilencer && !_combat.HasSilencer ? "SILENCER, " : "";
+                string silencer = "";
+                if (crate.HasSilencer && !_combat.HasSilencer)
+                {
+                    silencer = "SILENCER, ";
+                    _teaches = TeachesSeconds;
+                }
+
                 _combat.Resupply(crate.Slot, crate.HasSilencer);
                 _found = $"{gun}{silencer}ROUNDS AND GRENADES";
                 _tells = TellsSeconds;

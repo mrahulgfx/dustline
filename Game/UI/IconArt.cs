@@ -147,6 +147,22 @@ internal static class IconArt
         });
     }
 
+    /// <summary>The pointer of the menus: a yellow arrow with a dark edge, its tip in the upper left corner.</summary>
+    /// <param name="size">Width and height in pixels.</param>
+    /// <param name="isLit">Whether it lies on something to press.</param>
+    public static RawPicture DrawPointer(int size, bool isLit)
+    {
+        Vector2[] corners = [new(2f, 2f), new(21f, 10.5f), new(12.5f, 13f), new(9.5f, 21.5f)];
+        Vector3 yellow = isLit ? new Vector3(1f, 0.95f, 0.55f) : new Vector3(1f, 0.8f, 0.08f);
+        float pixels = size / 24f;
+        return Fill(size, size, p =>
+        {
+            float d = Outline(corners, p / pixels);
+            float all = Unit(((1.5f - d) * pixels) + 0.5f);
+            return new Vector4(Vector3.Lerp(new Vector3(0.05f, 0.06f, 0.08f), yellow, Unit((-d * pixels) + 0.5f)), all);
+        });
+    }
+
     private static float Gear(Vector2 p)
     {
         Vector2 q = p - Middle;
@@ -158,8 +174,9 @@ internal static class IconArt
     {
         Vector2 q = p - Middle;
         float angle = MathF.Atan2(q.Y, q.X);
-        float arc = angle is > -2.4f and < 2.2f ? MathF.Abs(q.Length() - 7.5f) - 1f : Far;
-        return MathF.Min(arc, Strokes(p, 1f, new(16f, 4.5f), new(18f, 8.5f), new(13.5f, 7.5f), new(18f, 8.5f)));
+        // Almost a whole turn, and the arrow where it ends.
+        float arc = angle is > -3.02f and < 2.76f ? MathF.Abs(q.Length() - 8f) - 1f : Far;
+        return MathF.Min(arc, Strokes(p, 1f, new(4.05f, 20f), new(4.05f, 15f), new(4.05f, 15f), new(9.05f, 15f)));
     }
 
     private static float Eye(Vector2 p)

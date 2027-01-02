@@ -30,6 +30,8 @@ public sealed class GameWindow : Form
     private readonly GameUi? _ui;
     private readonly PlayerSettings? _settings;
     private readonly bool _staysOutOfTheWay;
+    private readonly Cursor _pointer = Pointer.Create(Screen.PrimaryScreen!.Bounds.Height, isLit: false);
+    private readonly Cursor _litPointer = Pointer.Create(Screen.PrimaryScreen!.Bounds.Height, isLit: true);
 
     /// <summary>
     /// Creates the host window and initializes the graphics backend once the Win32 window handle exists.
@@ -66,6 +68,7 @@ public sealed class GameWindow : Form
         _frameClock = Stopwatch.StartNew();
 
         Text = "Dustline";
+        Cursor = _pointer;
         StartPosition = isFullscreen ? FormStartPosition.Manual : FormStartPosition.CenterScreen;
         if (isFullscreen)
         {
@@ -209,7 +212,7 @@ public sealed class GameWindow : Form
         {
             if (_ui is { IsPlaying: false })
             {
-                Cursor = _ui.Point(e.X, e.Y) ? Cursors.Hand : Cursors.Default;
+                Cursor = _ui.Point(e.X, e.Y) ? _litPointer : _pointer;
                 return;
             }
 
@@ -451,7 +454,7 @@ public sealed class GameWindow : Form
     {
         if (_ui!.IsPlaying)
         {
-            Cursor = Cursors.Default;
+            Cursor = _pointer;
             _inputCollector.Sensitivity = _settings?.Mouse ?? 1f;
             CaptureMouse();
         }

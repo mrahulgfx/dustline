@@ -38,6 +38,7 @@ To open the playable preview window after building, run `Game/bin/Release/net10.
 | Shift, C, Space | Walk, crouch (slide while running), jump |
 | Left, right button, R | Fire, aim, reload |
 | 1 to 6, wheel | Change guns |
+| T | Put the silencer on the LANNER or take it off, once you have found it in a crate |
 | G, F | Hand grenade, flashbang |
 | E | Use computers, open crates, plant charges |
 | M | Live map, the wheel zooms |

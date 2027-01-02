@@ -49,6 +49,9 @@ public readonly record struct MovementInputState(Vector2 MoveAxes, float TurnDel
     /// <summary>Throws a flashbang.</summary>
     public bool FlashPressed { get; init; }
 
+    /// <summary>Puts the silencer on the gun or takes it off.</summary>
+    public bool SilencerPressed { get; init; }
+
     /// <summary>Whether any key or button went down since the last step, which skips a film.</summary>
     public bool AnyPressed { get; init; }
 

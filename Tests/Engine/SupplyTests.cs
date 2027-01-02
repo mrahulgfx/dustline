@@ -106,7 +106,12 @@ internal static class SupplyTests
             TestRunner.AssertTrue(!session.Combat.Owns(owned), "A crate gives once.");
         }
 
-        TestRunner.AssertTrue(session.Combat is { HasSilencer: true, Weapon: { IsQuiet: true, NoiseMeters: < 10f } }, "The silencer is on the first gun.");
+        TestRunner.AssertTrue(session.Combat is { HasSilencer: true, Weapon.IsSilenced: false }, "The silencer waits for its key.");
+        Pass(session, 6f);
+        TestRunner.AssertTrue(session.Crates.Note.Contains("PRESS T", StringComparison.Ordinal), "It says how to attach the silencer.");
+        Pass(session, 0.1f, MovementInputState.Zero with { SilencerPressed = true });
+        Pass(session, 1f);
+        TestRunner.AssertTrue(session.Combat!.Weapon is { IsQuiet: true, NoiseMeters: < 10f } && session.Crates.Note.Length == 0, "T puts the silencer on the first gun.");
         TestRunner.AssertTrue(session.Grenades is { Frags: Grenades.MostFrags, Flashes: Grenades.MostFlashes } && session.Crates.Full.Length == 0, "No more than the pouches hold.");
     }
 

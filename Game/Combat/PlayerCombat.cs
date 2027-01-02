@@ -258,13 +258,25 @@ public sealed class PlayerCombat
         }
 
         HasSilencer |= hasSilencer;
-        _weapons[0].IsSilenced = _views[0].IsSilenced = HasSilencer;
         // The strip of guns shows what has come.
         SinceChange = 0f;
     }
 
-    /// <summary>Whether the first gun has its silencer.</summary>
+    /// <summary>Whether the player has found the silencer of the first gun.</summary>
     public bool HasSilencer { get; private set; }
+
+    /// <summary>Whether the gun in hand can take the silencer.</summary>
+    public bool TakesSilencer => HasSilencer && _slot == 0;
+
+    private void ChangeSilencer()
+    {
+        if (TakesSilencer && !IsSwitching && !Weapon.IsReloading && _low == 0f)
+        {
+            _weapons[0].IsSilenced = _views[0].IsSilenced = !Weapon.IsSilenced;
+            LowerForThrow();
+            Sounds.Play("mag_in", 0.6f);
+        }
+    }
 
     /// <summary>A hand leaves the gun for a throw, and it comes up again from below.</summary>
     internal void LowerForThrow() => _low = 1f;
@@ -311,6 +323,11 @@ public sealed class PlayerCombat
         _casings.Update(deltaSeconds, world, Sounds);
 
         ChangeGun(input, deltaSeconds);
+        if (input.SilencerPressed)
+        {
+            ChangeSilencer();
+        }
+
         MovementInputState hands = IsSwitching
             ? input with { Aim = false, Fire = false, FirePressed = false, ReloadPressed = false }
             : input;
