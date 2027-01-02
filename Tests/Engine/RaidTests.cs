@@ -423,7 +423,7 @@ internal static class RaidTests
     // Walks the shortest way, shoots whoever is in sight, and does what the screen asks for.
     private static void BotFinishes()
     {
-        OutpostSession session = NewRaid(difficulty: Difficulty.All[0]);
+        OutpostSession session = NewRaid();
         NavigationGrid grid = session.Squad!.Grid;
         var route = new List<Vector2>();
         var dice = new Random(4);
@@ -435,7 +435,7 @@ internal static class RaidTests
             Vector2 at = session.Player.Position;
             Vector3 eye = session.Combat!.CreateCamera(session.Player, session.CollisionWorld, session.HorizontalFocalScale).WorldPosition;
             Guard? target = session.Squad.Guards.Where(guard => guard.Body.IsAlive && Vector2.Distance(guard.Body.Position, at) < 40f
-                && session.CollisionWorld.IsLineClear(eye, guard.Body.Feet + new Vector3(0f, 1.25f, 0f))).MinBy(guard => Vector2.Distance(guard.Body.Position, at));
+                && session.CollisionWorld.IsLineClear(eye, guard.Body.Feet + new Vector3(0f, 1.55f, 0f))).MinBy(guard => Vector2.Distance(guard.Body.Position, at));
             // A human needs a moment before every new target.
             reaction = target is null ? 0.35f : reaction - Step;
 
@@ -449,7 +449,7 @@ internal static class RaidTests
             };
             grid.FindRoute(at, grid.FindFree(goal), route);
             Vector2 way = route.Count > 0 && Vector2.Distance(at, route[^1]) > 0.5f ? Vector2.Normalize(route[0] - at) : Vector2.Zero;
-            Vector3 look = target is not null ? target.Body.Feet + new Vector3(0f, 1.25f, 0f)
+            Vector3 look = target is not null ? target.Body.Feet + new Vector3(0f, 1.55f, 0f)
                 : way == Vector2.Zero || session.Raid.Prompt.Length > 0 ? new Vector3(step.Place.X, 1.1f, step.Place.Y) : new Vector3(at.X + way.X, eye.Y, at.Y + way.Y);
             Vector3 to = look - eye;
             float yaw = MathF.IEEERemainder(MathF.Atan2(to.X, -to.Z) - session.Player.YawRadians, MathF.Tau);
