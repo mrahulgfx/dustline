@@ -49,7 +49,7 @@ internal static class OverlayTests
         TestRunner.AssertTrue(At(300, 100).R > 250 && At(270, 70).R < 4, "A disc is round.");
         TestRunner.AssertTrue(At(410, 40).R < 30 && Math.Abs(At(500, 40).R - 128) < 6 && At(590, 40).R > 225, "A gradient runs evenly.");
         (r, g, b) = At(500, 130);
-        TestRunner.AssertTrue(r > 240 && g is > 140 and < 200 && b < 60 && At(401, 101).R < 40, $"A lit plate is amber with cut corners, not {r}, {g}, {b}.");
+        TestRunner.AssertTrue(r > 240 && g is > 140 and < 200 && b < 60 && At(598, 158).R < 40 && At(403, 103).R > 240, $"A lit plate is amber with its lower right corner cut, not {r}, {g}, {b}.");
         int bright = 0;
         for (int y = 200; y < 235; y++)
         {
