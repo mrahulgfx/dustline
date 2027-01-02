@@ -19,7 +19,7 @@ namespace Dustline.Game.Diagnostics;
 public static class StartupSelfCheck
 {
     // The level file has 216. The fuel truck and the table with the manifest come from raid.json, and so do cameras and the computer.
-    private const int ExpectedOutpostBoxCount = 216 + 10;
+    private const int FewestOutpostBoxes = 216 + 10;
 
     public static void Run(GameWindow window, string configDirectory)
     {
@@ -29,7 +29,7 @@ public static class StartupSelfCheck
         _ = GameConfiguration.LoadStrictFromDirectory(configDirectory);
 
         OutpostSession session = window.Session;
-        if ((session.Level.Name == RaidPlan.Missions[0] && session.CollisionWorld.Boxes.Count != ExpectedOutpostBoxCount)
+        if ((session.Level.Name == RaidPlan.Missions[0] && session.CollisionWorld.Boxes.Count < FewestOutpostBoxes)
             || session.CollisionWorld.IsBlocked(
                 session.Player.Position,
                 session.Player.Settings.CollisionRadiusMeters,

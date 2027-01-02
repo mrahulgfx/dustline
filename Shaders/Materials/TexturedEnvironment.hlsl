@@ -172,6 +172,25 @@ float SunVisibility(float3 position, float3 normal, float3 sun)
     return min(visibility, MapVisibility(MovingSunDepth, mul(float4(receiver, 1), MovingSunProjection).xyz));
 }
 
+// How much sunlit dust hangs between the eye and a place. Where a house throws its shadow into the air there is none, which shows
+// the light as beams. Six looks at the fixed shadow map, moved by a different part of a step in every pixel, are enough for so little.
+float SunlitDust(float3 position, float eyeDistance, float2 pixel)
+{
+    const float FAR_METERS = 42;
+    float3 eye = CameraWorldPositionAndMaxFog.xyz;
+    float reach = min(eyeDistance, FAR_METERS);
+    float3 way = (position - eye) / max(eyeDistance, 0.01f) * reach / 6;
+    float start = frac(52.9829189f * frac(dot(pixel, float2(0.06711056f, 0.00583715f))));
+    float lit = 0;
+    [unroll] for (int i = 0; i < 6; ++i)
+    {
+        float3 light = mul(float4(eye + way * (i + start), 1), SunViewProjection).xyz;
+        bool isOnMap = all(abs(light.xy) < 1) && light.z > 0 && light.z < 1;
+        lit += isOnMap ? SunDepth.SampleCmpLevelZero(SunSampler, light.xy * float2(0.5f, -0.5f) + 0.5f, light.z) : 1;
+    }
+    return lit / 6 * (1 - exp(-reach * 0.0042f)) * (1 - 0.85f * FogColorAndDistance.z) * saturate(CameraWorldPositionAndMaxFog.w * 4) * saturate(SunColor.g * 2);
+}
+
 struct Surface
 {
     float3 Albedo;
@@ -474,6 +493,7 @@ float4 PSMain(PSInput input, bool isFrontFace : SV_IsFrontFace) : SV_TARGET
     float distanceRatio = eyeDistance / max(1, FogColorAndDistance.w);
     float fog = min(1 - exp(-distanceRatio * distanceRatio * 2.1f), CameraWorldPositionAndMaxFog.w);
     float3 color = lerp(indirect + direct + emissive, HazeLight(-viewDir, sunDir), fog);
+    color = lerp(color, HazeLight(-viewDir, sunDir) * 1.12f, SunlitDust(input.WorldPosition, eyeDistance, input.ClipPosition.xy));
     return float4(EncodeDisplay(color), coverage);
 }
 

@@ -18,7 +18,7 @@ internal static class GraphicsResourcesAndMeshTests
         runner.Run("Graphics: SceneFrameConstants is 256-byte aligned for D3D12 CBV", ConstantBufferAlignment);
         runner.Run("Graphics: FirstPersonCamera projection maps near to NDC Z=0 and far to Z=1", DirectXDepthRange);
         runner.Run("Geometry: MeshBuilder validation meshes have valid outward CCW winding", ValidationMeshesWinding);
-        runner.Run("Geometry: Outpost 07 solid 3D mesh builds 225 boxes plus ground with valid winding", Outpost3DMeshValid);
+        runner.Run("Geometry: Outpost 07 solid 3D mesh builds every box plus ground with valid winding", Outpost3DMeshValid);
     }
 
     private static void LightProjection()
@@ -89,8 +89,8 @@ internal static class GraphicsResourcesAndMeshTests
         LevelData level = OutpostAssets.LoadLevel();
         IndexedMeshData mesh = MeshBuilder.CreateOutpostBoxesMesh(level.CollisionBoxes);
 
-        int expectedVertices = 4 + (225 * 24);
-        int expectedIndices = 6 + (225 * 36);
+        int expectedVertices = 4 + (level.CollisionBoxes.Count * 24);
+        int expectedIndices = 6 + (level.CollisionBoxes.Count * 36);
         TestRunner.AssertTrue(mesh.VertexCount == expectedVertices, $"Expected {expectedVertices} vertices, got {mesh.VertexCount}.");
         TestRunner.AssertTrue(mesh.IndexCount == expectedIndices, $"Expected {expectedIndices} indices, got {mesh.IndexCount}.");
         AssertOutwardCounterClockwiseWinding(mesh);

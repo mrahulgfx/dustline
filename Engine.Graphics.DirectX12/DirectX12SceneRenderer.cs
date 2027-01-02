@@ -37,6 +37,7 @@ public sealed class DirectX12SceneRenderer : IRenderer
     private readonly SwapChainPresenter _swapChain;
     private readonly DepthStencilBuffer _depthBuffer;
     private readonly MultisampledTarget _sceneTarget;
+    private readonly GlowPass _glow;
     private readonly SolidGeometryPipeline _pipeline;
     private readonly FrameConstantBufferRing _constantBufferRing;
     private readonly GpuTimestampProfiler _gpuProfiler;
@@ -84,6 +85,7 @@ public sealed class DirectX12SceneRenderer : IRenderer
                 _deviceContext.Capabilities.SupportsTearing);
             _depthBuffer = new DepthStencilBuffer(_deviceContext.Device, MultisampledTarget.SampleCount);
             _sceneTarget = new MultisampledTarget(_deviceContext.Device);
+            _glow = new GlowPass(_deviceContext.Device);
             _pipeline = new SolidGeometryPipeline(_deviceContext.Device, shaderFilePath);
             _constantBufferRing = new FrameConstantBufferRing(_deviceContext.Device, FramesInFlight);
             _gpuProfiler = new GpuTimestampProfiler(_deviceContext.Device, _commands.CommandQueue, FramesInFlight);
@@ -93,6 +95,7 @@ public sealed class DirectX12SceneRenderer : IRenderer
             _viewportHeight = _swapChain.Height;
             _depthBuffer.Resize(_viewportWidth, _viewportHeight);
             _sceneTarget.Resize(_viewportWidth, _viewportHeight, ClearColor);
+            _glow.Resize(_viewportWidth, _viewportHeight);
         }
         catch
         {
@@ -157,6 +160,7 @@ public sealed class DirectX12SceneRenderer : IRenderer
         _swapChain.Resize(viewportWidth, viewportHeight);
         _depthBuffer.Resize(viewportWidth, viewportHeight);
         _sceneTarget.Resize(viewportWidth, viewportHeight, ClearColor);
+        _glow.Resize(viewportWidth, viewportHeight);
 
         _viewportWidth = viewportWidth;
         _viewportHeight = viewportHeight;
@@ -241,6 +245,7 @@ public sealed class DirectX12SceneRenderer : IRenderer
         _gpuProfiler?.Dispose();
         _constantBufferRing?.Dispose();
         _pipeline?.Dispose();
+        _glow?.Dispose();
         _sceneTarget?.Dispose();
         _depthBuffer?.Dispose();
         _swapChain?.Dispose();
@@ -327,6 +332,12 @@ public sealed class DirectX12SceneRenderer : IRenderer
                 drawCalls = 1;
                 triangles = _activeMesh.TriangleCount;
             }
+        }
+
+        if (_scene is not null && !frame.IsHazeless)
+        {
+            _glow.Draw(commandList, _sceneTarget);
+            commandList.OMSetRenderTargets(rtvHandle, dsvHandle);
         }
 
         if (_overlay is not null && frame.Overlay.Count > 0)

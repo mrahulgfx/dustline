@@ -21,6 +21,7 @@ internal static class SupplyTests
         runner.Run("Training: every goal can be met in turn, and it ends by itself", () => TrainingWorks(loaded.Value));
         runner.Run("Crates: each can be reached, gives the next gun, rounds, grenades and health, once", () => CratesGive(loaded.Value));
         runner.Run("Grenades: they bounce, stay in the level and go off, and a flashbang blinds guards", () => GrenadesWork(loaded.Value));
+        runner.Run("Places: nobody walks through what is drawn", () => NobodyWalksThroughThings());
         runner.Run("Wounds heal to the next quarter and no further", WoundsHealALittle);
         runner.Run("Waves: the endless ones go on, grow stronger and refill the crates", () => WavesGoOn(loaded.Value));
     }
@@ -96,7 +97,7 @@ internal static class SupplyTests
         {
             StandBy(session, crate);
             session.Health.Hurt(60f, Vector3.Zero);
-            int reserve = session.Combat.Weapon.Reserve;
+            int reserve = session.Combat!.Weapon.Reserve;
             Pass(session, 0.1f);
             TestRunner.AssertTrue(session.Crates.Note.Contains("PRESS E", StringComparison.Ordinal), $"The crate at {crate} says what to do.");
             Pass(session, 0.1f, MovementInputState.Zero with { UsePressed = true });
@@ -138,6 +139,71 @@ internal static class SupplyTests
 
         TestRunner.AssertTrue(!guard.Body.IsAlive || guard.Body.Health < 100f, "It hurts whoever stands by it.");
         TestRunner.AssertTrue(session.Grenades!.Frags == 1 && session.Grenades.Used == 2, "Both are spent.");
+    }
+
+    /// <summary>Goes over every half meter where somebody fits and looks for anything drawn between there and the next one.</summary>
+    /// <returns>Where it was met, how high it reaches, and on which map.</returns>
+    internal static List<(Vector2 Place, float Ground, float Top)> FindGhosts(string id)
+    {
+        LoadedMission mission = LoadedMission.Load(id, GameConfiguration.LoadFromDirectory(Path.Combine(AppContext.BaseDirectory, "Config")), hasScenery: true);
+        var world = mission.Session.CollisionWorld;
+        var grid = mission.Session.Squad!.Grid;
+        Vector2 doorway = new(1.6f);
+        Vector2[] doors = [.. mission.Session.RaidPlan.Doors.Select(door => new Vector2(door[0], door[1]))];
+        int half = (int)(MathF.Min(world.WorldHalfExtentMeters, 150f) * 2f);
+        var ghosts = new System.Collections.Concurrent.ConcurrentBag<(Vector2, float, float)>();
+        Parallel.For(-half, half, x =>
+        {
+            for (int z = -half; z < half; z++)
+            {
+                var from = new Vector2(x, z) * 0.5f;
+                if (world.IsBlocked(from, 0.3f, 1.8f) || doors.Any(door => Vector2.Distance(door, from) < doorway.X))
+                {
+                    continue;
+                }
+
+                float low = world.GroundHeight(from);
+                foreach (Vector2 way in (Vector2[])[new(0.5f, 0f), new(0f, 0.5f)])
+                {
+                    Vector2 to = from + way;
+                    if (world.IsBlocked(to, 0.3f, 1.8f) || world.IsBlocked((from + to) / 2f, 0.3f, 1.8f))
+                    {
+                        continue;
+                    }
+
+                    float high = world.GroundHeight(to);
+                    float top = 0f;
+                    foreach (float height in (float[])[0.55f, 0.9f, 1.3f])
+                    {
+                        var start = new Vector3(from.X, low + height, from.Y);
+                        Vector3 step = new Vector3(to.X, high + height, to.Y) - start;
+                        top = mission.Targets.TraceScenery(start, Vector3.Normalize(step), step.Length()) is null ? top : height;
+                    }
+
+                    if (top > 0f)
+                    {
+                        ghosts.Add(((from + to) / 2f, MathF.Min(low, high), top));
+                    }
+                }
+            }
+        });
+        return [.. ghosts];
+    }
+
+    private static void NobodyWalksThroughThings()
+    {
+        foreach (string id in RaidPlan.Missions)
+        {
+            var ghosts = FindGhosts(id);
+            if (Environment.GetEnvironmentVariable("GHOSTS") is string folder)
+            {
+                File.WriteAllLines(Path.Combine(folder, id + ".txt"), ghosts.Select(ghost => FormattableString.Invariant($"{ghost.Place.X} {ghost.Place.Y} {ghost.Ground:F2} {ghost.Top}")));
+                Console.WriteLine($"GHOSTS {id} {ghosts.Count}");
+                continue;
+            }
+
+            TestRunner.AssertTrue(ghosts.Count <= 6, $"{id}: in {ghosts.Count} places one walks through something, such as {(ghosts.Count > 0 ? ghosts[0].Place : default)}.");
+        }
     }
 
     private static void WoundsHealALittle()

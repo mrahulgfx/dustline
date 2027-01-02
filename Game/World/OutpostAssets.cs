@@ -43,7 +43,9 @@ public static class OutpostAssets
         LevelData level = LevelGeometryLoader.LoadFromFile(Path.Combine(directory, plan.Level + ".txt"));
         ModelInstances terrain = Single(EnvironmentMeshBuilder.CreateTerrain(environment, Lands.Of(mission)));
         var surface = new TerrainSurface(terrain.Model.LodLevels[0].Parts);
-        AxisAlignedBox[] solid = [.. level.CollisionBoxes, .. RaidBoxes(plan, surface), .. environment.Props.SelectMany(prop => BoxOf(prop, surface))];
+        // What the level draws without a box of its own, found by Tools/solids.py.
+        string more = Path.Combine(directory, "solid.txt");
+        AxisAlignedBox[] solid = [.. level.CollisionBoxes, .. File.Exists(more) ? LevelGeometryLoader.LoadFromFile(more).CollisionBoxes : [], .. RaidBoxes(plan, surface), .. environment.Props.SelectMany(prop => BoxOf(prop, surface))];
         (List<PropPlacement> plants, List<AxisAlignedBox> trunks) = Lands.Plant(mission, environment, solid, KeptClear(plan, SoldierPlacement.Load(Path.Combine(directory, "characters.json"))));
         return new LevelData(mission, [.. solid, .. trunks], [.. level.Props, .. plants], level.Signs)
         {

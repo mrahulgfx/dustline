@@ -133,7 +133,8 @@ public sealed class SetPieces
     public static SetPieces Load(string assetsRoot, LevelData level, List<LoadedModelAsset> models, PlayerCombat? combat = null)
     {
         RaidPlan plan = RaidPlan.Load(assetsRoot, level.Name);
-        LoadedModelAsset Read(string folder, string id) => GlbModelLoader.LoadFromFile(Path.Combine(assetsRoot, "Models", folder, id + ".glb"), id);
+        LoadedModelAsset Read(string folder, string id) => GlbModelLoader.LoadFromFile(Path.Combine(assetsRoot, "Models", folder, id + ".glb"), id,
+            id == "truck" ? DustlineMaterialCatalog.TryResolveTruckFinish : null);
         LoadedModelAsset truck = null!, charge = null!, helicopter = null!, drum = null!, camera = null!, bag = null!, frag = null!, flash = null!, leaf = null!;
         Parallel.Invoke(() => truck = Read("Vehicles", "truck"), () => charge = Read("Props", "charge"),
             () => helicopter = Read("Vehicles", HelicopterModel), () => drum = Read("Props", DrumModel), () => camera = Read("Props", "cctv"),

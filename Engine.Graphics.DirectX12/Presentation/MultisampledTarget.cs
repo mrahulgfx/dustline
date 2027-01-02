@@ -47,11 +47,11 @@ public sealed class MultisampledTarget : IDisposable
     }
 
     /// <summary>Averages the samples into the backbuffer, which goes from Present to <paramref name="after"/>.</summary>
-    public void ResolveTo(ID3D12GraphicsCommandList list, ID3D12Resource backbuffer, ResourceStates after)
+    public void ResolveTo(ID3D12GraphicsCommandList list, ID3D12Resource backbuffer, ResourceStates after, ResourceStates before = ResourceStates.Present)
     {
         ID3D12Resource color = _color ?? throw new InvalidOperationException("The target has no size yet.");
         list.ResourceBarrierTransition(color, ResourceStates.RenderTarget, ResourceStates.ResolveSource);
-        list.ResourceBarrierTransition(backbuffer, ResourceStates.Present, ResourceStates.ResolveDest);
+        list.ResourceBarrierTransition(backbuffer, before, ResourceStates.ResolveDest);
         list.ResolveSubresource(backbuffer, 0, color, 0, SolidGeometryPipeline.RenderTargetFormat);
         list.ResourceBarrierTransition(backbuffer, ResourceStates.ResolveDest, after);
         list.ResourceBarrierTransition(color, ResourceStates.ResolveSource, ResourceStates.RenderTarget);

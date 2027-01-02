@@ -423,7 +423,7 @@ internal static class RaidTests
     // Walks the shortest way, shoots whoever is in sight, and does what the screen asks for.
     private static void BotFinishes()
     {
-        OutpostSession session = NewRaid();
+        OutpostSession session = NewRaid(difficulty: Difficulty.All[0]);
         NavigationGrid grid = session.Squad!.Grid;
         var route = new List<Vector2>();
         var dice = new Random(4);

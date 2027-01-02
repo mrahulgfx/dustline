@@ -151,6 +151,16 @@ public static class DustlineMaterialCatalog
         };
     }
 
+    /// <summary>The army truck: dull, worn paint and canvas, with the dust of the road on it. Its own colours are those of a new one.</summary>
+    public static SurfaceMaterialDefinition? TryResolveTruckFinish(string? materialName) => materialName switch
+    {
+        "car_paint" => TryResolveSharedFinish("paint")! with { Name = "car_paint", BaseColorFactor = new Vector4(0.74f, 0.62f, 0.60f, 1f), NormalScale = 1.3f, Weathering = 0.6f },
+        "car_canvas" => TryResolveSharedFinish("canvas")! with { Name = "car_canvas", BaseColorFactor = new Vector4(0.72f, 0.70f, 0.66f, 1f), NormalScale = 1.4f, Weathering = 0.5f },
+        "car_glass" => TryResolveSharedFinish("glass"),
+        "lamp" => TryResolveSharedFinish("lamp")! with { EmissiveFactor = new Vector3(0.35f, 0.32f, 0.26f) },
+        _ => null
+    };
+
     /// <summary>
     /// Finishes for materials inside prop models. Their own textures stay, but blended glass has to become an
     /// opaque reflective pane because the renderer does not sort translucent surfaces.

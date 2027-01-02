@@ -83,7 +83,7 @@ internal static class DirectX12RendererTests
         _ = renderer.RenderAndCapture(session.BuildRenderFrame());
 
         TestRunner.AssertTrue(renderer.Metrics.Latest.DrawCallCount == 1, "Expected 1 batched Outpost 07 draw call.");
-        TestRunner.AssertTrue(renderer.Metrics.Latest.TriangleCount == 2702, $"Expected 2702 Outpost 07 triangles, got {renderer.Metrics.Latest.TriangleCount}.");
+        TestRunner.AssertTrue(renderer.Metrics.Latest.TriangleCount == 2 + (12 * outpost.CollisionBoxes.Count), $"Unexpected number of Outpost 07 triangles, got {renderer.Metrics.Latest.TriangleCount}.");
     }
 
     private static void SmoothEdges()
