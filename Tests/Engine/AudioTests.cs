@@ -29,6 +29,7 @@ internal static class AudioTests
         runner.Run("Audio: no device logs once and drains silently", Silent);
         runner.Run("Audio: pooled playback allocates nothing", Allocations);
         runner.Run("Audio: without a tune of the game the title's fades in, plays on while the game is held, follows its settings and fades out", Music);
+        runner.Run("Audio: music, effects and voices each have a slider that leaves the others alone", Sliders);
         runner.Run("Audio: the tune plays in the menus, and stops once the game starts", Score);
         runner.Run("Audio: approved clips exist and decode without a device", Files);
     }
@@ -152,6 +153,32 @@ internal static class AudioTests
         Frames(false);
         Frames(false);
         AssertTrue(output.Find("music_menu") < 0 && output.Find("wind") >= 0, "In the game there is only the place.");
+    }
+
+    private static void Sliders()
+    {
+        foreach (string silent in new[] { "music_menu", "mag_in", "talk1_0_0" })
+        {
+            var session = Session();
+            var output = new Output();
+            var settings = new PlayerSettings
+            {
+                Music = silent == "music_menu" ? 0f : 100f, Effects = silent == "mag_in" ? 0f : 100f, Voices = silent == "talk1_0_0" ? 0f : 100f
+            };
+            using var audio = new GameAudio(session, new AudioConfig(), () => output, settings) { HasScore = false };
+            session.Combat!.Sounds.Play("mag_in");
+            session.Combat.Sounds.Speak("talk1_0_0");
+            for (int i = 0; i < 20; i++)
+            {
+                Thread.Sleep(2);
+                audio.Draw(Ear, hasMusic: true);
+            }
+
+            foreach (string name in new[] { "music_menu", "mag_in", "talk1_0_0" })
+            {
+                AssertTrue(output.Find(name) >= 0 && (output.Level(name) > 0f) == (name != silent), $"With {silent} at zero, {name} plays at {(output.Find(name) < 0 ? -1f : output.Level(name))}.");
+            }
+        }
     }
 
     private static void Score()
