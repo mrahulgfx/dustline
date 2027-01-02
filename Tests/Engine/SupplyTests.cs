@@ -90,7 +90,7 @@ internal static class SupplyTests
     {
         session.StartPatrols(Difficulty.Normal);
         Fell(session);
-        TestRunner.AssertTrue(session.Crates!.Full.Length == 3 && session.Combat!.Owns(1) && !session.Combat.Owns(2), "Two guns at the start, and three crates.");
+        TestRunner.AssertTrue(session.Crates!.Full.Length == 4 && session.Combat!.Owns(1) && !session.Combat.Owns(2), "Two guns at the start, and four crates.");
         int owned = 2;
         foreach (Vector2 crate in session.Crates.Full.ToArray())
         {
@@ -105,6 +105,7 @@ internal static class SupplyTests
             TestRunner.AssertTrue(!session.Combat.Owns(owned), "A crate gives once.");
         }
 
+        TestRunner.AssertTrue(session.Combat is { HasSilencer: true, Weapon: { IsQuiet: true, NoiseMeters: < 10f } }, "The silencer is on the first gun.");
         TestRunner.AssertTrue(session.Grenades is { Frags: Grenades.MostFrags, Flashes: Grenades.MostFlashes } && session.Crates.Full.Length == 0, "No more than the pouches hold.");
     }
 
@@ -167,6 +168,6 @@ internal static class SupplyTests
         }
 
         TestRunner.AssertTrue(session.Waves is { Wave: 9, IsEndless: true, IsWon: false } && session.Outcome is null, $"Wave {session.Waves!.Wave}.");
-        TestRunner.AssertTrue(session.Squad.Difficulty.Damage > damage * 1.1f && session.Crates!.Full.Length == 3, "They hit harder, and the crates are full.");
+        TestRunner.AssertTrue(session.Squad.Difficulty.Damage > damage * 1.1f && session.Crates!.Full.Length == 4, "They hit harder, and the crates are full.");
     }
 }

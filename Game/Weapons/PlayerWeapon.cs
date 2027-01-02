@@ -49,7 +49,7 @@ public sealed class PlayerWeapon
     {
         Definition = definition;
         _slot = slot;
-        ShotSounds = [.. Enumerable.Range(0, 3).Select(take => definition.Sound + take)];
+        _shotSounds = [.. Enumerable.Range(0, 3).Select(take => definition.Sound + take)];
         Magazine = definition.MagazineCapacity;
         Reserve = definition.ReserveRounds;
         _dice = new Random(seed);
@@ -58,7 +58,21 @@ public sealed class PlayerWeapon
     public WeaponDefinition Definition { get; }
 
     /// <summary>The takes of its shot.</summary>
-    internal string[] ShotSounds { get; }
+    internal string[] ShotSounds => IsSilenced ? SilencedSounds : _shotSounds;
+
+    private static readonly string[] SilencedSounds = ["rifle_sd0", "rifle_sd1", "rifle_sd2"];
+    private readonly string[] _shotSounds;
+
+    /// <summary>Whether a silencer has been screwed on.</summary>
+    public bool IsSilenced { get; set; }
+
+    /// <summary>Whether its shots are quiet, by make or by a silencer.</summary>
+    public bool IsQuiet => Definition.IsQuiet || IsSilenced;
+
+    /// <summary>How far away guards hear a shot.</summary>
+    public float NoiseMeters => IsSilenced ? SilencedNoiseMeters : Definition.NoiseMeters;
+
+    private const float SilencedNoiseMeters = 9f;
 
     /// <summary>How far it is turned over to take shells, from 0 to 1.</summary>
     public float Tilt { get; private set; }
@@ -374,7 +388,7 @@ public sealed class PlayerWeapon
 
         // The first shots of a burst climb hardest; then the gun settles into pulling sideways.
         ReadOnlySpan<float> hardness = [0.85f, 1.15f, 1.2f, 1f];
-        float steady = Definition.IsQuiet ? QuietSteadiness : 1f;
+        float steady = IsQuiet ? QuietSteadiness : 1f;
         float rise = (Aim > 0.5f ? 0.007f : 0.014f) * steady * Definition.Climb * hardness[Math.Min(Burst, 3)];
         float pull = Definition.Pull[Burst % Definition.Pull.Length];
         Burst++;

@@ -150,7 +150,10 @@ public sealed class RaidPlan
     /// <summary>Computers somebody can work at: [x, z, degrees]. At 0 the screen faces +Z.</summary>
     public float[][] Computers { get; init; } = [];
 
-    /// <summary>Supply crates, as [x, z, degrees].</summary>
+    /// <summary>Doors of houses, by their hinge, as [x, z, degrees]. They open for whoever comes near.</summary>
+    public float[][] Doors { get; init; } = [];
+
+    /// <summary>Supply crates, as [x, z, degrees]. The first holds the third gun of the rack, and so on; the second a silencer as well.</summary>
     public float[][] Crates { get; init; } = [];
 
     /// <summary>Where reinforcements come from, as [x, z]. Without any, the places of Outpost 07.</summary>
@@ -198,7 +201,7 @@ public sealed class RaidPlan
 
             static bool IsPost(float[]? post) => post?.Length == 3 && post.All(float.IsFinite);
             Require(IsPost(plan.Start), nameof(Start), "The start needs [x, z, degrees].");
-            Require(plan.Cameras.All(IsPost) && plan.Computers.All(IsPost) && plan.Trucks.All(IsPost) && plan.Crates.All(IsPost), nameof(Cameras), "Cameras, computers, trucks and crates need [x, z, degrees].");
+            Require(plan.Cameras.All(IsPost) && plan.Computers.All(IsPost) && plan.Trucks.All(IsPost) && plan.Crates.All(IsPost) && plan.Doors.All(IsPost), nameof(Cameras), "Cameras, computers, trucks and crates need [x, z, degrees].");
             Require(plan.Reinforcements.All(IsPoint), nameof(Reinforcements), "Reinforcements come from [x, z].");
             Require(plan.Steps.Length > 0, nameof(Steps), "A raid needs steps.");
             foreach (Step step in plan.Steps)

@@ -91,7 +91,7 @@ public sealed class PlayerCombat
         _isCarried = isCarried;
         _isOwned = [.. isCarried];
         _casings = casings;
-        _models = [.. views.Select(view => (IReadOnlyList<DynamicModel>)[.. view.Models, .. casings.Models])];
+        _models = [.. views.Select(view => (IReadOnlyList<DynamicModel>)[.. view.Models, .. view.Silencer is null ? [] : new[] { view.Silencer }, .. casings.Models])];
         Targets = targets;
         foreach (PlayerWeapon weapon in weapons)
         {
@@ -225,6 +225,8 @@ public sealed class PlayerCombat
 
         var casings = new ShellCasings(models.Count);
         models.Add(ShellCasings.CreateModel());
+        views[0].Silencer = new DynamicModel(models.Count, new Matrix4x4[1]) { RadiusMeters = 1f, IsViewModel = true };
+        models.Add(GlbModelLoader.LoadFromFile(Path.Combine(assetsRoot, "Models", "Props", "suppressor.glb"), "suppressor"));
         return new PlayerCombat([.. loaded.Select((gun, slot) => new PlayerWeapon(gun.Definition, slot: slot))], views,
             [.. rack.Guns.Select(gun => rack.Carried.Contains(gun))], casings, targets);
     }
@@ -239,11 +241,9 @@ public sealed class PlayerCombat
         }
     }
 
-    /// <summary>The next gun of the rack that the player does not have yet, and rounds for all they have.</summary>
-    /// <returns>The name of the new gun, or null if they have them all.</returns>
-    internal string? Resupply()
+    /// <summary>Takes a gun and perhaps the silencer, and rounds for all the player has.</summary>
+    internal void Resupply(int slot, bool hasSilencer)
     {
-        int found = Array.IndexOf(_isOwned, false);
         for (int i = 0; i < _weapons.Length; i++)
         {
             if (_isOwned[i])
@@ -252,16 +252,19 @@ public sealed class PlayerCombat
             }
         }
 
-        if (found < 0)
+        if (slot < _isOwned.Length)
         {
-            return null;
+            _isOwned[slot] = true;
         }
 
-        _isOwned[found] = true;
+        HasSilencer |= hasSilencer;
+        _weapons[0].IsSilenced = _views[0].IsSilenced = HasSilencer;
         // The strip of guns shows what has come.
         SinceChange = 0f;
-        return _weapons[found].Definition.Label;
     }
+
+    /// <summary>Whether the first gun has its silencer.</summary>
+    public bool HasSilencer { get; private set; }
 
     /// <summary>A hand leaves the gun for a throw, and it comes up again from below.</summary>
     internal void LowerForThrow() => _low = 1f;
@@ -278,6 +281,7 @@ public sealed class PlayerCombat
             _views[i].Snap();
         }
 
+        HasSilencer = _views[0].IsSilenced = false;
         _slot = 0;
         _next = null;
         _low = 0f;
@@ -341,7 +345,7 @@ public sealed class PlayerCombat
         Quaternion facing = Facing(player);
         if (fires)
         {
-            Sounds.PlayerShot(eye, Weapon.ShotSounds, Weapon.Definition.IsQuiet, Weapon.Definition.ShotVolume);
+            Sounds.PlayerShot(eye, Weapon.ShotSounds, Weapon.IsQuiet, Weapon.Definition.ShotVolume);
             Fire(eye, facing, world, focalScale);
         }
 
@@ -403,7 +407,7 @@ public sealed class PlayerCombat
         WeaponDefinition gun = Weapon.Definition;
         Vector3 direction = Vector3.Transform(Weapon.NextShotDirection(), facing);
         Vector3 muzzle = InWorld(View.MuzzleFromEye);
-        float flash = gun.IsQuiet ? QuietFlash : gun.Automatic ? AutomaticFlash : gun.Feed == WeaponFeed.Pistol ? PistolFlash : SingleFlash;
+        float flash = Weapon.IsQuiet ? QuietFlash : gun.Automatic ? AutomaticFlash : gun.Feed == WeaponFeed.Pistol ? PistolFlash : SingleFlash;
         Effects.MuzzleFlash(muzzle, direction, flash * float.Lerp(1f, gun.Automatic ? AimedAutomatic : AimedSingle, Weapon.Aim));
         _casings.Eject(InWorld(View.EjectionFromEye), Vector3.Transform(EjectionVelocity, facing), Sounds.Generation);
         ShotsFired++;

@@ -104,6 +104,8 @@ public sealed class SetPieces
     /// <summary>What is thrown.</summary>
     public required Grenades Grenades { get; init; }
 
+    internal Doors Doors { get; private init; } = null!;
+
     /// <summary>Crates to search.</summary>
     public required SupplyCrates Crates { get; init; }
 
@@ -128,14 +130,14 @@ public sealed class SetPieces
     /// <param name="assetsRoot">The assets directory.</param>
     /// <param name="level">Where helicopter and drums stand.</param>
     /// <param name="models">The renderer's list of moving models, to which these are added.</param>
-    public static SetPieces Load(string assetsRoot, LevelData level, List<LoadedModelAsset> models)
+    public static SetPieces Load(string assetsRoot, LevelData level, List<LoadedModelAsset> models, PlayerCombat? combat = null)
     {
         RaidPlan plan = RaidPlan.Load(assetsRoot, level.Name);
         LoadedModelAsset Read(string folder, string id) => GlbModelLoader.LoadFromFile(Path.Combine(assetsRoot, "Models", folder, id + ".glb"), id);
-        LoadedModelAsset truck = null!, charge = null!, helicopter = null!, drum = null!, camera = null!, bag = null!, frag = null!, flash = null!;
+        LoadedModelAsset truck = null!, charge = null!, helicopter = null!, drum = null!, camera = null!, bag = null!, frag = null!, flash = null!, leaf = null!;
         Parallel.Invoke(() => truck = Read("Vehicles", "truck"), () => charge = Read("Props", "charge"),
             () => helicopter = Read("Vehicles", HelicopterModel), () => drum = Read("Props", DrumModel), () => camera = Read("Props", "cctv"),
-            () => bag = Read("Props", "medkit"), () => frag = Read("Props", "nade_frag"), () => flash = Read("Props", "nade_flash"));
+            () => bag = Read("Props", "medkit"), () => frag = Read("Props", "nade_frag"), () => flash = Read("Props", "nade_flash"), () => leaf = Read("Props", "door"));
 
         var ground = OutpostAssets.IndexGround(level);
         DynamicModel Add(LoadedModelAsset model, Matrix4x4 world, float radius)
@@ -165,6 +167,7 @@ public sealed class SetPieces
         int bagIndex = models.Count - 1;
         models.Add(frag);
         models.Add(flash);
+        models.Add(leaf);
         var grenades = new Grenades(bagIndex + 1, bagIndex + 2);
         DynamicModel Again(int index, Matrix4x4 world, float radius) =>
             new(index, [world]) { RadiusMeters = radius, Centre = Vector3.Transform((models[index].LocalBounds.Min + models[index].LocalBounds.Max) / 2f, world) };
@@ -184,8 +187,16 @@ public sealed class SetPieces
                 (new Vector3(post[0], ground.HeightAt(new Vector2(post[0], post[1])), post[1]), float.DegreesToRadians(post[2])))], models))
         {
             Grenades = grenades,
-            Crates = new SupplyCrates([.. plan.Crates.Select(post => (new Vector2(post[0], post[1]), Again(bagIndex, Matrix4x4.CreateRotationY(float.DegreesToRadians(post[2] + 20f))
-                * Matrix4x4.CreateTranslation(post[0], ground.HeightAt(new Vector2(post[0], post[1])) + SupplyCrates.TrayMeters, post[1]), 0.5f)))]),
+            Doors = new Doors([.. plan.Doors.Select(post => (new Vector3(post[0], ground.HeightAt(new Vector2(post[0], post[1])), post[1]), float.DegreesToRadians(post[2]),
+                new DynamicModel(bagIndex + 3, new Matrix4x4[1]) { RadiusMeters = 2f }))]),
+            Crates = new SupplyCrates([.. plan.Crates.Select((post, i) =>
+            {
+                // The bag at one end, and the gun against the open lid.
+                Matrix4x4 crate = Matrix4x4.CreateRotationY(float.DegreesToRadians(post[2])) * Matrix4x4.CreateTranslation(post[0], ground.HeightAt(new Vector2(post[0], post[1])), post[1]);
+                int slot = 2 + i;
+                return new SupplyCrates.Crate(new Vector2(post[0], post[1]), Again(bagIndex, Matrix4x4.CreateScale(0.7f) * Matrix4x4.CreateTranslation(-0.42f, SupplyCrates.TrayMeters, 0.1f) * crate, 0.5f), slot,
+                    combat is not null && slot < combat.GunCount ? combat.ViewAt(slot).Lying(Matrix4x4.CreateRotationY(MathF.PI / 2f) * Matrix4x4.CreateRotationX(-0.5f) * Matrix4x4.CreateTranslation(0.12f, 0.42f, -0.02f) * crate) : [], i == 1);
+            })]),
             CameraHeads = new ModelInstances(SecurityCameras.HeadOf(camera), [.. plan.Cameras.Select(post => Matrix4x4.CreateRotationY(float.DegreesToRadians(post[2]))
                 * Matrix4x4.CreateTranslation(post[0], ground.HeightAt(new Vector2(post[0], post[1])), post[1]))])
         };
@@ -215,6 +226,7 @@ public sealed class SetPieces
         _isTaken.AsSpan().Clear();
         _cameras.Reset();
         Crates?.Reset();
+        Doors?.Reset();
         Grenades?.Reset();
         _rotorPart = _rotorTurn = _rotorSound = _plume = _heading = 0f;
         _flight = null;
@@ -361,6 +373,7 @@ public sealed class SetPieces
             drum.BurnsFor = MathF.Max(0f, drum.BurnsFor - deltaSeconds);
         }
 
+        Doors.Update(deltaSeconds, session);
         if (_flight is float seconds)
         {
             _flight = seconds + deltaSeconds;
@@ -458,6 +471,7 @@ public sealed class SetPieces
         }
 
         _shown.AddRange(Crates?.Models ?? []);
+        _shown.AddRange(Doors?.Models ?? []);
         _shown.AddRange(Grenades?.Models ?? []);
         _shown.Add(_rotor);
         _shown.Add(_body);

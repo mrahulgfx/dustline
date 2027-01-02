@@ -87,6 +87,18 @@ public sealed class FirstPersonWeapon
     /// <summary>What the renderer draws in front of everything else.</summary>
     public IReadOnlyList<DynamicModel> Models { get; }
 
+    /// <summary>The silencer on the muzzle, or null for a gun that takes none.</summary>
+    internal DynamicModel? Silencer { get; set; }
+
+    /// <summary>Whether it is on.</summary>
+    internal bool IsSilenced { get; set; }
+
+    /// <summary>The gun as it lies about in the world: body, bolt and magazine.</summary>
+    internal DynamicModel[] Lying(Matrix4x4 world) => [.. new[] { _body, _bolt, _magazine }.Select(part =>
+        new DynamicModel(part.ModelIndex, [Matrix4x4.CreateScale(LyingMetersPerUnit) * world]) { RadiusMeters = 1f, Centre = world.Translation })];
+
+    private const float LyingMetersPerUnit = 0.6f;
+
     /// <summary>The muzzle seen from the eye, in meters.</summary>
     public Vector3 MuzzleFromEye { get; private set; }
 
@@ -163,6 +175,13 @@ public sealed class FirstPersonWeapon
         _skeleton.Spread(_local, _global);
         _skeleton.WritePalette(_global, gunToWorld, _arms.Matrices);
         _body.Matrices[0] = gunToWorld;
+        if (Silencer is not null)
+        {
+            // Off means too small to be seen.
+            Silencer.Matrices[0] = Matrix4x4.CreateScale(IsSilenced ? 1f : 0f) * Matrix4x4.CreateTranslation(_muzzle) * gunToWorld;
+            Silencer.Centre = eyeToWorld.Translation;
+        }
+
         _bolt.Matrices[0] = Matrix4x4.CreateTranslation(0f, 0f, BoltBack(weapon, reload)) * gunToWorld;
 
         (Vector3 move, Quaternion tip) = reload.Magazine();

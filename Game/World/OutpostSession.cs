@@ -235,7 +235,7 @@ public sealed class OutpostSession
         Sightings!.Update(Combat.CreateCamera(Player, CollisionWorld, HorizontalFocalScale), CollisionWorld, deltaSeconds);
         if (Combat.LastShot is (Vector3 origin, Vector3 direction, float distance))
         {
-            Squad.OnPlayerShot(origin, direction, distance, Combat.Weapon.Definition.NoiseMeters);
+            Squad.OnPlayerShot(origin, direction, distance, Combat.Weapon.NoiseMeters);
         }
     }
 

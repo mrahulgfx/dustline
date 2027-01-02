@@ -99,14 +99,24 @@ public static class DustlineMaterialCatalog
             "paint" => new SurfaceMaterialDefinition
             {
                 Name = "paint",
-                RoughnessFactor = 0.60f,
-                MetallicFactor = 0.10f
+                BaseColorFactor = new Vector4(1.1f, 1.1f, 1.1f, 1f),
+                BaseColorTextureKey = "Textures/paint.jpg",
+                NormalTextureKey = "Textures/paint_normal.jpg",
+                OrmTextureKey = "Textures/paint_rough.jpg",
+                HasOcclusionInOrm = true,
+                RoughnessFactor = 1f,
+                MetallicFactor = 1f
             },
             "canvas" => new SurfaceMaterialDefinition
             {
                 Name = "canvas",
-                RoughnessFactor = 0.95f,
-                MetallicFactor = 0.0f
+                BaseColorFactor = new Vector4(1.13f, 1.13f, 1.13f, 1f),
+                BaseColorTextureKey = "Textures/canvas.jpg",
+                NormalTextureKey = "Textures/canvas_normal.jpg",
+                OrmTextureKey = "Textures/canvas_rough.jpg",
+                HasOcclusionInOrm = true,
+                RoughnessFactor = 1f,
+                MetallicFactor = 0f
             },
             "glass" => new SurfaceMaterialDefinition
             {

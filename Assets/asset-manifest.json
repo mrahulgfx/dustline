@@ -1,6 +1,6 @@
 {
   "profile": "Dustline missions 1 to 5",
-  "totalBytes": 592316921,
+  "totalBytes": 622937538,
   "assets": [
     {
       "path": "Audio/wind.ogg",
@@ -1011,6 +1011,34 @@
       "attribution": "Approved Dustline gameplay and radio audio"
     },
     {
+      "path": "Audio/door.ogg",
+      "category": "Audio",
+      "sizeBytes": 10105,
+      "sha256": "2c5955f817e00d78807dd2fde61c069a21675819e2a2dd43d3457cc905ac77b3",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/rifle_sd0.ogg",
+      "category": "Audio",
+      "sizeBytes": 13982,
+      "sha256": "520f0a8b4a2944faf52b1f3a4adf3c6640fe1b2f4d231ca0220ea467907a3a85",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/rifle_sd1.ogg",
+      "category": "Audio",
+      "sizeBytes": 13579,
+      "sha256": "01face77395a972d3db1d4c3ffbac0e3fed86f9ef14696c32e8dfcc4327730ff",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
+      "path": "Audio/rifle_sd2.ogg",
+      "category": "Audio",
+      "sizeBytes": 13930,
+      "sha256": "89c1e9cb8786e6d779a8022c6ee6a68d1f0534e410c23361767c6eaf3e60f992",
+      "attribution": "Approved Dustline gameplay and radio audio"
+    },
+    {
       "path": "Audio/rifle0.ogg",
       "category": "Audio",
       "sizeBytes": 22112,
@@ -1671,8 +1699,8 @@
     {
       "path": "CREDITS.txt",
       "category": "Credits",
-      "sizeBytes": 4798,
-      "sha256": "b40274410b2db5f8c6160251a6ad7587ff574f1ab79f9fbf7277a98cb30177cb",
+      "sizeBytes": 5162,
+      "sha256": "a791bcbf6f601d97490939427bd07c38a5857f7908c90a2eae29e26985025c53",
       "attribution": "CC-BY-4.0 / CC0 / SIL-OFL-1.1 attribution ledger"
     },
     {
@@ -1762,57 +1790,57 @@
     {
       "path": "Maps/SaltFlats/salt.glb",
       "category": "Environment",
-      "sizeBytes": 7658480,
-      "sha256": "15b31e1f0af43c89c67f1f9ab0f030d37899466115f8062a2cc245593aca060e",
+      "sizeBytes": 9977620,
+      "sha256": "f604a57389e1e55cc4a4e131ce13b2e694df3c4ca370b982e3634cc2f30e46c1",
       "attribution": "Original Dustline salt flats"
     },
     {
       "path": "Maps/SaltFlats/salt.txt",
       "category": "MapData",
-      "sizeBytes": 3522,
-      "sha256": "efe652edabdbcbbeeb572ade6de4605c4c3833b862425b5dac75f75a79debf5c",
+      "sizeBytes": 4342,
+      "sha256": "850bac21a7faf96b51219cf76c446111ee73f75b01eca756b32b114308eec3dd",
       "attribution": "Salt flats collision boxes and props"
     },
     {
       "path": "Maps/Quarry/quarry.glb",
       "category": "Environment",
-      "sizeBytes": 10573168,
-      "sha256": "b19ea5b3689a45b78042870e7ccbcbe0bc6ad3ab52eee765b387199cef566431",
+      "sizeBytes": 12918420,
+      "sha256": "05416891acb6fa33f7e68322907ee9394ecfb218e7555f246062e18c7b32af56",
       "attribution": "Original Dustline quarry"
     },
     {
       "path": "Maps/Quarry/quarry.txt",
       "category": "MapData",
-      "sizeBytes": 2652,
-      "sha256": "718331a3bc02797be54923e5f9730a6921f92c59ba42cb2cc80975e531b6f1a0",
+      "sizeBytes": 3360,
+      "sha256": "314151c3399e27109a39168505fbd8c2b0b8ebefb5f50137f9f1b86f09963214",
       "attribution": "Quarry collision boxes and props"
     },
     {
       "path": "Maps/PumpStation/pump.glb",
       "category": "Environment",
-      "sizeBytes": 10705096,
-      "sha256": "262a636c19565d32163ae8180839ed66d76a78988826eaa2ded4038677da6b4a",
+      "sizeBytes": 13681784,
+      "sha256": "36a0e6c82122fceca7c419d396c02095730973ca01b0674fb987a31c677d3972",
       "attribution": "Original Dustline pump station"
     },
     {
       "path": "Maps/PumpStation/pump.txt",
       "category": "MapData",
-      "sizeBytes": 2880,
-      "sha256": "e73efcbaa90cdde71d6c0607fd5fae1212a0aa680c7b27c057578d093030fb53",
+      "sizeBytes": 3795,
+      "sha256": "dc2b506c61eb8afc595c4c577f1ba112e5df0bbdd08878d53c53b236a4988423",
       "attribution": "Pump station collision boxes and props"
     },
     {
       "path": "Maps/Northgate/north.glb",
       "category": "Environment",
-      "sizeBytes": 4038504,
-      "sha256": "53adf512dcd8a66cf28cd35fc2d6660dea624c525e4ec0b288b31e2f7da032c0",
+      "sizeBytes": 11006432,
+      "sha256": "e7e4cc2a634ce3411a8da962cbe2ba2c17faa1554195eee69925e5869a275405",
       "attribution": "Original Dustline border crossing"
     },
     {
       "path": "Maps/Northgate/north.txt",
       "category": "MapData",
-      "sizeBytes": 1783,
-      "sha256": "41cfd6d6d089222d70fdbbb3bb537279583624b134aba60ede861b61bafc0d9d",
+      "sizeBytes": 4055,
+      "sha256": "266bca6c4e96734469649a9676e3cd65cb397d0656481a4bc5627794c742d453",
       "attribution": "Northgate collision boxes and props"
     },
     {
@@ -1825,8 +1853,8 @@
     {
       "path": "Models/Vehicles/truck.glb",
       "category": "Vehicle",
-      "sizeBytes": 3111372,
-      "sha256": "526c0bc8458389eb977e8d7992f069739367e5c33fc086135eec080174dc2775",
+      "sizeBytes": 3599504,
+      "sha256": "aa6e2b22e1a41878ee7489392ca6d53d42fc3fde4680377f33f2df30d4094153",
       "attribution": "Original Dustline 3-axle military truck"
     },
     {
@@ -2031,6 +2059,62 @@
       "sizeBytes": 2143892,
       "sha256": "f377a19e46ac5bc82b40330520d20f40af0f3a5958ebc4d26bfd6e3bca40ae02",
       "attribution": "Original Dustline tactical weapon case"
+    },
+    {
+      "path": "Models/Props/door.glb",
+      "category": "Prop",
+      "sizeBytes": 2111968,
+      "sha256": "fb88c2433a9439be809753f8cae3206a951cb9b44cf1394451e9494070eff272",
+      "attribution": "Original Dustline door, Tools/places.py"
+    },
+    {
+      "path": "Models/Props/suppressor.glb",
+      "category": "Prop",
+      "sizeBytes": 736352,
+      "sha256": "2ecffafe9b083a6ebda646980244c3fe9bf30e092da62995070f608d74d60498",
+      "attribution": "Original Dustline silencer"
+    },
+    {
+      "path": "Textures/paint.jpg",
+      "category": "Texture",
+      "sizeBytes": 1347819,
+      "sha256": "f69330b95a42a3b69cd70cc688f13f24649d1d5e31512faffb5ecd9ad7b91ab5",
+      "attribution": "Original Dustline surface, Tools/surfaces.py"
+    },
+    {
+      "path": "Textures/paint_normal.jpg",
+      "category": "Texture",
+      "sizeBytes": 3720956,
+      "sha256": "630e82de572911118832e7ca626c81467b92b08335a28dad9dd9cc13bbfa0df6",
+      "attribution": "Original Dustline surface, Tools/surfaces.py"
+    },
+    {
+      "path": "Textures/paint_rough.jpg",
+      "category": "Texture",
+      "sizeBytes": 1055198,
+      "sha256": "7d41be52ab10feae0d874604db3935c258bef72f7e247fde16e3fe692f0d6c7b",
+      "attribution": "Original Dustline surface, Tools/surfaces.py"
+    },
+    {
+      "path": "Textures/canvas.jpg",
+      "category": "Texture",
+      "sizeBytes": 1079688,
+      "sha256": "6d65330504cd9d4c417ad611e5845ff2446e6c18b29e0113a1b55ee4a8e3f8a3",
+      "attribution": "Original Dustline surface, Tools/surfaces.py"
+    },
+    {
+      "path": "Textures/canvas_normal.jpg",
+      "category": "Texture",
+      "sizeBytes": 3198294,
+      "sha256": "8a982e9cd65746c5199be2584985d908a12bb904e6d472a8690ada5c971e993e",
+      "attribution": "Original Dustline surface, Tools/surfaces.py"
+    },
+    {
+      "path": "Textures/canvas_rough.jpg",
+      "category": "Texture",
+      "sizeBytes": 2216527,
+      "sha256": "e19f432951652ff60b0039ee709406163d5f1bf744949156cee1d722783e638e",
+      "attribution": "Original Dustline surface, Tools/surfaces.py"
     },
     {
       "path": "Models/Props/medkit.glb",

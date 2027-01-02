@@ -11,12 +11,22 @@ public sealed class SupplyCrates
     public const float TrayMeters = 0.1f;
     private const float TellsSeconds = 3.5f;
 
-    private readonly (Vector2 Place, DynamicModel Bag)[] _crates;
+    /// <summary>One of them.</summary>
+    /// <param name="Place">Where it stands.</param>
+    /// <param name="Bag">Shows that it is still full.</param>
+    /// <param name="Slot">Which gun of the rack lies in it.</param>
+    /// <param name="Gun">What is drawn of that gun, until the player has it.</param>
+    /// <param name="HasSilencer">Whether the silencer for the first gun lies in it too.</param>
+    internal sealed record Crate(Vector2 Place, DynamicModel Bag, int Slot, DynamicModel[] Gun, bool HasSilencer);
+
+    private readonly Crate[] _crates;
     private readonly bool[] _isOpen;
+    private PlayerCombat? _combat;
+    private static readonly string?[] Prompts = new string?[16];
     private float _tells;
     private string _found = "";
 
-    internal SupplyCrates((Vector2 Place, DynamicModel Bag)[] crates)
+    internal SupplyCrates(Crate[] crates)
     {
         _crates = crates;
         _isOpen = new bool[crates.Length];
@@ -48,7 +58,8 @@ public sealed class SupplyCrates
         }
     }
 
-    internal IEnumerable<DynamicModel> Models => _crates.Where((_, i) => !_isOpen[i]).Select(crate => crate.Bag);
+    internal IEnumerable<DynamicModel> Models => _crates.Where((_, i) => !_isOpen[i])
+        .SelectMany(crate => _combat?.Owns(crate.Slot) == true ? [crate.Bag] : (IEnumerable<DynamicModel>)[crate.Bag, .. crate.Gun]);
 
     internal void Reset()
     {
@@ -67,6 +78,7 @@ public sealed class SupplyCrates
 
     internal void Update(bool isUsed, float deltaSeconds, OutpostSession session, Grenades grenades)
     {
+        _combat = session.Combat!;
         _tells = MathF.Max(0f, _tells - deltaSeconds);
         Note = _tells > 0f ? _found : "";
         if (session.Raid is { Prompt.Length: > 0 } or { Work: not null } || !session.Health.IsAlive)
@@ -81,7 +93,9 @@ public sealed class SupplyCrates
                 continue;
             }
 
-            Note = "PRESS E TO OPEN THE CRATE";
+            Crate crate = _crates[i];
+            bool isNew = crate.Slot < _combat.GunCount && !_combat.Owns(crate.Slot);
+            Note = isNew ? Prompts[crate.Slot] ??= $"PRESS E TO TAKE THE {_combat.GunAt(crate.Slot).Definition.Label}" : "PRESS E TO OPEN THE CRATE";
             if (isUsed)
             {
                 _isOpen[i] = true;
@@ -89,7 +103,10 @@ public sealed class SupplyCrates
                 Opened++;
                 grenades.Add(2, 1);
                 session.Health.Reset();
-                _found = session.Combat!.Resupply() is string gun ? $"{gun}, ROUNDS AND GRENADES" : "ROUNDS AND GRENADES";
+                string gun = isNew ? _combat.GunAt(crate.Slot).Definition.Label + ", " : "";
+                string silencer = crate.HasSilencer && !_combat.HasSilencer ? "SILENCER, " : "";
+                _combat.Resupply(crate.Slot, crate.HasSilencer);
+                _found = $"{gun}{silencer}ROUNDS AND GRENADES";
                 _tells = TellsSeconds;
                 Note = _found;
                 session.Combat.Sounds.Play("cover", 0.7f);

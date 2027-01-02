@@ -35,7 +35,7 @@ internal static class Program
         "boom0", "boom1", "beep", "rotor", "camera_off", "engine", "skid", "land", "spotted",
         "cover", "belt", "ak0", "ak1", "ak2", "eagle0", "eagle1", "eagle2", "lmg0", "lmg1", "lmg2",
         "air_snow", "air_coast", "step_snow0", "step_snow1", "step_snow2", "step_snow3", "step_snow4", "step_snow5",
-        "pin", "flash", "bounce0", "bounce1", "say_frag0"
+        "pin", "flash", "bounce0", "bounce1", "say_frag0", "door", "rifle_sd0", "rifle_sd1", "rifle_sd2"
     ];
 
     private static readonly string[] BriefingAudio =
@@ -94,18 +94,18 @@ internal static class Program
         new(null, "Maps/Headquarters/mouths.txt", "MapData", "How far the mouths open in the briefing, Tools/voices.py"),
 
         // Missions 2 to 5
-        new("level/salt.glb", "Maps/SaltFlats/salt.glb", "Environment", "Original Dustline salt flats"),
-        new("level/salt.txt", "Maps/SaltFlats/salt.txt", "MapData", "Salt flats collision boxes and props"),
-        new("level/quarry.glb", "Maps/Quarry/quarry.glb", "Environment", "Original Dustline quarry"),
-        new("level/quarry.txt", "Maps/Quarry/quarry.txt", "MapData", "Quarry collision boxes and props"),
-        new("level/pump.glb", "Maps/PumpStation/pump.glb", "Environment", "Original Dustline pump station"),
-        new("level/pump.txt", "Maps/PumpStation/pump.txt", "MapData", "Pump station collision boxes and props"),
-        new("level/north.glb", "Maps/Northgate/north.glb", "Environment", "Original Dustline border crossing"),
-        new("level/north.txt", "Maps/Northgate/north.txt", "MapData", "Northgate collision boxes and props"),
+        new(null, "Maps/SaltFlats/salt.glb", "Environment", "Original Dustline salt flats"),
+        new(null, "Maps/SaltFlats/salt.txt", "MapData", "Salt flats collision boxes and props"),
+        new(null, "Maps/Quarry/quarry.glb", "Environment", "Original Dustline quarry"),
+        new(null, "Maps/Quarry/quarry.txt", "MapData", "Quarry collision boxes and props"),
+        new(null, "Maps/PumpStation/pump.glb", "Environment", "Original Dustline pump station"),
+        new(null, "Maps/PumpStation/pump.txt", "MapData", "Pump station collision boxes and props"),
+        new(null, "Maps/Northgate/north.glb", "Environment", "Original Dustline border crossing"),
+        new(null, "Maps/Northgate/north.txt", "MapData", "Northgate collision boxes and props"),
 
         // Military vehicles placed in Outpost 07 / camp
         new("models/jeep.glb", "Models/Vehicles/jeep.glb", "Vehicle", "CC-BY-4.0 UAZ 001 by hawol (modified)"),
-        new("models/truck.glb", "Models/Vehicles/truck.glb", "Vehicle", "Original Dustline 3-axle military truck"),
+        new(null, "Models/Vehicles/truck.glb", "Vehicle", "Original Dustline 3-axle military truck"),
         new("models/uh60.glb", "Models/Vehicles/uh60.glb", "Vehicle", "Approved utility helicopter on Outpost 07 helipad"),
 
         // Characters, their rifle and their movement (retargeted clips, not raw recordings)
@@ -140,6 +140,9 @@ internal static class Program
         new("models/charge.glb", "Models/Props/charge.glb", "Prop", "Original Dustline demolition charge"),
         new("models/cctv.glb", "Models/Props/cctv.glb", "Prop", "Original Dustline security camera"),
         new("models/crate.glb", "Models/Props/crate.glb", "Prop", "Original Dustline tactical weapon case"),
+        new(null, "Models/Props/door.glb", "Prop", "Original Dustline door, Tools/places.py"),
+        new("models/suppressor.glb", "Models/Props/suppressor.glb", "Prop", "Original Dustline silencer"),
+        .. new[] { "paint", "canvas" }.SelectMany(name => new[] { "", "_normal", "_rough" }.Select(part => new ImportEntry(null, $"Textures/{name}{part}.jpg", "Texture", "Original Dustline surface, Tools/surfaces.py"))),
         new("models/medkit.glb", "Models/Props/medkit.glb", "Prop", "Original Dustline medical bag"),
         new("models/nade_frag.glb", "Models/Props/nade_frag.glb", "Prop", "Original Dustline hand grenade"),
         new("models/nade_flash.glb", "Models/Props/nade_flash.glb", "Prop", "Original Dustline flashbang"),
